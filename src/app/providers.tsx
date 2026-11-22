@@ -4,7 +4,7 @@ import { I18nextProvider } from "react-i18next";
 import { RouterProvider } from "react-router-dom";
 
 import { startAppServerEventStore, stopAppServerEventStore } from "@/app-server/event-store";
-import { useAppServerNotifications, useAppServerQuerySync } from "@/app-server/hooks";
+import { useAppServerNotifications, useAppServerQuerySync, useBrowserUseToolCalls } from "@/app-server/hooks";
 import { isDesktopRuntime } from "@/app-server/runtime";
 import { pathForDeepLink, startDeepLinkListener } from "@/platform/deep-links";
 import { BrandingProvider } from "./branding";
@@ -38,6 +38,7 @@ function AppRuntime({ router }: AppProvidersProps) {
     void router.navigate(`/chat/${encodeURIComponent(threadId)}`);
   });
   useAppServerQuerySync();
+  useBrowserUseToolCalls();
 
   useEffect(() => {
     void startAppServerEventStore();

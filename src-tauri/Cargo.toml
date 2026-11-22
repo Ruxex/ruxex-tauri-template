@@ -43,6 +43,7 @@ ruxex-artifact-engine = { path = "../crates/artifact-engine" }
 ruxex = { git = "https://github.com/Ruxex/ruxex.git", rev = "36dcd6c9183001e89f6853d96239e9f74b4273ba", version = "=0.9.0", default-features = false, features = ["desktop"] }
 ruxex-provider-host-example = { git = "https://github.com/Ruxex/ruxex.git", rev = "36dcd6c9183001e89f6853d96239e9f74b4273ba", package = "ruxex-provider-host-example", version = "=0.8.0", features = ["dummy-provider", "cloudflare-provider"], optional = true }
 dirs = "6"
+rand = "0.9"
 futures = "0.3"
 libc = "0.2"
 portable-pty = "0.9.0"
@@ -72,6 +73,7 @@ tauri-plugin-notification = "2.7.0"
 tauri-plugin-opener = "2.5.0"
 tokio = { version = "1", features = [
     "io-std",
+    "io-util",
     "macros",
     "net",
     "rt-multi-thread",

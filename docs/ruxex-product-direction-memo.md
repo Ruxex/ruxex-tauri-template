@@ -158,82 +158,53 @@ Ruxexでは「エージェントを増やす」だけでは不十分で、親Tas
 
 必要な設計要素は、Manifest、バージョン、権限、秘密情報の要求、ローカルプロセスの起動方法、承認ポリシー、アンインストール方法である。なお、RuxexにはすでにApp Server経由のPlugin Marketplaceがあり、Git／ローカルMarketplaceの追加、一覧、更新、削除、Pluginインストールを扱える。したがって、Pluginの配布・実行基盤は当面の互換性要件を満たしている。残る優先課題はOpenAIのConnected Appsを再現することではなく、Ruxex自身のConnect／Disconnectボタン、OAuth状態、権限スコープ、再認証、実行前承認をPluginの接続UXとして揃えることである。
 
-## 6. ブラウザ操作の実装案
+## 6. BrowserUse Chrome拡張
 
 ### 結論
 
-TauriのWebViewとPlaywrightを組み合わせる方向はよい。ただし、**PlaywrightでRuxex自身のTauri WebViewを直接操作する**より、**Playwrightが管理するブラウザを別プロセスで動かし、Tauri WebViewは操作画面と観察画面にする**方が安全で実装しやすい。
+通常のChromeにサインイン済みのタブを対象にするため、Manifest V3拡張とNative Messagingを採用する。Playwright管理ブラウザは別の将来案として残す。
 
 Playwrightはブラウザの起動・操作ができ、既存ChromiumへCDP接続もできる。ただし、CDP接続は通常のPlaywright接続より低い忠実度で、Chromium系に限定される。[Playwright BrowserType](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp)
 
-現行RuxexのBrowser／Computer Useは、実行エンジンそのものではなく、App Serverを権威とする設定・能力・イベント・表示の土台である。`config/read` と `configRequirements/read` でBrowser／Computer Useの可否、originごとのアクセス、ダウンロード、アップロード、Full CDP、Auto Review、永続承認、承認期間などを取得できる。Threadの `dynamicTools` でブラウザ操作ツールの名前・説明・JSON Schemaを注入し、サーバーから `item/tool/call` を受け、テキスト・画像・音声を返す形が、Playwright sidecarを差し込む場所になる。現行UIには `imageView` とdynamic toolの画像表示があり、外部HTTP(S) URLを開くNative commandもあるが、汎用ブラウザ操作の実行Driverはまだ別途実装する必要がある。
+App Serverの `thread/start.dynamicTools` と `item/tool/call` を使う。Tauriフロントエンドは呼び出しをBrowserControllerへ渡し、Tauri実行ファイルをNative Hostモードで起動したChromeがExtensionへ中継する。HostとTauriアプリは認証付きloopback TCPで接続する。Host登録はTauri初回起動時にユーザー単位で行う。
 
-### 推奨アーキテクチャ
+### 実装構成
 
 ```text
-Ruxex App Server
-  └─ BrowserController trait
-      ├─ open(url)
-      ├─ snapshot()
-      ├─ click(target)
-      ├─ fill(target, value)
-      ├─ press(key)
-      ├─ screenshot()
-      ├─ download()
-      └─ close()
+Ruxex App Server: thread/start.dynamicTools → item/tool/call
+  → Tauri frontend dispatcher → Rust BrowserUse bridge
+  → Native Messaging Host mode → Chrome extension → selected tab
 
-Browser sidecar
-  └─ Node.js + Playwright
-      ├─ managed Chromium context
-      ├─ screenshot / DOM snapshot
-      ├─ action execution
-      └─ event stream to App Server
-
-Tauri UI
-  └─ Browser panel
-      ├─ screenshot / page state display
-      ├─ user annotation
-      ├─ approval dialog
-      └─ stop / pause
+Chrome extension: service worker + isolated content script
+  ├─ status and permission popup
+  ├─ visible snapshot, click/fill/press/scroll/navigation
+  └─ active-tab screenshot
 ```
 
-### 段階的な実装
+### 対応範囲と制限
 
-1. **Phase 1: 管理ブラウザ**
-   - PlaywrightがChromiumを起動する。
-   - localhostと明示的に許可したドメインだけを対象にする。
-   - `open`、`snapshot`、`click`、`fill`、`press`、`screenshot`を提供する。
-   - 送信、購入、削除、外部への投稿、ファイルアップロードは承認必須にする。
-2. **Phase 2以降: 既存Chromiumへの接続（任意）**
-   - CDPでユーザーが起動したChromiumに接続する。
-   - 既存ログイン状態を使えるが、Cookie・タブ・秘密情報の境界を明示する。
-3. **Phase 3以降: ブラウザ拡張（任意）**
-   - 普段のChromeタブを対象にしたい場合に、専用拡張からタブ情報と操作権限を渡す。
-   - 拡張を必須にせず、管理ブラウザを標準経路として残す。
-   - 既存ブラウザのタブやログイン状態を操作する必要が出た場合だけ検討する。
+- BrowserUseツールは新規スレッドに登録する。既存スレッドの再開時はdynamicToolsを追加しない。
+- 最初はユーザーが選んだ1タブのみ操作し、同一origin内を既定権限とする。
+- 別originへ進む場合は拡張popupで任意HTTP(S)サイト権限をユーザーが明示する。
+- 対応ツール: state、snapshot、navigate、click、fill、press、scroll、active-tab screenshot。
+- Chromeの制限ページ、任意JavaScript、Cookie、ファイルアップロードは非対応。
+- click/key入力はDOMイベントを使うため、実ブラウザでの手動確認が必要。
 
-### 最初から必要な安全策
+### 現在の安全境界
 
-- ドメイン許可リストと外部遷移確認
-- 操作ごとの可逆性分類
-- 送信・削除・購入・アップロードの承認
-- スクリーンショット・DOMスナップショットからの秘密情報マスキング
-- ブラウザContextの分離
-- 任意JavaScript実行を標準ツールにしない
-- ブラウザ側のイベント、実行者、対象URL、承認者をActivityに記録
+- ChromeのactiveTab権限を起点にし、全HTTP(S)サイトへのアクセスは任意権限としてユーザーが別途許可する。
+- 操作対象は拡張popupでユーザーが選んだ1タブに限定する。
+- ページ状態ではURLのquery/fragmentと入力値を返さず、password/file入力を操作対象から除外する。
+- 任意JavaScript、Cookie、ファイルアップロードを標準ツールにしない。
+- クリックやEnterはサイトの送信・変更につながる可能性がある。操作ごとの承認UIはまだなく、ユーザーが対象タブを監督する。
 
 PlaywrightのBrowserContextはCookieやStorageを分離した独立環境を作れるため、管理ブラウザの初期実装と相性がよい。[Playwright Browser Context](https://playwright.dev/docs/browser-contexts)
 
-## 7. 仮の優先順位
+## 7. 今後の拡張候補
 
-1. グローバルショートカット＋小型パネル（スクリーンショット、音声入力、短い依頼）
-2. BrowserController＋管理Chromium＋承認境界
-3. Plugin接続UX（Connect／Disconnect、OAuth状態、権限スコープ、再認証）
-4. Coordinator／Sub-agent／Worktreeによるローカル並列実行
-5. Spreadsheet／Document／Presentation Skill
-6. Playwright adapterを維持したまま、Lightpandaなどの省メモリBrowser runtimeを比較検証
-
-既存ChromiumへのCDP接続とブラウザ拡張は、管理ブラウザで不足する具体的なユースケースが出た場合に追加する任意機能とし、初期ロードマップには含めない。
+1. 重要な送信・購入・削除操作に対する承認境界。
+2. BrowserUseを既存スレッドへ追加するためのApp Serverプロトコル対応。
+3. Playwright管理ブラウザをChrome拡張と併用する場合のDriver共通化。
 
 ## 8. 今後決めること
 

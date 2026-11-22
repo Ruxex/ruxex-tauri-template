@@ -10090,6 +10090,7 @@ dependencies = [
  "image",
  "libc",
  "portable-pty",
+ "rand 0.9.5",
  "rmcp",
  "rust_xlsxwriter",
  "ruxex",

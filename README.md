@@ -193,6 +193,12 @@ protocol and platform adapters:
 - Browser/Computer Use reads `config/read` and `configRequirements/read`, keeps
   the App Server authoritative for execution and approvals, presents dynamic
   tool images and `imageView` screenshots, and opens validated HTTP(S) URLs.
+- BrowserUse also has a Chrome Manifest V3 extension in `browser-extension/`.
+  It connects through Native Messaging, registers tools on new threads, and
+  operates only the tab selected by the user. Start Ruxex Desktop once to
+  register the Native Host, load the extension from `chrome://extensions`,
+  then use its toolbar panel to connect a tab. Cross-origin navigation needs
+  optional all-sites permission. See `browser-extension/README.md`.
 - Native notifications cover completed turns, pending server requests, and
   disconnects, with permission, duplicate, and focused-window suppression.
   `ruxex://thread/<id>` and `ruxex://project/<id>` deep links are normalized
@@ -211,6 +217,13 @@ file and save a copy through an explicit OS destination chooser. Signed
 Linux/macOS release artifacts remain outside this template's scope.
 
 ## Development
+
+Check the extension manifest, pinned ID, and JavaScript syntax without
+starting Chrome:
+
+```sh
+pnpm check:browser-extension
+```
 
 ```sh
 make install

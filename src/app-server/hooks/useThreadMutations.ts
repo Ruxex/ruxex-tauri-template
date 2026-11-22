@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { v2 } from "@/protocol";
 import { requestAppServerMethod } from "@/app-server/api";
+import { isDesktopRuntime } from "@/app-server/runtime";
+import { withBrowserUseTools } from "@/browser-use/tool-contract";
 import {
   invalidateThreadAttachments,
   invalidateThreadConversation,
@@ -19,7 +21,10 @@ export function useCreateThread() {
 
   return useMutation({
     mutationFn: async (params: v2.ThreadStartParams = {}) => {
-      const response = await requestAppServerMethod("thread/start", params);
+      const response = await requestAppServerMethod("thread/start", {
+        ...params,
+        ...(isDesktopRuntime ? { dynamicTools: withBrowserUseTools(params.dynamicTools) } : {}),
+      });
       return response.response;
     },
     onSuccess: (response) => {

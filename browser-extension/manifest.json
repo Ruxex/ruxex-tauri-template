@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Ruxex Browser",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "description": "Connect a selected Chrome tab to Ruxex BrowserUse.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxVVrdc677ygmTBerP35lLQM3l3BMF/dAzBRiH5p8NrD/3yCOXCatYsvXoiVCaGXbKh5Hd6d83l+Ai+j1AuyULbu6RkRiHnmCogG16edxXtIxUmrZCRSVOTcDYV1/aDTeG3GNJRJ5Ii80WGINk939nZcYE9MogX56aW6/eZ1rV5NEmmXtBuWCCAZVZMQjbJ7vdSPotiPxYf06Eo/6j+Pe4TeswzqE5Y/isDAEDwYZYi1HSGzaDc6M2en03AMvrQel4OOLZ7mzSUmFkLrb6RRPIq0VdSGKb3aEirX9ACMMKLxZxT3sv7tx3Lmwc11b4N+FMgA318DIUGQT70G+Q5W88QIDAQAB",
+  "permissions": ["activeTab", "alarms", "nativeMessaging", "scripting", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_title": "Connect a Chrome tab to Ruxex",
+    "default_popup": "popup.html"
+  }
+}
+
+\n

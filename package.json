@@ -9,6 +9,7 @@
     "ladle:build": "ladle build",
     "ladle:serve": "ladle serve",
     "check:catalog": "node scripts/check-ladle-component-stories.mjs",
+    "check:browser-extension": "node scripts/check-browser-extension.mjs",
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint",
     "build": "vite build",
