@@ -5,8 +5,13 @@
 export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_MODEL
 
 CARGO_LLVM_COV_VERSION := 0.9.1
+UI_FIXTURES_GH_DIR ?= scripts/ui-fixtures/gh-mock-bin
 
-.PHONY: help install install-coverage-tools dev mock-app-server test test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests package-test artifact-runtime-test rust-test rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare local-cloudflare-inprocess e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
+ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
+ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
+endif
+
+.PHONY: help install install-coverage-tools dev mock-app-server test test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests package-test artifact-runtime-test rust-test rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare local-cloudflare-inprocess e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
@@ -44,7 +49,10 @@ help:
 	@printf '%s\n' '  make e2e-headless      Xvfb上でTauri E2Eを実行'
 	@printf '%s\n' '  make e2e-diagnostics   E2Eプラグイン付き診断を実行'
 	@printf '%s\n' '  make e2e-diagnostics-headless Xvfb上でE2E診断を実行'
-	@printf '%s\n' '  make ui-fixtures        データ投入とUIスクリーンショットを一括実行'
+	@printf '%s\n' '  make ui-fixtures        ui-fixtures-standardの互換エイリアス（通常量）'
+	@printf '%s\n' '  make ui-fixtures-standard 通常量データのUIスクリーンショットを撮影'
+	@printf '%s\n' '  make ui-fixtures-load   大量データを追加した負荷画面を撮影'
+	@printf '%s\n' '                          ghは既定でfixture mock（UI_FIXTURES_GH_DIRで差し替え）'
 	@printf '%s\n' '  make ui-fixtures-i18n   通常データの日本語UIスクリーンショットを撮影'
 	@printf '%s\n' '  make prepare-dummy-home  UI操作でDummyProviderのホームを生成'
 	@printf '%s\n' '  make dummy-home-events   準備済みホームで揮発イベントのUIを表示'
@@ -230,7 +238,9 @@ e2e-diagnostics: e2e-plugin-build
 e2e-diagnostics-headless: e2e-plugin-build
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=1 python3 scripts/tauri_e2e_runner.py --headless --binary target/debug/ruxex-desktop-e2e-plugin --spec e2e/diagnostics.spec.ts
 
-ui-fixtures: e2e-build
+ui-fixtures: ui-fixtures-standard
+
+ui-fixtures-standard: e2e-build
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/pages.spec.ts
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/japanese-ui.spec.ts
@@ -239,11 +249,15 @@ ui-fixtures: e2e-build
 		mcp_fixture_pid=$$!; \
 		trap 'kill $$mcp_fixture_pid 2>/dev/null || true' EXIT; \
 		sleep 1; \
-		GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 RUXEX_E2E_AUTO_OAUTH=1 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/unshot.spec.ts; \
-		GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/large-data.spec.ts
+		GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 RUXEX_E2E_AUTO_OAUTH=1 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/unshot.spec.ts
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/volatile.spec.ts
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --marketplace-home --spec fixtures/marketplace-home/persistent.spec.ts
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/run_git_diff_ui_fixture.py
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/run_github_ui_fixture.py
+
+ui-fixtures-load: e2e-build
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/large-data.spec.ts
 
 ui-fixtures-i18n: e2e-build
 	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts

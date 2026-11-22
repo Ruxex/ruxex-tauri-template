@@ -18,6 +18,8 @@ from urllib.parse import quote, urlsplit
 IMAGE_EXTENSIONS = {".jpeg", ".jpg", ".png", ".webp"}
 HOST = "0.0.0.0"
 UI_FIXTURE_SPECS = (
+    # Previous combined target, retained so existing gallery batch detection
+    # remains compatible with screenshot runs created before the split.
     "fixtures/dummy-home/persistent.spec.ts",
     "fixtures/dummy-home/pages.spec.ts",
     "fixtures/dummy-home/japanese-ui.spec.ts",
@@ -26,6 +28,20 @@ UI_FIXTURE_SPECS = (
     "fixtures/dummy-home/volatile.spec.ts",
     "fixtures/marketplace-home/persistent.spec.ts",
     "fixtures/dummy-home/git-diff-review.spec.ts",
+)
+STANDARD_UI_FIXTURE_SPECS = (
+    "fixtures/dummy-home/persistent.spec.ts",
+    "fixtures/dummy-home/pages.spec.ts",
+    "fixtures/dummy-home/japanese-ui.spec.ts",
+    "fixtures/dummy-home/unshot.spec.ts",
+    "fixtures/dummy-home/volatile.spec.ts",
+    "fixtures/marketplace-home/persistent.spec.ts",
+    "fixtures/dummy-home/git-diff-review.spec.ts",
+    "fixtures/dummy-home/github.spec.ts",
+)
+LOAD_UI_FIXTURE_SPECS = (
+    "fixtures/dummy-home/persistent.spec.ts",
+    "fixtures/dummy-home/large-data.spec.ts",
 )
 PAGE_GROUPS = (
     ("home", "Home"),
@@ -124,18 +140,20 @@ def _run_records(root: Path) -> list[tuple[datetime, Path, str]]:
     return sorted(records)
 
 
-def find_latest_batch(root: Path) -> list[Path]:
-    """Find the newest complete `make ui-fixtures` sequence."""
+def find_latest_batch(
+    root: Path, specs: tuple[str, ...] = UI_FIXTURE_SPECS
+) -> list[Path]:
+    """Find the newest complete UI fixture sequence matching `specs`."""
 
     records = _run_records(root)
     for final_index in range(len(records) - 1, -1, -1):
         started_at, collection, spec = records[final_index]
-        if spec != UI_FIXTURE_SPECS[-1]:
+        if spec != specs[-1]:
             continue
 
         selected = [collection]
         cursor = started_at
-        for expected_spec in reversed(UI_FIXTURE_SPECS[:-1]):
+        for expected_spec in reversed(specs[:-1]):
             candidates = [
                 record
                 for record in records[:final_index]
@@ -319,6 +337,7 @@ def parse_args() -> argparse.Namespace:
         help="directory containing screenshot collections (default: artifacts/e2e)",
     )
     parser.add_argument("--all", action="store_true", help="show every collection instead of only the latest ui-fixtures batch")
+    parser.add_argument("--load", action="store_true", help="show the latest ui-fixtures-load batch")
     parser.add_argument("--port", type=int, default=8765, help="port to bind (default: 8765)")
     parser.add_argument("--open", action="store_true", help="open the gallery in the default browser")
     return parser.parse_args()
@@ -330,8 +349,10 @@ def main() -> None:
     if not root.is_dir():
         raise SystemExit(f"Screenshot directory does not exist: {root}")
 
-    collections = [root] if args.all else find_latest_batch(root)
-    label = "All collections" if args.all else f"Latest ui-fixtures batch ({len(collections)} runs)"
+    selected_specs = LOAD_UI_FIXTURE_SPECS if args.load else STANDARD_UI_FIXTURE_SPECS
+    collections = [root] if args.all else find_latest_batch(root, selected_specs)
+    batch_name = "ui-fixtures-load" if args.load else "ui-fixtures-standard"
+    label = "All collections" if args.all else f"Latest {batch_name} batch ({len(collections)} runs)"
     handler = partial(
         GalleryHandler,
         directory=str(root),
