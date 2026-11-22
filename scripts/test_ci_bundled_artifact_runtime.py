@@ -16,12 +16,7 @@ SPEC.loader.exec_module(CI_RUNTIME)
 
 class BundledArtifactRuntimeValidationTests(unittest.TestCase):
     def _valid_artifacts(self, root: Path) -> None:
-        entries = {
-            "smoke.docx": "word/document.xml",
-            "smoke.pptx": "ppt/slides/slide1.xml",
-            "smoke.xlsx": "xl/workbook.xml",
-        }
-        for filename, entry in entries.items():
+        for filename, entry in CI_RUNTIME.ARTIFACT_ENTRIES.items():
             with zipfile.ZipFile(root / filename, "w") as archive:
                 archive.writestr(entry, "<root />")
         (root / "smoke.pdf").write_bytes(b"%PDF-1.7\n")

@@ -62,6 +62,6 @@ export function parseCsv(text, options = {}) {
   }
   const rows = parseRows(text, delimiter);
   if (rows.length === 1 && rows[0].length === 1 && rows[0][0] === "") return [];
-  const inferTypes = options.inferTypes ?? true;
+  const inferTypes = options.inferTypes ?? false;
   return rows.map((row) => row.map((value) => safeValue(value, inferTypes)));
 }

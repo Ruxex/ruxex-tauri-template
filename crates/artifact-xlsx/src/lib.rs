@@ -1,29 +1,126 @@
+use std::collections::BTreeMap;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::Path;
 
 use base64::Engine;
 use calamine::{Data, Reader, Xls, Xlsx, open_workbook};
 use rust_xlsxwriter::{
-    Chart, ChartType, Color, ConditionalFormatCell, ConditionalFormatCellRule, DataValidation,
-    DataValidationRule, Format, FormatAlign, Formula, Image, IntoDataValidationValue, Note, Table,
-    Workbook,
+    Chart, ChartDataLabel, ChartDataLabelPosition, ChartFont, ChartFormat, ChartLegendPosition,
+    ChartLine, ChartLineDashType, ChartSolidFill, ChartType, Color, ConditionalFormat2ColorScale,
+    ConditionalFormat3ColorScale, ConditionalFormatAverage, ConditionalFormatAverageRule,
+    ConditionalFormatBlank, ConditionalFormatCell, ConditionalFormatCellRule,
+    ConditionalFormatCustomIcon, ConditionalFormatDataBar, ConditionalFormatDate,
+    ConditionalFormatDateRule, ConditionalFormatDuplicate, ConditionalFormatError,
+    ConditionalFormatFormula, ConditionalFormatIconSet, ConditionalFormatIconType,
+    ConditionalFormatText, ConditionalFormatTextRule, ConditionalFormatTop,
+    ConditionalFormatTopRule, ConditionalFormatType, DataValidation, DataValidationErrorStyle,
+    DataValidationRule, FilterCondition, FilterCriteria, Format, FormatAlign, FormatBorder,
+    Formula, Image, IntoDataValidationValue, Note, PivotTable, PivotTableFunction,
+    PivotTableLayout, PivotTableValueField, Shape, ShapeFormat, ShapeLine, ShapeLineDashType,
+    ShapeSolidFill, Sparkline, SparklineType, Table, TableStyle, Workbook, Worksheet,
+    cell_autofit_width,
 };
 use ruxex_artifact_common::{ArtifactError, cli, ooxml};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+mod xlsx_calculation;
+mod xlsx_chart_authoring;
+mod xlsx_chart_patch;
+mod xlsx_charts;
+mod xlsx_comments;
+mod xlsx_data_tables;
+mod xlsx_drawings;
+mod xlsx_formula_arrays;
+mod xlsx_hyperlinks;
+mod xlsx_images;
+mod xlsx_notes;
+mod xlsx_pivot_preservation;
+mod xlsx_pivot_tables;
+mod xlsx_reader;
+mod xlsx_shapes;
+mod xlsx_sparklines;
+mod xlsx_writer;
+
+#[cfg(test)]
+pub(crate) use xlsx_chart_authoring::{chart_range, chart_type};
+#[cfg(test)]
+pub(crate) use xlsx_pivot_tables::read_xlsx_pivot_tables;
+#[cfg(test)]
+pub(crate) use xlsx_reader::{
+    conditional_dxf_format, data_to_json, parse_xlsx_auto_filter, parse_xlsx_data_validations,
+    read_lossy_features, read_xlsx_zip_text,
+};
+pub use xlsx_reader::{read_xlsx, validate_xlsx};
+pub use xlsx_writer::create_xlsx;
+#[cfg(test)]
+pub(crate) use xlsx_writer::*;
+
 #[derive(Debug, Deserialize)]
 struct WorkbookInput {
     sheets: Vec<SheetInput>,
+    #[serde(default, rename = "dateSystem1904")]
+    date_system_1904: bool,
+    #[serde(default, rename = "sourceXlsxPath")]
+    source_xlsx_path: Option<String>,
+    #[serde(default, rename = "importedDrawingEdits")]
+    imported_drawing_edits: Vec<xlsx_drawings::DrawingEditInput>,
+    #[serde(default, rename = "preserveImportedPivotTables")]
+    preserve_imported_pivot_tables: bool,
+    #[serde(default, rename = "preserveImportedHyperlinks")]
+    preserve_imported_hyperlinks: bool,
+    #[serde(default, rename = "importedPivotEdits")]
+    imported_pivot_edits: Vec<ImportedPivotEditInput>,
+    #[serde(default, rename = "definedNames")]
+    defined_names: Vec<DefinedNameInput>,
+    #[serde(default)]
+    calculation: Option<CalculationInput>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct CalculationInput {
+    #[serde(default)]
+    iteration: IterationInput,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct IterationInput {
+    enabled: bool,
+    max_iterations: u32,
+    max_change: f64,
+}
+
+impl Default for IterationInput {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_iterations: 100,
+            max_change: 0.001,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct DefinedNameInput {
+    name: String,
+    #[serde(rename = "refersTo")]
+    refers_to: String,
+    #[serde(default)]
+    scope: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct SheetInput {
     name: String,
+    #[serde(default = "default_sheet_visibility")]
+    visibility: String,
     rows: Vec<Vec<Value>>,
     #[serde(default)]
     formulas: Vec<Vec<Option<String>>>,
+    #[serde(default, rename = "array_formulas")]
+    array_formulas: Vec<ArrayFormulaInput>,
     #[serde(default)]
     formats: Vec<FormatInput>,
     #[serde(default)]
@@ -31,7 +128,21 @@ struct SheetInput {
     #[serde(default)]
     column_widths: Vec<ColumnWidthInput>,
     #[serde(default)]
+    row_heights: Vec<RowHeightInput>,
+    #[serde(default, rename = "hidden_rows")]
+    hidden_rows: Vec<u32>,
+    #[serde(default, rename = "hidden_columns")]
+    hidden_columns: Vec<u16>,
+    #[serde(default)]
+    autofit_columns: bool,
+    #[serde(default)]
+    autofit_column_ranges: Vec<String>,
+    #[serde(default)]
     tables: Vec<TableInput>,
+    #[serde(default)]
+    auto_filter: Option<AutoFilterInput>,
+    #[serde(default)]
+    pivot_tables: Vec<PivotTableInput>,
     #[serde(default)]
     charts: Vec<ChartInput>,
     #[serde(default)]
@@ -41,7 +152,77 @@ struct SheetInput {
     #[serde(default)]
     images: Vec<Value>,
     #[serde(default)]
+    shapes: Vec<ShapeInput>,
+    #[serde(default)]
+    sparklines: Vec<SparklineInput>,
+    #[serde(default)]
     notes: Vec<Value>,
+    #[serde(default)]
+    comments: Vec<CommentInput>,
+    #[serde(default)]
+    comment_people: Vec<CommentPersonInput>,
+    #[serde(default)]
+    data_tables: Vec<DataTableInput>,
+    #[serde(default)]
+    freeze_panes: FreezePanesInput,
+    #[serde(default)]
+    show_gridlines: Option<bool>,
+    #[serde(default)]
+    tab_color: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ArrayFormulaInput {
+    cell: String,
+    range: String,
+    #[serde(default)]
+    attributes: std::collections::BTreeMap<String, String>,
+}
+
+fn default_sheet_visibility() -> String {
+    "visible".to_owned()
+}
+
+#[derive(Debug, Deserialize)]
+struct CommentPersonInput {
+    id: String,
+    #[serde(rename = "displayName")]
+    display_name: String,
+    #[serde(default, rename = "userId")]
+    user_id: String,
+    #[serde(default, rename = "providerId")]
+    provider_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommentInput {
+    id: String,
+    #[serde(rename = "personId")]
+    person_id: String,
+    cell: String,
+    text: String,
+    timestamp: String,
+    #[serde(default)]
+    resolved: bool,
+    #[serde(default)]
+    replies: Vec<CommentReplyInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommentReplyInput {
+    id: String,
+    #[serde(rename = "personId")]
+    person_id: String,
+    text: String,
+    timestamp: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct FreezePanesInput {
+    #[serde(default)]
+    rows: u32,
+    #[serde(default)]
+    columns: u16,
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,10 +240,33 @@ struct FormatInput {
     wrap_text: Option<bool>,
     #[serde(default)]
     number_format: Option<String>,
+    #[serde(default)]
+    borders: Option<BordersInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BordersInput {
+    #[serde(default)]
+    top: Option<BorderSideInput>,
+    #[serde(default)]
+    bottom: Option<BorderSideInput>,
+    #[serde(default)]
+    left: Option<BorderSideInput>,
+    #[serde(default)]
+    right: Option<BorderSideInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BorderSideInput {
+    style: String,
+    #[serde(default)]
+    color: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct FontInput {
+    #[serde(default)]
+    family: Option<String>,
     #[serde(default)]
     bold: Option<bool>,
     #[serde(default)]
@@ -85,6 +289,135 @@ struct ColumnWidthInput {
 }
 
 #[derive(Debug, Deserialize)]
+struct RowHeightInput {
+    row_index: u32,
+    height: f64,
+}
+
+#[derive(Debug, Deserialize)]
+struct DataTableInput {
+    range: String,
+    #[serde(rename = "rowInput", default)]
+    row_input: Option<String>,
+    #[serde(rename = "columnInput", default)]
+    column_input: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShapeAnchorFromInput {
+    row: u32,
+    col: u16,
+    #[serde(default)]
+    row_offset_px: u32,
+    #[serde(default)]
+    col_offset_px: u32,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShapeAnchorExtentInput {
+    width_px: u32,
+    height_px: u32,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ShapeAnchorInput {
+    #[serde(default)]
+    from: ShapeAnchorFromInput,
+    #[serde(default)]
+    extent: ShapeAnchorExtentInput,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShapeLineInput {
+    style: Option<String>,
+    fill: Option<String>,
+    width: Option<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShapeInput {
+    #[serde(default)]
+    cell: Option<String>,
+    #[serde(default)]
+    geometry: Option<String>,
+    #[serde(default)]
+    anchor: Option<ShapeAnchorInput>,
+    #[serde(default)]
+    fill: Option<String>,
+    #[serde(default)]
+    line: Option<ShapeLineInput>,
+    #[serde(default)]
+    text: String,
+    #[serde(default = "default_shape_width")]
+    width: u32,
+    #[serde(default = "default_shape_height")]
+    height: u32,
+    #[serde(default)]
+    alt_text: String,
+}
+
+fn default_shape_width() -> u32 {
+    192
+}
+fn default_shape_height() -> u32 {
+    120
+}
+
+#[derive(Debug, Deserialize)]
+struct SparklineInput {
+    #[serde(rename = "targetRange")]
+    target_range: String,
+    #[serde(rename = "sourceData")]
+    source_data: String,
+    #[serde(rename = "type")]
+    sparkline_type: String,
+    #[serde(rename = "seriesColor")]
+    series_color: Option<String>,
+    #[serde(rename = "negativeColor")]
+    negative_color: Option<String>,
+    #[serde(rename = "axisColor")]
+    axis_color: Option<String>,
+    #[serde(rename = "markersColor")]
+    markers_color: Option<String>,
+    #[serde(rename = "firstMarkerColor")]
+    first_marker_color: Option<String>,
+    #[serde(rename = "lastMarkerColor")]
+    last_marker_color: Option<String>,
+    #[serde(rename = "highMarkerColor")]
+    high_marker_color: Option<String>,
+    #[serde(rename = "lowMarkerColor")]
+    low_marker_color: Option<String>,
+    #[serde(rename = "displayHidden")]
+    display_hidden: Option<bool>,
+    #[serde(rename = "lineWeight")]
+    line_weight: Option<f64>,
+    markers: Option<SparklineMarkersInput>,
+    axis: Option<SparklineAxisInput>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SparklineMarkersInput {
+    show: Option<bool>,
+    high: Option<bool>,
+    low: Option<bool>,
+    first: Option<bool>,
+    last: Option<bool>,
+    negative: Option<bool>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SparklineAxisInput {
+    #[serde(rename = "showAxis")]
+    show_axis: Option<bool>,
+    #[serde(rename = "rightToLeft")]
+    right_to_left: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
 struct TableInput {
     name: String,
     range: String,
@@ -103,11 +436,305 @@ struct TableInput {
 }
 
 #[derive(Debug, Deserialize)]
+struct AutoFilterInput {
+    range: String,
+    #[serde(default)]
+    columns: Vec<AutoFilterColumnInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AutoFilterColumnInput {
+    index: u16,
+    #[serde(default)]
+    values: Vec<Value>,
+    #[serde(default, rename = "includeBlanks")]
+    include_blanks: bool,
+    #[serde(default)]
+    operator: Option<String>,
+    #[serde(default)]
+    value: Option<Value>,
+    #[serde(default)]
+    operator2: Option<String>,
+    #[serde(default)]
+    value2: Option<Value>,
+    #[serde(default)]
+    logic: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PivotTableInput {
+    #[serde(rename = "sourceRange")]
+    source_range: String,
+    destination: String,
+    #[serde(default, rename = "rowFields")]
+    row_fields: Vec<String>,
+    #[serde(default, rename = "columnFields")]
+    column_fields: Vec<String>,
+    #[serde(default, rename = "filterFields")]
+    filter_fields: Vec<String>,
+    #[serde(default, rename = "valueFields")]
+    value_fields: Vec<PivotValueFieldInput>,
+    #[serde(default)]
+    layout: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PivotValueFieldInput {
+    field: String,
+    #[serde(default = "default_pivot_function", rename = "function")]
+    function: String,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default, rename = "numberFormat")]
+    number_format: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportedPivotEditInput {
+    sheet_index: usize,
+    name: String,
+    fields: ImportedPivotFieldsInput,
+}
+
+#[derive(Debug, Deserialize)]
+struct ImportedPivotFieldsInput {
+    #[serde(default)]
+    rows: Vec<ImportedPivotFieldInput>,
+    #[serde(default)]
+    columns: Vec<ImportedPivotFieldInput>,
+    #[serde(default)]
+    filters: Vec<ImportedPivotFieldInput>,
+    #[serde(default)]
+    values: Vec<ImportedPivotValueFieldInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ImportedPivotFieldInput {
+    index: usize,
+    name: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ImportedPivotValueFieldInput {
+    index: usize,
+    name: String,
+    aggregation: String,
+}
+
+fn default_pivot_function() -> String {
+    "sum".to_owned()
+}
+
+fn filter_criteria(operator: &str) -> Result<FilterCriteria, ArtifactError> {
+    match operator {
+        "equalTo" => Ok(FilterCriteria::EqualTo),
+        "notEqualTo" => Ok(FilterCriteria::NotEqualTo),
+        "greaterThan" => Ok(FilterCriteria::GreaterThan),
+        "greaterThanOrEqualTo" => Ok(FilterCriteria::GreaterThanOrEqualTo),
+        "lessThan" => Ok(FilterCriteria::LessThan),
+        "lessThanOrEqualTo" => Ok(FilterCriteria::LessThanOrEqualTo),
+        "beginsWith" => Ok(FilterCriteria::BeginsWith),
+        "doesNotBeginWith" => Ok(FilterCriteria::DoesNotBeginWith),
+        "endsWith" => Ok(FilterCriteria::EndsWith),
+        "doesNotEndWith" => Ok(FilterCriteria::DoesNotEndWith),
+        "contains" => Ok(FilterCriteria::Contains),
+        "doesNotContain" => Ok(FilterCriteria::DoesNotContain),
+        _ => Err(ArtifactError::new(
+            "invalid_auto_filter",
+            format!("unsupported filter operator: {operator}"),
+        )),
+    }
+}
+
+fn add_filter_list_value(
+    condition: FilterCondition,
+    value: &Value,
+) -> Result<FilterCondition, ArtifactError> {
+    match value {
+        Value::String(value) => Ok(condition.add_list_filter(value.as_str())),
+        Value::Number(value) => value
+            .as_f64()
+            .map(|value| condition.add_list_filter(value))
+            .ok_or_else(|| {
+                ArtifactError::new("invalid_auto_filter", "filter numbers must be finite")
+            }),
+        _ => Err(ArtifactError::new(
+            "invalid_auto_filter",
+            "list filter values must be strings or numbers",
+        )),
+    }
+}
+
+fn add_filter_custom_value(
+    condition: FilterCondition,
+    operator: &str,
+    value: &Value,
+) -> Result<FilterCondition, ArtifactError> {
+    let criteria = filter_criteria(operator)?;
+    match value {
+        Value::String(value) => Ok(condition.add_custom_filter(criteria, value.as_str())),
+        Value::Number(value) => value
+            .as_f64()
+            .map(|value| condition.add_custom_filter(criteria, value))
+            .ok_or_else(|| {
+                ArtifactError::new("invalid_auto_filter", "filter numbers must be finite")
+            }),
+        _ => Err(ArtifactError::new(
+            "invalid_auto_filter",
+            "custom filter values must be strings or numbers",
+        )),
+    }
+}
+
+fn build_auto_filter_condition(
+    input: &AutoFilterColumnInput,
+) -> Result<FilterCondition, ArtifactError> {
+    if input.operator.is_none() {
+        if input.values.is_empty() && !input.include_blanks {
+            return Err(ArtifactError::new(
+                "invalid_auto_filter",
+                "list filter requires values or includeBlanks",
+            ));
+        }
+        if input.operator2.is_some()
+            || input.value.is_some()
+            || input.value2.is_some()
+            || input.logic.is_some()
+        {
+            return Err(ArtifactError::new(
+                "invalid_auto_filter",
+                "list and custom filter conditions cannot be combined",
+            ));
+        }
+        let mut condition = FilterCondition::new();
+        for value in &input.values {
+            condition = add_filter_list_value(condition, value)?;
+        }
+        if input.include_blanks {
+            condition = condition.add_list_blanks_filter();
+        }
+        return Ok(condition);
+    }
+
+    if !input.values.is_empty() || input.include_blanks {
+        return Err(ArtifactError::new(
+            "invalid_auto_filter",
+            "list and custom filter conditions cannot be combined",
+        ));
+    }
+    let operator = input.operator.as_deref().unwrap_or_default();
+    let value = input.value.as_ref().ok_or_else(|| {
+        ArtifactError::new("invalid_auto_filter", "custom filter value is required")
+    })?;
+    let mut condition = add_filter_custom_value(FilterCondition::new(), operator, value)?;
+    match (&input.operator2, &input.value2) {
+        (Some(operator2), Some(value2)) => {
+            condition = add_filter_custom_value(condition, operator2, value2)?;
+            match input.logic.as_deref().unwrap_or("and") {
+                "and" => {}
+                "or" => condition = condition.add_custom_boolean_or(),
+                _ => {
+                    return Err(ArtifactError::new(
+                        "invalid_auto_filter",
+                        "custom filter logic must be and or or",
+                    ));
+                }
+            }
+        }
+        (None, None) if input.logic.is_none() => {}
+        _ => {
+            return Err(ArtifactError::new(
+                "invalid_auto_filter",
+                "second custom filter operator and value must be supplied together",
+            ));
+        }
+    }
+    Ok(condition)
+}
+
+#[derive(Debug, Deserialize)]
 struct ChartInput {
     #[serde(rename = "type")]
     chart_type: String,
     position: String,
     series: Vec<ChartSeriesInput>,
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default, rename = "titleTextStyle")]
+    title_text_style: Option<ChartTextStyleInput>,
+    #[serde(default, rename = "xAxisTitle")]
+    x_axis_title: Option<String>,
+    #[serde(default, rename = "yAxisTitle")]
+    y_axis_title: Option<String>,
+    #[serde(default)]
+    legend: Option<ChartLegendInput>,
+    #[serde(default, rename = "xAxis")]
+    x_axis: Option<ChartAxisInput>,
+    #[serde(default, rename = "yAxis")]
+    y_axis: Option<ChartAxisInput>,
+    #[serde(default, rename = "dataLabels")]
+    data_labels: Option<ChartDataLabelsInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChartLegendInput {
+    #[serde(default = "default_true")]
+    visible: bool,
+    #[serde(default)]
+    position: Option<String>,
+    #[serde(default, rename = "textStyle")]
+    text_style: Option<ChartTextStyleInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChartTextStyleInput {
+    #[serde(default, rename = "fontSize")]
+    font_size: Option<f64>,
+    #[serde(default)]
+    typeface: Option<String>,
+    #[serde(default)]
+    color: Option<String>,
+    #[serde(default)]
+    bold: Option<bool>,
+    #[serde(default)]
+    italic: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChartAxisInput {
+    #[serde(default, rename = "numberFormatCode")]
+    number_format_code: Option<String>,
+    #[serde(default, rename = "numberFormatSourceLinked")]
+    number_format_source_linked: Option<bool>,
+    #[serde(default, rename = "tickLabelInterval")]
+    tick_label_interval: Option<u16>,
+    #[serde(default, rename = "minimumScale")]
+    minimum_scale: Option<f64>,
+    #[serde(default, rename = "maximumScale")]
+    maximum_scale: Option<f64>,
+    #[serde(default, rename = "majorUnit")]
+    major_unit: Option<f64>,
+    #[serde(default, rename = "textStyle")]
+    text_style: Option<ChartTextStyleInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChartDataLabelsInput {
+    #[serde(default, rename = "showValue")]
+    show_value: bool,
+    #[serde(default, rename = "showCategoryName")]
+    show_category_name: bool,
+    #[serde(default, rename = "showSeriesName")]
+    show_series_name: bool,
+    #[serde(default, rename = "showPercentage")]
+    show_percentage: bool,
+    #[serde(default)]
+    position: Option<String>,
+    #[serde(default)]
+    separator: Option<String>,
+    #[serde(default, rename = "numberFormatCode")]
+    number_format_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -116,6 +743,26 @@ struct ChartSeriesInput {
     name: Option<String>,
     categories: String,
     values: String,
+    #[serde(default, rename = "bubbleSizes")]
+    bubble_sizes: Option<String>,
+    #[serde(default)]
+    fill: Option<String>,
+    #[serde(default)]
+    line: Option<ChartSeriesLineInput>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChartSeriesLineInput {
+    #[serde(default)]
+    fill: Option<String>,
+    #[serde(default)]
+    style: Option<String>,
+    #[serde(default)]
+    color: Option<String>,
+    #[serde(default)]
+    width: Option<f64>,
+    #[serde(default, rename = "dashType")]
+    dash_type: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -124,6 +771,72 @@ fn default_true() -> bool {
 
 fn default_table_style() -> String {
     "TableStyleMedium2".to_owned()
+}
+
+fn table_style_from_name(name: &str) -> Option<TableStyle> {
+    Some(match name {
+        "TableStyleLight1" => TableStyle::Light1,
+        "TableStyleLight2" => TableStyle::Light2,
+        "TableStyleLight3" => TableStyle::Light3,
+        "TableStyleLight4" => TableStyle::Light4,
+        "TableStyleLight5" => TableStyle::Light5,
+        "TableStyleLight6" => TableStyle::Light6,
+        "TableStyleLight7" => TableStyle::Light7,
+        "TableStyleLight8" => TableStyle::Light8,
+        "TableStyleLight9" => TableStyle::Light9,
+        "TableStyleLight10" => TableStyle::Light10,
+        "TableStyleLight11" => TableStyle::Light11,
+        "TableStyleLight12" => TableStyle::Light12,
+        "TableStyleLight13" => TableStyle::Light13,
+        "TableStyleLight14" => TableStyle::Light14,
+        "TableStyleLight15" => TableStyle::Light15,
+        "TableStyleLight16" => TableStyle::Light16,
+        "TableStyleLight17" => TableStyle::Light17,
+        "TableStyleLight18" => TableStyle::Light18,
+        "TableStyleLight19" => TableStyle::Light19,
+        "TableStyleLight20" => TableStyle::Light20,
+        "TableStyleLight21" => TableStyle::Light21,
+        "TableStyleMedium1" => TableStyle::Medium1,
+        "TableStyleMedium2" => TableStyle::Medium2,
+        "TableStyleMedium3" => TableStyle::Medium3,
+        "TableStyleMedium4" => TableStyle::Medium4,
+        "TableStyleMedium5" => TableStyle::Medium5,
+        "TableStyleMedium6" => TableStyle::Medium6,
+        "TableStyleMedium7" => TableStyle::Medium7,
+        "TableStyleMedium8" => TableStyle::Medium8,
+        "TableStyleMedium9" => TableStyle::Medium9,
+        "TableStyleMedium10" => TableStyle::Medium10,
+        "TableStyleMedium11" => TableStyle::Medium11,
+        "TableStyleMedium12" => TableStyle::Medium12,
+        "TableStyleMedium13" => TableStyle::Medium13,
+        "TableStyleMedium14" => TableStyle::Medium14,
+        "TableStyleMedium15" => TableStyle::Medium15,
+        "TableStyleMedium16" => TableStyle::Medium16,
+        "TableStyleMedium17" => TableStyle::Medium17,
+        "TableStyleMedium18" => TableStyle::Medium18,
+        "TableStyleMedium19" => TableStyle::Medium19,
+        "TableStyleMedium20" => TableStyle::Medium20,
+        "TableStyleMedium21" => TableStyle::Medium21,
+        "TableStyleMedium22" => TableStyle::Medium22,
+        "TableStyleMedium23" => TableStyle::Medium23,
+        "TableStyleMedium24" => TableStyle::Medium24,
+        "TableStyleMedium25" => TableStyle::Medium25,
+        "TableStyleMedium26" => TableStyle::Medium26,
+        "TableStyleMedium27" => TableStyle::Medium27,
+        "TableStyleMedium28" => TableStyle::Medium28,
+        "TableStyleDark1" => TableStyle::Dark1,
+        "TableStyleDark2" => TableStyle::Dark2,
+        "TableStyleDark3" => TableStyle::Dark3,
+        "TableStyleDark4" => TableStyle::Dark4,
+        "TableStyleDark5" => TableStyle::Dark5,
+        "TableStyleDark6" => TableStyle::Dark6,
+        "TableStyleDark7" => TableStyle::Dark7,
+        "TableStyleDark8" => TableStyle::Dark8,
+        "TableStyleDark9" => TableStyle::Dark9,
+        "TableStyleDark10" => TableStyle::Dark10,
+        "TableStyleDark11" => TableStyle::Dark11,
+        _ => return None,
+    })
 }
 
 pub fn run_xlsx(args: &[String]) -> Result<Value, ArtifactError> {
@@ -163,6 +876,13 @@ struct CellRange {
     first_col: u16,
     last_row: u32,
     last_col: u16,
+}
+
+#[derive(Clone, Copy)]
+struct NativeDataTable {
+    result_range: CellRange,
+    row_input: Option<(u32, u16)>,
+    column_input: Option<(u32, u16)>,
 }
 
 fn parse_a1_range(reference: &str) -> Result<CellRange, ArtifactError> {
@@ -210,6 +930,41 @@ fn parse_cell_reference(reference: &str) -> Result<(u32, u16), ArtifactError> {
     Ok((row - 1, parse_column_reference(column)?))
 }
 
+fn cell_reference(row: u32, column: u16) -> String {
+    format!("{}{}", ooxml::column_label(u32::from(column) + 1), row + 1)
+}
+
+fn range_reference(range: CellRange) -> String {
+    format!(
+        "{}:{}",
+        cell_reference(range.first_row, range.first_col),
+        cell_reference(range.last_row, range.last_col)
+    )
+}
+
+fn xml_escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+fn append_xml_child(xml: &str, child: &str) -> Result<String, ArtifactError> {
+    let close = xml.rfind("</").ok_or_else(|| {
+        ArtifactError::new(
+            "invalid_ooxml_package",
+            "XML root closing element is missing",
+        )
+    })?;
+    let mut output = String::with_capacity(xml.len() + child.len());
+    output.push_str(&xml[..close]);
+    output.push_str(child);
+    output.push_str(&xml[close..]);
+    Ok(output)
+}
+
 fn parse_column_reference(reference: &str) -> Result<u16, ArtifactError> {
     if reference.is_empty()
         || !reference
@@ -250,6 +1005,59 @@ fn parse_color(value: &str) -> Result<Color, ArtifactError> {
     Ok(Color::RGB(value))
 }
 
+fn parse_shape_color(value: &str) -> Result<Color, ArtifactError> {
+    let name = value.trim();
+    let theme_index = match name {
+        "dk1" | "tx1" => Some(1),
+        "lt1" | "bg1" => Some(0),
+        "dk2" | "tx2" => Some(3),
+        "lt2" | "bg2" => Some(2),
+        "accent1" => Some(4),
+        "accent2" => Some(5),
+        "accent3" => Some(6),
+        "accent4" => Some(7),
+        "accent5" => Some(8),
+        "accent6" => Some(9),
+        _ => None,
+    };
+    if let Some(index) = theme_index {
+        return Ok(Color::Theme(index, 0));
+    }
+    parse_color(name)
+}
+
+fn build_chart_font(input: &ChartTextStyleInput) -> Result<ChartFont, ArtifactError> {
+    let mut font = ChartFont::new();
+    if let Some(size) = input.font_size {
+        if !size.is_finite() || size <= 0.0 || size > 512.0 {
+            return Err(ArtifactError::new(
+                "invalid_chart",
+                "chart fontSize must be greater than 0 and at most 512 pixels",
+            ));
+        }
+        font.set_size(size * 0.75);
+    }
+    if let Some(typeface) = &input.typeface {
+        if typeface.trim().is_empty() || typeface.len() > 255 {
+            return Err(ArtifactError::new(
+                "invalid_chart",
+                "chart typeface must be a non-empty string of at most 255 characters",
+            ));
+        }
+        font.set_name(typeface);
+    }
+    if let Some(color) = &input.color {
+        font.set_color(parse_color(color)?);
+    }
+    if input.bold == Some(true) {
+        font.set_bold();
+    }
+    if input.italic == Some(true) {
+        font.set_italic();
+    }
+    Ok(font)
+}
+
 fn parse_horizontal_alignment(value: &str) -> Result<FormatAlign, ArtifactError> {
     match value {
         "left" => Ok(FormatAlign::Left),
@@ -274,9 +1082,74 @@ fn parse_vertical_alignment(value: &str) -> Result<FormatAlign, ArtifactError> {
     }
 }
 
+fn parse_border(value: &str) -> Result<FormatBorder, ArtifactError> {
+    match value {
+        "none" => Ok(FormatBorder::None),
+        "thin" => Ok(FormatBorder::Thin),
+        "medium" => Ok(FormatBorder::Medium),
+        "dashed" => Ok(FormatBorder::Dashed),
+        "dotted" => Ok(FormatBorder::Dotted),
+        "thick" => Ok(FormatBorder::Thick),
+        "double" => Ok(FormatBorder::Double),
+        "hair" => Ok(FormatBorder::Hair),
+        "mediumDashed" => Ok(FormatBorder::MediumDashed),
+        "dashDot" => Ok(FormatBorder::DashDot),
+        "mediumDashDot" => Ok(FormatBorder::MediumDashDot),
+        "dashDotDot" => Ok(FormatBorder::DashDotDot),
+        "mediumDashDotDot" => Ok(FormatBorder::MediumDashDotDot),
+        "slantDashDot" => Ok(FormatBorder::SlantDashDot),
+        _ => Err(ArtifactError::new(
+            "invalid_format",
+            format!("unsupported border style: {value}"),
+        )),
+    }
+}
+
+fn apply_border_side(
+    format: Format,
+    side: &BorderSideInput,
+    apply_style: impl FnOnce(Format, FormatBorder) -> Format,
+    apply_color: impl FnOnce(Format, Color) -> Format,
+) -> Result<Format, ArtifactError> {
+    let format = apply_style(format, parse_border(&side.style)?);
+    match &side.color {
+        Some(color) => Ok(apply_color(format, parse_color(color)?)),
+        None => Ok(format),
+    }
+}
+
+fn parse_pivot_function(value: &str) -> Result<PivotTableFunction, ArtifactError> {
+    match value {
+        "sum" => Ok(PivotTableFunction::Sum),
+        "count" => Ok(PivotTableFunction::Count),
+        "average" => Ok(PivotTableFunction::Average),
+        "max" => Ok(PivotTableFunction::Max),
+        "min" => Ok(PivotTableFunction::Min),
+        "product" => Ok(PivotTableFunction::Product),
+        "countNumbers" => Ok(PivotTableFunction::CountNumbers),
+        "stdDev" => Ok(PivotTableFunction::StdDev),
+        "stdDevP" => Ok(PivotTableFunction::StdDevP),
+        "var" => Ok(PivotTableFunction::Var),
+        "varP" => Ok(PivotTableFunction::VarP),
+        _ => Err(ArtifactError::new(
+            "invalid_pivot_table",
+            format!("unsupported PivotTable aggregation: {value}"),
+        )),
+    }
+}
+
 fn build_format(input: &FormatInput) -> Result<Format, ArtifactError> {
     let mut format = Format::new();
     if let Some(font) = &input.font {
+        if let Some(family) = &font.family {
+            if family.is_empty() {
+                return Err(ArtifactError::new(
+                    "invalid_format",
+                    "font family cannot be empty",
+                ));
+            }
+            format = format.set_font_name(family);
+        }
         if font.bold == Some(true) {
             format = format.set_bold();
         }
@@ -317,6 +1190,40 @@ fn build_format(input: &FormatInput) -> Result<Format, ArtifactError> {
         }
         format = format.set_num_format(number_format);
     }
+    if let Some(borders) = &input.borders {
+        if let Some(side) = &borders.top {
+            format = apply_border_side(
+                format,
+                side,
+                Format::set_border_top,
+                Format::set_border_top_color,
+            )?;
+        }
+        if let Some(side) = &borders.bottom {
+            format = apply_border_side(
+                format,
+                side,
+                Format::set_border_bottom,
+                Format::set_border_bottom_color,
+            )?;
+        }
+        if let Some(side) = &borders.left {
+            format = apply_border_side(
+                format,
+                side,
+                Format::set_border_left,
+                Format::set_border_left_color,
+            )?;
+        }
+        if let Some(side) = &borders.right {
+            format = apply_border_side(
+                format,
+                side,
+                Format::set_border_right,
+                Format::set_border_right_color,
+            )?;
+        }
+    }
     Ok(format)
 }
 
@@ -352,1312 +1259,5 @@ fn formula_result(value: Option<&Value>) -> Option<String> {
     }
 }
 
-fn write_data_validation(
-    worksheet: &mut rust_xlsxwriter::Worksheet,
-    input: &Value,
-) -> Result<(), ArtifactError> {
-    let range_text = input.get("range").and_then(Value::as_str).ok_or_else(|| {
-        ArtifactError::new("invalid_data_validation", "validation range is required")
-    })?;
-    let range = parse_a1_range(range_text)?;
-    let rule = input
-        .get("rule")
-        .and_then(Value::as_object)
-        .ok_or_else(|| {
-            ArtifactError::new("invalid_data_validation", "validation rule is required")
-        })?;
-    let kind = rule.get("type").and_then(Value::as_str).unwrap_or_default();
-    let validation = match kind {
-        "list" => {
-            if let Some(values) = rule.get("values").and_then(Value::as_array) {
-                let strings = values
-                    .iter()
-                    .map(|value| {
-                        value.as_str().map(str::to_owned).ok_or_else(|| {
-                            ArtifactError::new(
-                                "invalid_data_validation",
-                                "list values must be strings",
-                            )
-                        })
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
-                DataValidation::new()
-                    .allow_list_strings(&strings)
-                    .map_err(|error| {
-                        ArtifactError::new("invalid_data_validation", error.to_string())
-                    })?
-            } else {
-                let formula = rule
-                    .get("formula1")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| {
-                        ArtifactError::new(
-                            "invalid_data_validation",
-                            "list source formula is required",
-                        )
-                    })?;
-                let formula = if formula.starts_with('=') {
-                    formula.to_owned()
-                } else {
-                    format!("={formula}")
-                };
-                DataValidation::new().allow_list_formula(Formula::new(formula))
-            }
-        }
-        "whole" | "decimal" => {
-            let operator = rule
-                .get("operator")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let first = rule
-                .get("formula1")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| {
-                    ArtifactError::new(
-                        "invalid_data_validation",
-                        "numeric validation formula1 must be a number",
-                    )
-                })?;
-            let second = rule.get("formula2").and_then(Value::as_f64);
-            if (operator == "between" || operator == "notBetween") && second.is_none() {
-                return Err(ArtifactError::new(
-                    "invalid_data_validation",
-                    "between validation requires formula2",
-                ));
-            }
-            if kind == "whole" {
-                let first = first as i32;
-                let second = second.map(|value| value as i32);
-                let rule = validation_rule(operator, first, second)?;
-                DataValidation::new().allow_whole_number(rule)
-            } else {
-                let rule = validation_rule(operator, first, second)?;
-                DataValidation::new().allow_decimal_number(rule)
-            }
-        }
-        _ => {
-            return Err(ArtifactError::new(
-                "invalid_data_validation",
-                format!("unsupported validation type: {kind}"),
-            ));
-        }
-    };
-    worksheet
-        .add_data_validation(
-            range.first_row,
-            range.first_col,
-            range.last_row,
-            range.last_col,
-            &validation,
-        )
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-}
-
-fn validation_rule<T: Copy + IntoDataValidationValue>(
-    operator: &str,
-    first: T,
-    second: Option<T>,
-) -> Result<DataValidationRule<T>, ArtifactError> {
-    use DataValidationRule as Rule;
-    match (operator, second) {
-        ("between", Some(second)) => Ok(Rule::Between(first, second)),
-        ("notBetween", Some(second)) => Ok(Rule::NotBetween(first, second)),
-        ("equal", _) => Ok(Rule::EqualTo(first)),
-        ("notEqual", _) => Ok(Rule::NotEqualTo(first)),
-        ("greaterThan", _) => Ok(Rule::GreaterThan(first)),
-        ("greaterThanOrEqual", _) => Ok(Rule::GreaterThanOrEqualTo(first)),
-        ("lessThan", _) => Ok(Rule::LessThan(first)),
-        ("lessThanOrEqual", _) => Ok(Rule::LessThanOrEqualTo(first)),
-        _ => Err(ArtifactError::new(
-            "invalid_data_validation",
-            format!("unsupported validation operator: {operator}"),
-        )),
-    }
-}
-
-fn write_conditional_format(
-    worksheet: &mut rust_xlsxwriter::Worksheet,
-    input: &Value,
-) -> Result<(), ArtifactError> {
-    let range_text = input.get("range").and_then(Value::as_str).ok_or_else(|| {
-        ArtifactError::new(
-            "invalid_conditional_format",
-            "conditional format range is required",
-        )
-    })?;
-    let range = parse_a1_range(range_text)?;
-    let operator = input
-        .get("operator")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let first = input
-        .get("formula")
-        .and_then(Value::as_f64)
-        .ok_or_else(|| {
-            ArtifactError::new(
-                "invalid_conditional_format",
-                "conditional formula must be numeric",
-            )
-        })?;
-    let second = input.get("formula2").and_then(Value::as_f64);
-    let rule = match (operator, second) {
-        ("between", Some(second)) => ConditionalFormatCellRule::Between(first, second),
-        ("notBetween", Some(second)) => ConditionalFormatCellRule::NotBetween(first, second),
-        ("equal", _) => ConditionalFormatCellRule::EqualTo(first),
-        ("notEqual", _) => ConditionalFormatCellRule::NotEqualTo(first),
-        ("greaterThan", _) => ConditionalFormatCellRule::GreaterThan(first),
-        ("greaterThanOrEqual", _) => ConditionalFormatCellRule::GreaterThanOrEqualTo(first),
-        ("lessThan", _) => ConditionalFormatCellRule::LessThan(first),
-        ("lessThanOrEqual", _) => ConditionalFormatCellRule::LessThanOrEqualTo(first),
-        _ => {
-            return Err(ArtifactError::new(
-                "invalid_conditional_format",
-                format!("unsupported conditional format operator: {operator}"),
-            ));
-        }
-    };
-    if matches!(operator, "between" | "notBetween") && second.is_none() {
-        return Err(ArtifactError::new(
-            "invalid_conditional_format",
-            "between rules require formula2",
-        ));
-    }
-    let format_value = input.get("format").cloned().unwrap_or_else(|| json!({}));
-    let format_input: FormatInput = serde_json::from_value(json!({
-        "range": range_text,
-        "font": format_value.get("font"),
-        "fill": format_value.get("fill"),
-        "number_format": format_value.get("numberFormat"),
-    }))
-    .map_err(|error| ArtifactError::new("invalid_conditional_format", error.to_string()))?;
-    let format = build_format(&format_input)?;
-    let conditional = ConditionalFormatCell::new()
-        .set_rule(rule)
-        .set_format(format);
-    worksheet
-        .add_conditional_format(
-            range.first_row,
-            range.first_col,
-            range.last_row,
-            range.last_col,
-            &conditional,
-        )
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-}
-
-fn write_image(
-    worksheet: &mut rust_xlsxwriter::Worksheet,
-    input: &Value,
-) -> Result<(), ArtifactError> {
-    let data_url = input
-        .get("dataUrl")
-        .and_then(Value::as_str)
-        .ok_or_else(|| {
-            ArtifactError::new(
-                "invalid_image",
-                "image data URL is required for XLSX export",
-            )
-        })?;
-    let (header, encoded) = data_url
-        .split_once(',')
-        .ok_or_else(|| ArtifactError::new("invalid_image", "image data URL is malformed"))?;
-    if !header.eq_ignore_ascii_case("data:image/png;base64")
-        && !header.eq_ignore_ascii_case("data:image/jpeg;base64")
-        && !header.eq_ignore_ascii_case("data:image/jpg;base64")
-    {
-        return Err(ArtifactError::new(
-            "invalid_image",
-            "only PNG and JPEG images are supported",
-        ));
-    }
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(encoded)
-        .map_err(|error| ArtifactError::new("invalid_image", error.to_string()))?;
-    let anchor = input
-        .get("anchor")
-        .and_then(Value::as_object)
-        .ok_or_else(|| ArtifactError::new("invalid_image", "image anchor is required"))?;
-    let from = anchor
-        .get("from")
-        .and_then(Value::as_object)
-        .ok_or_else(|| {
-            ArtifactError::new("invalid_image", "image anchor from position is required")
-        })?;
-    let extent = anchor
-        .get("extent")
-        .and_then(Value::as_object)
-        .ok_or_else(|| ArtifactError::new("invalid_image", "image anchor extent is required"))?;
-    let row = from
-        .get("row")
-        .and_then(Value::as_u64)
-        .and_then(|value| u32::try_from(value).ok())
-        .ok_or_else(|| {
-            ArtifactError::new("invalid_image", "image row must be a non-negative integer")
-        })?;
-    let column = from
-        .get("col")
-        .and_then(Value::as_u64)
-        .and_then(|value| u16::try_from(value).ok())
-        .ok_or_else(|| {
-            ArtifactError::new(
-                "invalid_image",
-                "image column must be a non-negative integer",
-            )
-        })?;
-    let width = extent
-        .get("widthPx")
-        .and_then(Value::as_u64)
-        .and_then(|value| u32::try_from(value).ok())
-        .filter(|value| *value > 0)
-        .ok_or_else(|| {
-            ArtifactError::new("invalid_image", "image width must be a positive integer")
-        })?;
-    let height = extent
-        .get("heightPx")
-        .and_then(Value::as_u64)
-        .and_then(|value| u32::try_from(value).ok())
-        .filter(|value| *value > 0)
-        .ok_or_else(|| {
-            ArtifactError::new("invalid_image", "image height must be a positive integer")
-        })?;
-    let image = Image::new_from_buffer(&bytes)
-        .map_err(|error| ArtifactError::new("invalid_image", error.to_string()))?
-        .set_width(width)
-        .set_height(height);
-    worksheet
-        .insert_image(row, column, &image)
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-}
-
-fn write_note(
-    worksheet: &mut rust_xlsxwriter::Worksheet,
-    input: &Value,
-) -> Result<(), ArtifactError> {
-    let address = input
-        .get("cell")
-        .and_then(Value::as_str)
-        .ok_or_else(|| ArtifactError::new("invalid_note", "note cell address is required"))?;
-    let range = parse_a1_range(address)?;
-    if range.first_row != range.last_row || range.first_col != range.last_col {
-        return Err(ArtifactError::new(
-            "invalid_note",
-            "note target must be a single cell",
-        ));
-    }
-    let text = input
-        .get("text")
-        .and_then(Value::as_str)
-        .ok_or_else(|| ArtifactError::new("invalid_note", "note text is required"))?;
-    let author = input
-        .get("author")
-        .and_then(Value::as_str)
-        .unwrap_or("Author");
-    let note = Note::new(text).set_author(author);
-    worksheet
-        .insert_note(range.first_row, range.first_col, &note)
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-}
-
-fn chart_type(value: &str) -> Result<ChartType, ArtifactError> {
-    match value {
-        "column" => Ok(ChartType::Column),
-        "bar" => Ok(ChartType::Bar),
-        "line" => Ok(ChartType::Line),
-        "pie" => Ok(ChartType::Pie),
-        "doughnut" => Ok(ChartType::Doughnut),
-        _ => Err(ArtifactError::new(
-            "unsupported_chart_type",
-            format!("unsupported chart type: {value}"),
-        )),
-    }
-}
-
-fn chart_range(sheet_name: &str, reference: &str) -> String {
-    if reference.contains('!') {
-        reference.to_owned()
-    } else {
-        format!("{}!{}", sheet_name, reference)
-    }
-}
-
-pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, ArtifactError> {
-    let input = fs::read_to_string(input_path).map_err(|error| {
-        ArtifactError::new(
-            "input_read_error",
-            format!("failed to read {input_path}: {error}"),
-        )
-    })?;
-    let workbook_input: WorkbookInput = serde_json::from_str(&input)
-        .map_err(|error| ArtifactError::new("invalid_json", error.to_string()))?;
-    if workbook_input.sheets.is_empty() {
-        return Err(ArtifactError::new(
-            "invalid_workbook",
-            "at least one sheet is required",
-        ));
-    }
-
-    let mut workbook = Workbook::new();
-    let mut sheet_summaries = Vec::with_capacity(workbook_input.sheets.len());
-    let mut sheet_names = std::collections::HashSet::new();
-    let mut formula_total = 0usize;
-    let mut formula_evaluated = 0usize;
-    let mut formula_unsupported = 0usize;
-    let mut merge_total = 0usize;
-    let mut table_total = 0usize;
-    let mut chart_total = 0usize;
-    for sheet_input in &workbook_input.sheets {
-        if sheet_input.name.is_empty() || sheet_input.name.chars().count() > 31 {
-            return Err(ArtifactError::new(
-                "invalid_sheet_name",
-                format!("sheet name must be 1-31 characters: {}", sheet_input.name),
-            ));
-        }
-        if !sheet_names.insert(sheet_input.name.clone()) {
-            return Err(ArtifactError::new(
-                "duplicate_sheet_name",
-                format!("duplicate sheet name: {}", sheet_input.name),
-            ));
-        }
-
-        let worksheet = workbook.add_worksheet();
-        worksheet
-            .set_name(&sheet_input.name)
-            .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-        let formats = sheet_input
-            .formats
-            .iter()
-            .map(|input| Ok((parse_a1_range(&input.range)?, build_format(input)?)))
-            .collect::<Result<Vec<_>, ArtifactError>>()?;
-        let formula_rows = sheet_input.formulas.len();
-        if sheet_input
-            .formulas
-            .iter()
-            .any(|row| row.len() > sheet_input.rows.first().map_or(0, Vec::len))
-        {
-            return Err(ArtifactError::new(
-                "invalid_formula_matrix",
-                format!(
-                    "formula matrix exceeds value matrix on sheet {}",
-                    sheet_input.name
-                ),
-            ));
-        }
-        for row_index in 0..sheet_input.rows.len().max(formula_rows) {
-            let value_row = sheet_input.rows.get(row_index);
-            let formula_row = sheet_input.formulas.get(row_index);
-            let column_count = value_row
-                .map_or(0, Vec::len)
-                .max(formula_row.map_or(0, Vec::len));
-            for column_index in 0..column_count {
-                let formula = formula_at(sheet_input, row_index, column_index);
-                let format = format_at(&formats, row_index as u32, column_index as u16);
-                if let Some(formula) = formula {
-                    formula_total += 1;
-                    let mut formula_value = Formula::new(formula);
-                    if let Some(result) =
-                        formula_result(value_at(sheet_input, row_index, column_index))
-                    {
-                        formula_value = formula_value.set_result(result);
-                        formula_evaluated += 1;
-                    } else {
-                        formula_unsupported += 1;
-                    }
-                    let row = u32::try_from(row_index).map_err(|_| {
-                        ArtifactError::new("invalid_cell", "row index is too large")
-                    })?;
-                    let column = u16::try_from(column_index).map_err(|_| {
-                        ArtifactError::new("invalid_cell", "column index is too large")
-                    })?;
-                    if let Some(format) = format {
-                        worksheet
-                            .write_formula_with_format(row, column, formula_value, format)
-                            .map_err(|error| {
-                                ArtifactError::new("xlsx_write_error", error.to_string())
-                            })?;
-                    } else {
-                        worksheet
-                            .write_formula(row, column, formula_value)
-                            .map_err(|error| {
-                                ArtifactError::new("xlsx_write_error", error.to_string())
-                            })?;
-                    }
-                } else if let Some(cell) = value_at(sheet_input, row_index, column_index) {
-                    write_cell(worksheet, row_index, column_index, cell, format)?;
-                }
-            }
-        }
-        for merge in &sheet_input.merges {
-            let range = parse_a1_range(&merge.range)?;
-            let text = value_at(
-                sheet_input,
-                range.first_row as usize,
-                range.first_col as usize,
-            )
-            .and_then(|value| match value {
-                Value::String(value) => Some(value.clone()),
-                Value::Number(value) => Some(value.to_string()),
-                Value::Bool(value) => Some(value.to_string()),
-                Value::Null | Value::Array(_) | Value::Object(_) => None,
-            })
-            .unwrap_or_default();
-            let default_format = Format::new();
-            let format =
-                format_at(&formats, range.first_row, range.first_col).unwrap_or(&default_format);
-            worksheet
-                .merge_range(
-                    range.first_row,
-                    range.first_col,
-                    range.last_row,
-                    range.last_col,
-                    &text,
-                    format,
-                )
-                .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-            merge_total += 1;
-        }
-        for width in &sheet_input.column_widths {
-            if !width.width.is_finite() || width.width <= 0.0 {
-                return Err(ArtifactError::new(
-                    "invalid_column_width",
-                    format!("column width must be positive: {}", width.column),
-                ));
-            }
-            let columns = width.column.split(':').collect::<Vec<_>>();
-            if columns.len() > 2 {
-                return Err(ArtifactError::new(
-                    "invalid_column_width",
-                    format!("invalid column range: {}", width.column),
-                ));
-            }
-            let first = parse_column_reference(columns[0])?;
-            let last = parse_column_reference(columns.last().unwrap_or(&columns[0]))?;
-            if first > last {
-                return Err(ArtifactError::new(
-                    "invalid_column_width",
-                    format!("column bounds are reversed: {}", width.column),
-                ));
-            }
-            for column in first..=last {
-                worksheet
-                    .set_column_width(column, width.width)
-                    .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-            }
-        }
-        for validation in &sheet_input.data_validations {
-            write_data_validation(worksheet, validation)?;
-        }
-        for conditional_format in &sheet_input.conditional_formats {
-            write_conditional_format(worksheet, conditional_format)?;
-        }
-        for image in &sheet_input.images {
-            write_image(worksheet, image)?;
-        }
-        for note in &sheet_input.notes {
-            write_note(worksheet, note)?;
-        }
-        for table_input in &sheet_input.tables {
-            let range = parse_a1_range(&table_input.range)?;
-            if table_input.style != "TableStyleMedium2" {
-                return Err(ArtifactError::new(
-                    "unsupported_table_style",
-                    format!("unsupported table style: {}", table_input.style),
-                ));
-            }
-            let table = Table::new()
-                .set_name(&table_input.name)
-                .set_header_row(table_input.has_headers)
-                .set_total_row(table_input.show_totals)
-                .set_banded_columns(table_input.show_banded_columns)
-                .set_banded_rows(table_input.show_banded_rows)
-                .set_autofilter(table_input.show_filter_button);
-            worksheet
-                .add_table(
-                    range.first_row,
-                    range.first_col,
-                    range.last_row,
-                    range.last_col,
-                    &table,
-                )
-                .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-            table_total += 1;
-        }
-        for chart_input in &sheet_input.charts {
-            if chart_input.series.is_empty() {
-                return Err(ArtifactError::new(
-                    "invalid_chart",
-                    "chart must contain at least one series",
-                ));
-            }
-            let position = parse_a1_range(&chart_input.position)?;
-            let mut chart = Chart::new(chart_type(&chart_input.chart_type)?);
-            for series_input in &chart_input.series {
-                let categories = chart_range(&sheet_input.name, &series_input.categories);
-                let values = chart_range(&sheet_input.name, &series_input.values);
-                let series = chart
-                    .add_series()
-                    .set_categories(&categories)
-                    .set_values(&values);
-                if let Some(name) = &series_input.name {
-                    series.set_name(name.as_str());
-                }
-            }
-            chart
-                .set_width(u32::from(position.last_col - position.first_col + 1) * 64)
-                .set_height(u32::from(position.last_row - position.first_row + 1) * 20);
-            worksheet
-                .insert_chart(position.first_row, position.first_col, &chart)
-                .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-            chart_total += 1;
-        }
-        sheet_summaries.push(json!({
-            "name": sheet_input.name,
-            "rows": sheet_input.rows.len(),
-            "formulas": sheet_input.formulas.iter().flatten().filter(|value| value.is_some()).count(),
-            "merges": sheet_input.merges.len(),
-            "tables": sheet_input.tables.len(),
-            "charts": sheet_input.charts.len(),
-        }));
-    }
-
-    if let Some(parent) = Path::new(output_path).parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|error| {
-                ArtifactError::new(
-                    "output_write_error",
-                    format!("failed to create output directory: {error}"),
-                )
-            })?;
-        }
-    }
-    workbook
-        .save(output_path)
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
-
-    Ok(json!({
-        "ok": true,
-        "format": "xlsx",
-        "output": output_path,
-        "sheets": sheet_summaries,
-        "formulas": {
-            "total": formula_total,
-            "evaluated": formula_evaluated,
-            "unsupported": formula_unsupported,
-        },
-        "objects": {
-            "merges": merge_total,
-            "tables": table_total,
-            "charts": chart_total,
-        },
-    }))
-}
-
-fn write_cell(
-    worksheet: &mut rust_xlsxwriter::Worksheet,
-    row: usize,
-    column: usize,
-    cell: &Value,
-    format: Option<&Format>,
-) -> Result<(), ArtifactError> {
-    let row = u32::try_from(row)
-        .map_err(|_| ArtifactError::new("invalid_cell", "row index is too large"))?;
-    let column = u16::try_from(column)
-        .map_err(|_| ArtifactError::new("invalid_cell", "column index is too large"))?;
-    match cell {
-        Value::Null => {
-            if let Some(format) = format {
-                worksheet
-                    .write_blank(row, column, format)
-                    .map(|_| ())
-                    .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-            } else {
-                Ok(())
-            }
-        }
-        Value::String(value) => if let Some(format) = format {
-            worksheet.write_string_with_format(row, column, value, format)
-        } else {
-            worksheet.write_string(row, column, value)
-        }
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string())),
-        Value::Bool(value) => if let Some(format) = format {
-            worksheet.write_boolean_with_format(row, column, *value, format)
-        } else {
-            worksheet.write_boolean(row, column, *value)
-        }
-        .map(|_| ())
-        .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string())),
-        Value::Number(value) => {
-            let number = value.as_f64().ok_or_else(|| {
-                ArtifactError::new("unsupported_cell_value", "number is not representable")
-            })?;
-            if let Some(format) = format {
-                worksheet.write_number_with_format(row, column, number, format)
-            } else {
-                worksheet.write_number(row, column, number)
-            }
-            .map(|_| ())
-            .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))
-        }
-        Value::Array(_) | Value::Object(_) => Err(ArtifactError::new(
-            "unsupported_cell_value",
-            "only strings, numbers, booleans, and null are supported",
-        )),
-    }
-}
-
-fn open_xlsx(path: &str) -> Result<Xlsx<std::io::BufReader<fs::File>>, ArtifactError> {
-    open_workbook(path).map_err(|error| {
-        ArtifactError::new("xlsx_read_error", format!("failed to read {path}: {error}"))
-    })
-}
-
-pub fn read_xlsx(input_path: &str) -> Result<Value, ArtifactError> {
-    if Path::new(input_path)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("xls"))
-    {
-        let mut workbook: Xls<std::io::BufReader<fs::File>> =
-            open_workbook(input_path).map_err(|error| {
-                ArtifactError::new(
-                    "xls_read_error",
-                    format!("failed to read {input_path}: {error}"),
-                )
-            })?;
-        let sheets = read_legacy_xls_sheets(&mut workbook)?;
-        return Ok(json!({ "ok": true, "format": "xls", "sheets": sheets }));
-    }
-    let mut workbook = open_xlsx(input_path)?;
-    let sheets = read_sheets(&mut workbook, input_path)?;
-    Ok(json!({
-        "ok": true,
-        "format": "xlsx",
-        "sheets": sheets,
-    }))
-}
-
-pub fn validate_xlsx(input_path: &str) -> Result<Value, ArtifactError> {
-    if Path::new(input_path)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("xls"))
-    {
-        let mut workbook: Xls<std::io::BufReader<fs::File>> =
-            open_workbook(input_path).map_err(|error| {
-                ArtifactError::new(
-                    "xls_read_error",
-                    format!("failed to read {input_path}: {error}"),
-                )
-            })?;
-        let sheets = workbook
-            .sheet_names()
-            .iter()
-            .map(|name| {
-                let range = workbook.worksheet_range(name).map_err(|error| {
-                    ArtifactError::new("xls_read_error", format!("failed to read {name}: {error}"))
-                })?;
-                let (rows, columns) = range.get_size();
-                Ok(json!({ "name": name, "rows": rows, "columns": columns }))
-            })
-            .collect::<Result<Vec<_>, ArtifactError>>()?;
-        return Ok(json!({ "ok": true, "valid": true, "format": "xls", "sheets": sheets }));
-    }
-    let mut workbook = open_xlsx(input_path)?;
-    let sheets = workbook
-        .sheet_names()
-        .iter()
-        .map(|name| {
-            let range = workbook.worksheet_range(name).map_err(|error| {
-                ArtifactError::new("xlsx_read_error", format!("failed to read {name}: {error}"))
-            })?;
-            let (rows, columns) = range.get_size();
-            Ok(json!({
-                "name": name,
-                "rows": rows,
-                "columns": columns,
-            }))
-        })
-        .collect::<Result<Vec<_>, ArtifactError>>()?;
-    Ok(json!({
-        "ok": true,
-        "valid": true,
-        "format": "xlsx",
-        "sheets": sheets,
-    }))
-}
-
-fn read_legacy_xls_sheets(
-    workbook: &mut Xls<std::io::BufReader<fs::File>>,
-) -> Result<Vec<Value>, ArtifactError> {
-    workbook
-        .sheet_names()
-        .iter()
-        .map(|name| {
-            let range = workbook.worksheet_range(name).map_err(|error| {
-                ArtifactError::new("xls_read_error", format!("failed to read {name}: {error}"))
-            })?;
-            let (row_count, column_count) = range.get_size();
-            let rows = (0..row_count)
-                .map(|row_index| {
-                    Value::Array(
-                        (0..column_count)
-                            .map(|column_index| data_to_json(range.get((row_index, column_index))))
-                            .collect(),
-                    )
-                })
-                .collect::<Vec<_>>();
-            Ok(json!({
-                "name": name,
-                "rows": rows,
-                "formulas": [],
-                "formats": [],
-                "merges": [],
-                "tables": [],
-                "charts": [],
-                "images": [],
-                "columnWidths": [],
-            }))
-        })
-        .collect()
-}
-
-fn read_sheets<R: std::io::Read + std::io::Seek>(
-    workbook: &mut Xlsx<R>,
-    input_path: &str,
-) -> Result<Vec<Value>, ArtifactError> {
-    workbook
-        .sheet_names()
-        .iter()
-        .enumerate()
-        .map(|(sheet_index, name)| {
-            let range = workbook.worksheet_range(name).map_err(|error| {
-                ArtifactError::new("xlsx_read_error", format!("failed to read {name}: {error}"))
-            })?;
-            let (row_count, column_count) = range.get_size();
-            let mut rows = Vec::with_capacity(row_count);
-            for row_index in 0..row_count {
-                let mut row = Vec::with_capacity(column_count);
-                for column_index in 0..column_count {
-                    row.push(data_to_json(range.get((row_index, column_index))));
-                }
-                rows.push(Value::Array(row));
-            }
-            let metadata = read_xlsx_sheet_metadata(input_path, sheet_index)?;
-            let formulas = read_xlsx_formulas(input_path, sheet_index, row_count, column_count)?;
-            Ok(json!({
-                "name": name,
-                "rows": rows,
-                "formulas": formulas,
-                "formats": metadata.formats,
-                "merges": metadata.merges,
-                "tables": metadata.tables,
-                "charts": metadata.charts,
-                "images": metadata.images,
-                "columnWidths": metadata.column_widths,
-            }))
-        })
-        .collect()
-}
-
-#[derive(Default)]
-struct XlsxSheetMetadata {
-    formats: Vec<Value>,
-    merges: Vec<Value>,
-    tables: Vec<Value>,
-    charts: Vec<Value>,
-    images: Vec<Value>,
-    column_widths: Vec<Value>,
-}
-
-fn read_xlsx_sheet_metadata(
-    input_path: &str,
-    sheet_index: usize,
-) -> Result<XlsxSheetMetadata, ArtifactError> {
-    let sheet_path = format!("xl/worksheets/sheet{}.xml", sheet_index + 1);
-    let sheet_xml = read_xlsx_zip_text(input_path, &sheet_path)?.unwrap_or_default();
-    let mut metadata = XlsxSheetMetadata::default();
-    for reference in ooxml::attribute_values(&sheet_xml, "mergeCell", "ref") {
-        metadata.merges.push(json!({"range": reference}));
-    }
-    for attributes in ooxml::elements(&sheet_xml, "col") {
-        if let (Some(min), Some(max), Some(width)) = (
-            attributes.get("min"),
-            attributes.get("max"),
-            attributes.get("width"),
-        ) {
-            let first = min.parse::<u32>().unwrap_or(1);
-            let last = max.parse::<u32>().unwrap_or(first);
-            let width = width.parse::<f64>().unwrap_or_default();
-            metadata.column_widths.push(json!({
-                "column": format!("{}:{}", ooxml::column_label(first), ooxml::column_label(last)),
-                "width": width,
-            }));
-        }
-    }
-    for attributes in ooxml::elements(&sheet_xml, "c ") {
-        if let (Some(cell), Some(style_index)) = (attributes.get("r"), attributes.get("s")) {
-            metadata.formats.push(
-                json!({"range": cell, "styleIndex": style_index.parse::<u32>().unwrap_or(0)}),
-            );
-        }
-    }
-
-    let relationships_path = format!("xl/worksheets/_rels/sheet{}.xml.rels", sheet_index + 1);
-    let relationships = read_xlsx_zip_text(input_path, &relationships_path)?.unwrap_or_default();
-    for relation in ooxml::elements(&relationships, "Relationship") {
-        let target = relation.get("Target").cloned().unwrap_or_default();
-        if target.contains("table") {
-            let table_path = ooxml::normalize_target(&target, "xl/worksheets");
-            if let Some(table_xml) = read_xlsx_zip_text(input_path, &table_path)? {
-                if let Some(table) = ooxml::elements(&table_xml, "table").first() {
-                    let table_style = ooxml::elements(&table_xml, "tableStyleInfo")
-                        .first()
-                        .cloned()
-                        .unwrap_or_default();
-                    metadata.tables.push(json!({
-                        "name": table.get("name").cloned().unwrap_or_else(|| "Table".to_string()),
-                        "range": table.get("ref").cloned().unwrap_or_default(),
-                        "hasHeaders": table.get("headerRowCount").map_or(true, |value| value != "0"),
-                        "style": table_style.get("name").cloned().unwrap_or_else(default_table_style),
-                        "showTotals": table.get("totalsRowCount").is_some_and(|value| value == "1"),
-                        "showBandedColumns": table_style.get("showColumnStripes").is_some_and(|value| value == "1"),
-                        "showBandedRows": table_style.get("showRowStripes").is_none_or(|value| value != "0"),
-                        "showFilterButton": table_xml.contains("<autoFilter"),
-                    }));
-                }
-            }
-        } else if target.contains("drawing") {
-            let drawing_path = ooxml::normalize_target(&target, "xl/worksheets");
-            let drawing_relationships_path = format!(
-                "{}/_rels/{}.rels",
-                Path::new(&drawing_path)
-                    .parent()
-                    .unwrap_or(Path::new("xl"))
-                    .display(),
-                Path::new(&drawing_path)
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("drawing1.xml")
-            );
-            let drawing_relationships =
-                read_xlsx_zip_text(input_path, &drawing_relationships_path)?.unwrap_or_default();
-            for drawing_relation in ooxml::elements(&drawing_relationships, "Relationship") {
-                let drawing_target = drawing_relation.get("Target").cloned().unwrap_or_default();
-                if !drawing_target.contains("chart") {
-                    continue;
-                }
-                let chart_path = ooxml::normalize_target(
-                    &drawing_target,
-                    &Path::new(&drawing_path)
-                        .parent()
-                        .unwrap_or(Path::new("xl"))
-                        .to_string_lossy(),
-                );
-                let chart_xml = read_xlsx_zip_text(input_path, &chart_path)?.unwrap_or_default();
-                let chart_type = if chart_xml.contains("barChart") {
-                    if chart_xml.contains("barDir val=\"bar\"") {
-                        "bar"
-                    } else {
-                        "column"
-                    }
-                } else if chart_xml.contains("lineChart") {
-                    "line"
-                } else if chart_xml.contains("pieChart") {
-                    "pie"
-                } else if chart_xml.contains("doughnutChart") {
-                    "doughnut"
-                } else {
-                    "chart"
-                };
-                metadata.charts.push(json!({
-                    "type": chart_type,
-                    "position": "",
-                    "series": [],
-                }));
-            }
-        }
-    }
-    let file = fs::File::open(input_path).map_err(|error| {
-        ArtifactError::new(
-            "xlsx_read_error",
-            format!("failed to read {input_path}: {error}"),
-        )
-    })?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|error| ArtifactError::new("xlsx_read_error", error.to_string()))?;
-    for index in 0..archive.len() {
-        if let Ok(entry) = archive.by_index(index) {
-            let name = entry.name().to_string();
-            if name.starts_with("xl/media/") {
-                let mime_type = match Path::new(&name)
-                    .extension()
-                    .and_then(|extension| extension.to_str())
-                {
-                    Some("png") => "image/png",
-                    Some("jpg") | Some("jpeg") => "image/jpeg",
-                    Some("gif") => "image/gif",
-                    _ => "application/octet-stream",
-                };
-                metadata.images.push(json!({
-                    "name": name,
-                    "mimeType": mime_type,
-                    "byteSize": entry.size(),
-                }));
-            }
-        }
-    }
-    Ok(metadata)
-}
-
-fn read_xlsx_formulas(
-    input_path: &str,
-    sheet_index: usize,
-    rows: usize,
-    columns: usize,
-) -> Result<Vec<Vec<Value>>, ArtifactError> {
-    let sheet_path = format!("xl/worksheets/sheet{}.xml", sheet_index + 1);
-    let xml = read_xlsx_zip_text(input_path, &sheet_path)?.unwrap_or_default();
-    let mut formulas = vec![vec![Value::Null; columns]; rows];
-    let mut cursor = 0;
-    while let Some(offset) = xml[cursor..].find("<c ") {
-        let start = cursor + offset;
-        let Some(tag_end_offset) = xml[start..].find('>') else {
-            break;
-        };
-        let tag_end = start + tag_end_offset;
-        let attributes = ooxml::parse_attributes(&xml[start + 3..tag_end]);
-        let Some(cell) = attributes.get("r") else {
-            cursor = tag_end + 1;
-            continue;
-        };
-        let Some(close_offset) = xml[tag_end + 1..].find("</c>") else {
-            break;
-        };
-        let body_end = tag_end + 1 + close_offset;
-        let body = &xml[tag_end + 1..body_end];
-        if let Some(formula_start) = body.find("<f") {
-            if let Some(formula_open_end_offset) = body[formula_start..].find('>') {
-                let formula_open_end = formula_start + formula_open_end_offset;
-                let formula = body[formula_open_end + 1..]
-                    .find("</f>")
-                    .map(|end| body[formula_open_end + 1..formula_open_end + 1 + end].to_string());
-                if let Some(formula) = formula {
-                    if let Ok(range) = parse_a1_range(cell) {
-                        if (range.first_row as usize) < rows && (range.first_col as usize) < columns
-                        {
-                            formulas[range.first_row as usize][range.first_col as usize] =
-                                json!(format!("={formula}"));
-                        }
-                    }
-                }
-            }
-        }
-        cursor = body_end + 4;
-    }
-    Ok(formulas)
-}
-
-fn read_xlsx_zip_text(input_path: &str, part_path: &str) -> Result<Option<String>, ArtifactError> {
-    let file = fs::File::open(input_path).map_err(|error| {
-        ArtifactError::new(
-            "xlsx_read_error",
-            format!("failed to read {input_path}: {error}"),
-        )
-    })?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|error| ArtifactError::new("xlsx_read_error", error.to_string()))?;
-    let Ok(entry) = archive.by_name(part_path) else {
-        return Ok(None);
-    };
-    let mut contents = Vec::new();
-    entry
-        .take(2 * 1024 * 1024 + 1)
-        .read_to_end(&mut contents)
-        .map_err(|error| ArtifactError::new("xlsx_read_error", error.to_string()))?;
-    if contents.len() > 2 * 1024 * 1024 {
-        return Err(ArtifactError::new(
-            "xlsx_read_error",
-            format!("{part_path} exceeds the 2 MiB XML limit"),
-        ));
-    }
-    Ok(Some(String::from_utf8_lossy(&contents).into_owned()))
-}
-
-fn data_to_json(cell: Option<&Data>) -> Value {
-    match cell {
-        None | Some(Data::Empty) => Value::Null,
-        Some(Data::String(value)) => json!(value),
-        Some(Data::Float(value))
-            if value.fract() == 0.0 && *value >= i64::MIN as f64 && *value <= i64::MAX as f64 =>
-        {
-            json!(*value as i64)
-        }
-        Some(Data::Float(value)) => json!(value),
-        Some(Data::Int(value)) => json!(value),
-        Some(Data::Bool(value)) => json!(value),
-        Some(Data::DateTime(value)) => json!(format!("{value:?}")),
-        Some(Data::DateTimeIso(value)) => json!(value),
-        Some(Data::DurationIso(value)) => json!(value),
-        Some(Data::Error(value)) => json!(format!("{value:?}")),
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    fn temp_path(label: &str) -> std::path::PathBuf {
-        let suffix = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        std::env::temp_dir().join(format!("ruxex-xlsx-{label}-{suffix}"))
-    }
-
-    fn write_json(path: &Path, value: &Value) {
-        fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
-    }
-
-    #[test]
-    fn parses_a1_ranges_case_insensitively_and_rejects_invalid_bounds() {
-        let range = parse_a1_range("b2:AA9").unwrap();
-        assert_eq!((range.first_row, range.first_col), (1, 1));
-        assert_eq!((range.last_row, range.last_col), (8, 26));
-        assert!(parse_a1_range("C3").is_ok());
-        assert!(parse_a1_range("XFD1").is_ok());
-        for invalid in [
-            "", "A0", "1A", "A1:B2:C3", "B2:A1", "A1:Z0", "A1:!2", "ZZZZ1",
-        ] {
-            assert!(parse_a1_range(invalid).is_err(), "{invalid}");
-        }
-    }
-
-    #[test]
-    fn validates_colors_alignments_and_format_values() {
-        assert!(parse_color("#A0b1C2").is_ok());
-        assert!(parse_color("bad").is_err());
-        assert_eq!(
-            parse_horizontal_alignment("right").unwrap(),
-            FormatAlign::Right
-        );
-        assert!(parse_horizontal_alignment("justify").is_err());
-        assert_eq!(
-            parse_vertical_alignment("bottom").unwrap(),
-            FormatAlign::Bottom
-        );
-        assert!(parse_vertical_alignment("middle").is_err());
-
-        let valid: FormatInput = serde_json::from_value(json!({
-            "range":"A1:B2", "font":{"bold":true,"italic":true,"color":"#112233","size":12.5},
-            "fill":"FFFFFF", "horizontal_alignment":"center", "vertical_alignment":"top",
-            "wrap_text":true, "number_format":"0.00"
-        }))
-        .unwrap();
-        assert!(build_format(&valid).is_ok());
-        for invalid in [
-            json!({"range":"A1","font":{"size":0}}),
-            json!({"range":"A1","font":{"size":-1}}),
-            json!({"range":"A1","fill":"red"}),
-            json!({"range":"A1","number_format":""}),
-        ] {
-            let format: FormatInput = serde_json::from_value(invalid).unwrap();
-            assert!(build_format(&format).is_err());
-        }
-        let infinite_size = FormatInput {
-            range: "A1".into(),
-            font: Some(FontInput {
-                bold: None,
-                italic: None,
-                color: None,
-                size: Some(f64::INFINITY),
-            }),
-            fill: None,
-            horizontal_alignment: None,
-            vertical_alignment: None,
-            wrap_text: None,
-            number_format: None,
-        };
-        assert!(build_format(&infinite_size).is_err());
-    }
-
-    #[test]
-    fn formula_values_and_chart_ranges_cover_supported_shapes() {
-        assert_eq!(
-            formula_result(Some(&json!("text"))).as_deref(),
-            Some("text")
-        );
-        assert_eq!(formula_result(Some(&json!(true))).as_deref(), Some("true"));
-        assert_eq!(formula_result(Some(&json!(42))).as_deref(), Some("42"));
-        assert_eq!(formula_result(Some(&Value::Null)), None);
-        assert_eq!(formula_result(None), None);
-        assert_eq!(formula_result(Some(&json!([]))), None);
-        assert_eq!(formula_result(Some(&json!({}))), None);
-        assert_eq!(chart_range("Revenue", "A1:B4"), "Revenue!A1:B4");
-        assert_eq!(chart_range("Revenue", "Other!A1:B4"), "Other!A1:B4");
-        for chart in ["column", "bar", "line", "pie", "doughnut"] {
-            assert!(chart_type(chart).is_ok());
-        }
-        assert!(chart_type("scatter").is_err());
-    }
-
-    #[test]
-    fn xlsx_dispatch_rejects_missing_unknown_and_incomplete_arguments() {
-        assert!(
-            run_xlsx(&[])
-                .unwrap_err()
-                .to_string()
-                .contains("operation is required")
-        );
-        assert!(
-            run_xlsx(&["other".into()])
-                .unwrap_err()
-                .to_string()
-                .contains("unknown xlsx operation")
-        );
-        assert!(run_xlsx(&["read".into()]).is_err());
-        assert!(run_xlsx(&["read".into(), "--unknown".into(), "x".into()]).is_err());
-    }
-
-    #[test]
-    fn creates_a_rich_workbook_and_reads_its_formula_and_objects() {
-        let input = temp_path("rich.json");
-        let output = temp_path("nested/rich.xlsx");
-        let payload = json!({"sheets":[{
-            "name":"Revenue", "rows":[["Month","Value"],["Jan",10],["Feb",20],["Total",30]],
-            "formulas":[[null,null],[null,null],[null,null],[null,"=SUM(B2:B3)"]],
-            "formats":[{"range":"A1:B1","font":{"bold":true},"fill":"DDEEFF","wrap_text":true}],
-            "merges":[{"range":"A5:B5"}],
-            "column_widths":[{"column":"A:B","width":18}],
-            "tables":[{"name":"RevenueTable","range":"A1:B3"}],
-            "charts":[{"type":"column","position":"D1:H12","series":[{"name":"Monthly","categories":"A2:A3","values":"B2:B3"}]}]
-        }]});
-        write_json(&input, &payload);
-
-        let created = create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
-        assert_eq!(
-            created["formulas"],
-            json!({"total":1,"evaluated":1,"unsupported":0})
-        );
-        assert_eq!(
-            created["objects"],
-            json!({"merges":1,"tables":1,"charts":1})
-        );
-        assert_eq!(
-            validate_xlsx(output.to_str().unwrap()).unwrap()["valid"],
-            true
-        );
-        let read = read_xlsx(output.to_str().unwrap()).unwrap();
-        assert_eq!(read["sheets"][0]["rows"][1][1], 10);
-        assert_eq!(read["sheets"][0]["formulas"][3][1], "=SUM(B2:B3)");
-        let _ = fs::remove_file(input);
-        let _ = fs::remove_file(output);
-    }
-
-    #[test]
-    fn create_reports_invalid_json_sheets_cells_formulas_and_charts() {
-        let directory = temp_path("invalid");
-        fs::create_dir_all(&directory).unwrap();
-        let input = directory.join("input.json");
-        let output = directory.join("output.xlsx");
-        fs::write(&input, b"not json").unwrap();
-        assert!(
-            create_xlsx(input.to_str().unwrap(), output.to_str().unwrap())
-                .unwrap_err()
-                .to_string()
-                .contains("invalid_json")
-        );
-
-        let invalid_payloads = [
-            json!({"sheets": []}),
-            json!({"sheets":[{"name":"","rows":[]}]}),
-            json!({"sheets":[{"name":"A","rows":[]},{"name":"A","rows":[]}]}),
-            json!({"sheets":[{"name":"A","rows":[[1]],"formulas":[["=1","=2"]]}]}),
-            json!({"sheets":[{"name":"A","rows":[[[]]]}]}),
-            json!({"sheets":[{"name":"A","rows":[],"charts":[{"type":"line","position":"A1","series":[]}]}]}),
-            json!({"sheets":[{"name":"A","rows":[],"charts":[{"type":"scatter","position":"A1","series":[{"categories":"A1","values":"B1"}]}]}]}),
-            json!({"sheets":[{"name":"A","rows":[],"column_widths":[{"column":"A","width":0}]}]}),
-            json!({"sheets":[{"name":"A","rows":[],"column_widths":[{"column":"A:C:D","width":10}]}]}),
-            json!({"sheets":[{"name":"A","rows":[],"column_widths":[{"column":"C:A","width":10}]}]}),
-        ];
-        for (index, payload) in invalid_payloads.iter().enumerate() {
-            write_json(&input, payload);
-            let error = create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap_err();
-            assert!(!error.to_string().is_empty(), "case {index}");
-        }
-        let _ = fs::remove_dir_all(directory);
-    }
-
-    #[test]
-    fn writes_scalar_and_formatted_cells_and_rejects_complex_values() {
-        let mut workbook = Workbook::new();
-        let worksheet = workbook.add_worksheet();
-        let format = Format::new().set_bold();
-        assert!(write_cell(worksheet, 0, 0, &json!(null), None).is_ok());
-        assert!(write_cell(worksheet, 0, 1, &json!(null), Some(&format)).is_ok());
-        assert!(write_cell(worksheet, 1, 0, &json!("text"), None).is_ok());
-        assert!(write_cell(worksheet, 1, 1, &json!(true), Some(&format)).is_ok());
-        assert!(write_cell(worksheet, 1, 2, &json!(3.5), None).is_ok());
-        assert!(write_cell(worksheet, 1, 3, &json!([]), None).is_err());
-        assert!(write_cell(worksheet, 1, 4, &json!({}), None).is_err());
-    }
-
-    #[test]
-    fn writes_list_and_numeric_data_validation_parts() {
-        let directory = temp_path("validations");
-        fs::create_dir_all(&directory).unwrap();
-        let input = directory.join("workbook.json");
-        let output = directory.join("validations.xlsx");
-        fs::write(
-            &input,
-            serde_json::to_vec(&json!({
-                "sheets": [{
-                    "name": "Inputs",
-                    "rows": [["Status"]],
-                    "data_validations": [
-                        {"range":"A2:A20","rule":{"type":"list","values":["Ready","Blocked"]}},
-                        {"range":"B2:B10","rule":{"type":"whole","operator":"between","formula1":1,"formula2":5}}
-                    ]
-                }]
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-
-        create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
-        let xml = read_xlsx_zip_text(output.to_str().unwrap(), "xl/worksheets/sheet1.xml")
-            .unwrap()
-            .unwrap();
-        assert!(xml.contains("<dataValidations count=\"2\">"));
-        assert!(xml.contains("sqref=\"A2:A20\""));
-        assert!(xml.contains("<formula1>\"Ready,Blocked\"</formula1>"));
-        assert!(xml.contains("sqref=\"B2:B10\""));
-        assert!(xml.contains("<formula2>5</formula2>"));
-        let _ = fs::remove_dir_all(directory);
-    }
-
-    #[test]
-    fn data_conversion_preserves_types_and_rounds_only_integral_floats() {
-        assert_eq!(data_to_json(None), Value::Null);
-        assert_eq!(data_to_json(Some(&Data::Empty)), Value::Null);
-        assert_eq!(data_to_json(Some(&Data::String("x".into()))), json!("x"));
-        assert_eq!(data_to_json(Some(&Data::Float(4.0))), json!(4));
-        assert_eq!(data_to_json(Some(&Data::Float(4.5))), json!(4.5));
-        assert_eq!(data_to_json(Some(&Data::Int(5))), json!(5));
-        assert_eq!(data_to_json(Some(&Data::Bool(true))), json!(true));
-        assert_eq!(
-            data_to_json(Some(&Data::DateTimeIso("2026-01-01".into()))),
-            json!("2026-01-01")
-        );
-        assert_eq!(
-            data_to_json(Some(&Data::DurationIso("PT1H".into()))),
-            json!("PT1H")
-        );
-    }
-}
+mod tests;

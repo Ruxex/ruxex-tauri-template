@@ -20,6 +20,7 @@ ARTIFACT_ENTRIES = {
     "smoke.docx": "word/document.xml",
     "smoke.pptx": "ppt/slides/slide1.xml",
     "smoke.xlsx": "xl/workbook.xml",
+    "smoke-edited.xlsx": "xl/workbook.xml",
 }
 
 
@@ -172,6 +173,19 @@ def exercise_runtime(args: argparse.Namespace) -> None:
             label="bundled artifact builder",
         )
         validate_artifact_files(output)
+        workbook_validation = run(
+            [
+                str(root / "ruxex-path/ruxex-artifacts"),
+                "xlsx",
+                "validate",
+                "--input",
+                str(output / "smoke-edited.xlsx"),
+            ],
+            env=env,
+            label="bundled XLSX validation",
+        )
+        if '"valid":true' not in workbook_validation.replace(" ", ""):
+            raise RuntimeError(f"edited workbook did not pass bundled XLSX validation: {workbook_validation}")
 
         rendered = Path(temporary) / "rendered"
         rendered.mkdir()
@@ -213,7 +227,7 @@ def exercise_runtime(args: argparse.Namespace) -> None:
             )
         print(
             f"Generated and inspected DOCX, PPTX, XLSX, PDF, and sharp PNG using "
-            f"the staged runtime ({manifest['target']}); rendered 4 PDFs with bundled tools."
+            f"the staged runtime ({manifest['target']}); rendered {len(pdf_files)} PDFs with bundled tools."
         )
 
 

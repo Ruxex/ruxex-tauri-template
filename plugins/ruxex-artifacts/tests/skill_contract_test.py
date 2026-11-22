@@ -238,7 +238,7 @@ class ArtifactSkillContractTest(unittest.TestCase):
             "flow",
             "stock",
             "terminal",
-            "evaluates both branches of `if`",
+            "evaluates only its selected branch",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, formulas)

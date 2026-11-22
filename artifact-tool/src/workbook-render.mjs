@@ -35,6 +35,9 @@ function sheetInput(sheet) {
 }
 
 export async function renderWorkbook(workbook, options = {}) {
+  if (options.format !== undefined && options.format !== "png") {
+    throw new ArtifactToolError("invalid_render_options", "render format must be png");
+  }
   const binaryDirectory = process.env.RUXEX_RUNTIME_BIN_DIR;
   if (!binaryDirectory) {
     throw new ArtifactToolError("missing_runtime_resource", "RUXEX_RUNTIME_BIN_DIR is not configured for local workbook rendering");
@@ -52,6 +55,9 @@ export async function renderWorkbook(workbook, options = {}) {
   if (!Number.isFinite(scale) || scale < 0.5 || scale > 2) {
     throw new ArtifactToolError("invalid_render_options", "render scale must be between 0.5 and 2");
   }
+  if (options.autoCrop !== undefined && options.autoCrop !== "all") {
+    throw new ArtifactToolError("invalid_render_options", "autoCrop must be all when specified");
+  }
 
   const directory = await mkdtemp(join(tmpdir(), "ruxex-spreadsheet-render-"));
   const inputPath = join(directory, "preview.xlsx");
@@ -61,7 +67,10 @@ export async function renderWorkbook(workbook, options = {}) {
   try {
     const selected = new Workbook([sheetInput(sheet)]);
     await exportWorkbookXlsx(selected, inputPath);
-    await run(office, ["--headless", `-env:UserInstallation=file://${join(directory, "profile")}`, "--convert-to", "pdf", "--outdir", directory, inputPath], "LibreOffice");
+    const pdfFormat = options.autoCrop === "all"
+      ? 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}'
+      : "pdf";
+    await run(office, ["--headless", `-env:UserInstallation=file://${join(directory, "profile")}`, "--convert-to", pdfFormat, "--outdir", directory, inputPath], "LibreOffice");
     await run(pdfToPpm, ["-singlefile", "-png", "-r", String(Math.round(96 * scale)), "-f", "1", "-l", "1", pdfPath, imagePrefix], "Poppler");
     const image = await readFile(imagePath);
     if (image.length > 24 * 1024 * 1024) throw new ArtifactToolError("render_output_limit", "rendered workbook preview exceeds 24 MiB");

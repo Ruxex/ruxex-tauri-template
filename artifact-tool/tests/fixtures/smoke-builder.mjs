@@ -41,11 +41,39 @@ if (recalculation.evaluated !== 1 || sheet.getRange("B4").values[0][0] !== 8) {
   throw new Error("rich workbook smoke calculation failed");
 }
 await workbook.inspect({ kind: "sheet", sheetName: "Smoke" });
+const sales = workbook.worksheets.add("Sales");
+sales.getRange("A1:C4").values = [
+  ["Region", "Quarter", "Revenue"],
+  ["West", "Q1", 100],
+  ["East", "Q1", 200],
+  ["West", "Q2", 150],
+];
+const pivotSummary = workbook.worksheets.add("Pivot Summary");
+pivotSummary.pivotTables.add({
+  sourceRange: "Sales!A1:C4",
+  destination: "A1",
+  rowFields: ["Region"],
+  columnFields: ["Quarter"],
+  valueFields: [{ field: "Revenue", function: "sum", name: "Total Revenue" }],
+});
 const workbookOutput = join(outputDirectory, "smoke.xlsx");
 const workbookFile = SpreadsheetFile.exportXlsx(workbook);
 const workbookResult = await workbookFile.save(workbookOutput);
 const importedWorkbook = await SpreadsheetFile.importXlsx(await FileBlob.load(workbookOutput));
 await importedWorkbook.inspect({ kind: "sheet", sheetName: "Smoke" });
+const pivotInspection = await importedWorkbook.inspect({ kind: "pivotTable", sheetName: "Pivot Summary" });
+if (pivotInspection.results.length !== 1
+  || pivotInspection.results[0].fields.rows[0]?.name !== "Region"
+  || pivotInspection.results[0].fields.values[0]?.aggregation !== "sum"
+  || !importedWorkbook.lossyFeatures.some((feature) => feature.id === "pivot-tables")) {
+  throw new Error("native PivotTable did not survive the bundled import and inspect path");
+}
+try {
+  SpreadsheetFile.exportXlsx(importedWorkbook);
+  throw new Error("imported native PivotTable was not protected against lossy export");
+} catch (error) {
+  if (error.code !== "lossy_export_refused") throw error;
+}
 
 const document = await Document.create({ title: "Smoke Document" });
 document.addHeading("Smoke Document", 1);
@@ -93,7 +121,37 @@ if (!pdfInspection.valid || pdfInspection.pages !== 1 || pdfInspection.textBlock
   throw new Error("generated PDF failed its content inspection");
 }
 
+const editWorkbook = Workbook.create();
+const editSheet = editWorkbook.worksheets.add("Editable");
+editSheet.getRange("A1:B2").values = [["Metric", "Value"], ["Count", 3]];
+editSheet.getRange("B3").formulas = [["=SUM(B2:B2)"]];
+const editSourcePath = join(outputDirectory, "smoke-edit-source.xlsx");
+await SpreadsheetFile.exportXlsx(editWorkbook).save(editSourcePath);
+const editSource = await SpreadsheetFile.importXlsx(editSourcePath);
+const importedEditSheet = editSource.worksheets.getItem("Editable");
+importedEditSheet.getRange("B2").values = [[9]];
+const editCalculation = editSource.recalculate();
+if (editCalculation.unsupported !== 0 || importedEditSheet.getRange("B3").values[0][0] !== 9) {
+  throw new Error("imported workbook edit and recalculation failed");
+}
+const editInspection = await editSource.inspect({ kind: "range", sheetName: "Editable", range: "A1:B3" });
+if (editInspection.values[1][1] !== 9 || editInspection.values[2][1] !== 9) {
+  throw new Error("imported workbook inspection did not return edited values");
+}
+const editedWorkbookPath = join(outputDirectory, "smoke-edited.xlsx");
+await SpreadsheetFile.exportXlsx(editSource).save(editedWorkbookPath);
+const reopenedEdit = await SpreadsheetFile.importXlsx(editedWorkbookPath);
+const reopenedEditSheet = reopenedEdit.worksheets.getItem("Editable");
+if (reopenedEditSheet.getRange("B2:B3").values[0][0] !== 9
+  || reopenedEditSheet.getRange("B2:B3").values[1][0] !== 9
+  || reopenedEdit.lossyFeatures.length !== 0) {
+  throw new Error("edited workbook export and reopen validation failed");
+}
+
 console.log(JSON.stringify({
   artifacts: [workbookResult, documentResult, presentationResult, pdfResult],
   pdfInspection,
+  editCalculation,
+  editInspection,
+  pivotInspection,
 }));
