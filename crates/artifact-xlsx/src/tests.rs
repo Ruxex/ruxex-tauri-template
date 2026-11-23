@@ -60,6 +60,51 @@ fn writes_worksheet_autofilter_ranges_list_and_custom_conditions() {
 }
 
 #[test]
+fn writes_a_temporary_render_print_area_for_the_selected_sheet() {
+    let input = temp_path("render-print-area.json");
+    let output = temp_path("render-print-area.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "renderPrintArea": "$C$20:$D$22",
+            "sheets": [{"name": "Range & Review", "rows": [["value"]]}]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let xml = read_xlsx_zip_text(output.to_str().unwrap(), "xl/workbook.xml")
+        .unwrap()
+        .unwrap();
+    assert!(xml.contains("name=\"_xlnm.Print_Area\" localSheetId=\"0\">'Range &amp; Review'!$C$20:$D$22</definedName>"));
+
+    let _ = fs::remove_file(input);
+    let _ = fs::remove_file(output);
+}
+
+#[test]
+fn reads_supported_default_cell_style_inheritance() {
+    let styles = r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="$#,##0.00"/></numFmts><cellStyleXfs><xf fontId="1" fillId="1" borderId="1" numFmtId="164"><alignment horizontal="left" vertical="center" wrapText="1"/></xf></cellStyleXfs></styleSheet>"#;
+    let fonts = [
+        r#"<font><name val="Calibri"/><sz val="11"/></font>"#,
+        r#"<font><name val="Aptos"/><sz val="12"/><b/><color theme="4"/></font>"#,
+    ];
+
+    assert_eq!(
+        xlsx_reader::read_default_format(
+            styles,
+            &fonts,
+            &["<fill><patternFill patternType=\"none\"/></fill>", "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFCC00\"/></patternFill></fill>"],
+            &["<border><left/><right/><top/><bottom/></border>", "<border><top style=\"thin\"><color rgb=\"FF123456\"/></top></border>"],
+        ),
+        json!({
+            "font": {"family":"Aptos", "size":12.0, "bold":true, "color":"#4F81BD"},
+            "fill":"#FFCC00", "borders":{"top":{"style":"thin", "color":"#123456"}},
+            "numberFormat":"$#,##0.00", "horizontalAlignment":"left", "verticalAlignment":"center", "wrapText":true
+        })
+    );
+}
+
+#[test]
 fn maps_every_builtin_table_style() {
     for (family, last) in [("Light", 21), ("Medium", 28), ("Dark", 11)] {
         for index in 1..=last {
@@ -82,6 +127,109 @@ fn temp_path(label: &str) -> std::path::PathBuf {
 
 fn write_json(path: &Path, value: &Value) {
     fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
+}
+
+fn add_external_workbook_link(path: &Path, link_count: usize) -> std::path::PathBuf {
+    let updated = path.with_extension("external-links.xlsx");
+    let mut source = zip::ZipArchive::new(fs::File::open(path).unwrap()).unwrap();
+    let mut output = zip::ZipWriter::new(fs::File::create(&updated).unwrap());
+    for index in 0..source.len() {
+        let mut entry = source.by_index(index).unwrap();
+        let name = entry.name().to_owned();
+        let mut contents = Vec::new();
+        entry.read_to_end(&mut contents).unwrap();
+        if name == "xl/workbook.xml" {
+            let xml = String::from_utf8(contents).unwrap();
+            let insert_at = xml.find("<calcPr").unwrap_or_else(|| xml.rfind("</workbook>").unwrap());
+            let references = format!("<externalReferences>{}</externalReferences>", (1..=link_count).map(|index| format!("<externalReference r:id=\"rIdExternal{index}\"/>" )).collect::<String>());
+            contents = format!("{}{}{}", &xml[..insert_at], references, &xml[insert_at..]).into_bytes();
+        } else if name == "xl/_rels/workbook.xml.rels" {
+            let xml = String::from_utf8(contents).unwrap();
+            let relations = (1..=link_count).map(|index| format!("<Relationship Id=\"rIdExternal{index}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink\" Target=\"externalLinks/externalLink{index}.xml\"/>" )).collect::<String>();
+            contents = xml.replace("</Relationships>", &format!("{relations}</Relationships>")).into_bytes();
+        } else if name == "[Content_Types].xml" {
+            let xml = String::from_utf8(contents).unwrap();
+            let overrides = (1..=link_count).map(|index| format!("<Override PartName=\"/xl/externalLinks/externalLink{index}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/>" )).collect::<String>();
+            contents = xml.replace("</Types>", &format!("{overrides}</Types>")).into_bytes();
+        } else if name == "xl/worksheets/sheet1.xml" {
+            let xml = String::from_utf8(contents).unwrap();
+            contents = xml
+                .replace("<c r=\"A1\"><v>42</v></c>", "<c r=\"A1\"><f>[Source.xlsx]Sheet1!A1</f><v>42</v></c>")
+                .into_bytes();
+        }
+        output.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        output.write_all(&contents).unwrap();
+    }
+    for index in 1..=link_count {
+        for (name, xml) in [
+            (
+                format!("xl/externalLinks/externalLink{index}.xml"),
+                "<externalLink xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><externalBook r:id=\"rId1\"><sheetNames><sheetName val=\"Sheet1\"/></sheetNames><sheetDataSet><sheetData sheetId=\"0\"><row r=\"1\"><cell r=\"A1\" t=\"n\"><v>42</v></cell></row></sheetData></externalBook></externalLink>".to_owned(),
+            ),
+            (
+                format!("xl/externalLinks/_rels/externalLink{index}.xml.rels"),
+                format!("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath\" Target=\"../Source{index}.xlsx\" TargetMode=\"External\"/></Relationships>"),
+            ),
+        ] {
+            output.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            output.write_all(xml.as_bytes()).unwrap();
+        }
+    }
+    output.finish().unwrap();
+    updated
+}
+
+#[test]
+fn external_workbook_links_round_trip_after_unrelated_edits() {
+    let input = temp_path("external-link-source.json");
+    let source = temp_path("external-link-source.xlsx");
+    let output = temp_path("external-link-roundtrip.xlsx");
+    write_json(&input, &json!({"sheets":[{"name":"Data","rows":[[42]]}]}));
+    create_xlsx(input.to_str().unwrap(), source.to_str().unwrap()).unwrap();
+    let linked_source = add_external_workbook_link(&source, 2);
+
+    let imported = read_xlsx(linked_source.to_str().unwrap()).unwrap();
+    assert_eq!(imported["preservableExternalLinks"], json!(true));
+    assert_eq!(imported["sheets"][0]["formulas"][0][0], json!("=[Source.xlsx]Sheet1!A1"));
+
+    let roundtrip_input = temp_path("external-link-roundtrip.json");
+    write_json(
+        &roundtrip_input,
+        &json!({
+            "sourceXlsxPath": linked_source,
+            "preserveImportedExternalLinks": true,
+            "sheets": imported["sheets"].clone(),
+        }),
+    );
+    create_xlsx(roundtrip_input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let roundtrip = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(roundtrip["preservableExternalLinks"], json!(true));
+    assert_eq!(roundtrip["sheets"][0]["formulas"][0][0], json!("=[Source.xlsx]Sheet1!A1"));
+    assert_eq!(
+        read_xlsx_zip_text(output.to_str().unwrap(), "xl/externalLinks/externalLink1.xml").unwrap().unwrap(),
+        read_xlsx_zip_text(linked_source.to_str().unwrap(), "xl/externalLinks/externalLink1.xml").unwrap().unwrap(),
+    );
+    assert_eq!(
+        read_xlsx_zip_text(output.to_str().unwrap(), "xl/externalLinks/externalLink2.xml").unwrap().unwrap(),
+        read_xlsx_zip_text(linked_source.to_str().unwrap(), "xl/externalLinks/externalLink2.xml").unwrap().unwrap(),
+    );
+    let workbook_xml = read_xlsx_zip_text(output.to_str().unwrap(), "xl/workbook.xml")
+        .unwrap()
+        .unwrap();
+    assert!(workbook_xml.contains("<externalReferences><externalReference r:id=\"rIdRuxexExternalLink1\"/>"));
+    assert!(workbook_xml.contains("<externalReference r:id=\"rIdRuxexExternalLink2\"/>"));
+    assert!(read_xlsx_zip_text(output.to_str().unwrap(), "xl/externalLinks/_rels/externalLink1.xml.rels")
+        .unwrap().is_some());
+    assert!(read_xlsx_zip_text(output.to_str().unwrap(), "xl/_rels/workbook.xml.rels")
+        .unwrap().unwrap().contains("Id=\"rIdRuxexExternalLink1\""));
+    assert!(read_xlsx_zip_text(output.to_str().unwrap(), "xl/_rels/workbook.xml.rels")
+        .unwrap().unwrap().contains("Id=\"rIdRuxexExternalLink2\""));
+
+    let _ = fs::remove_file(input);
+    let _ = fs::remove_file(source);
+    let _ = fs::remove_file(linked_source);
+    let _ = fs::remove_file(output);
+    let _ = fs::remove_file(roundtrip_input);
 }
 
 #[test]

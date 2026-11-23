@@ -32,6 +32,7 @@ mod xlsx_charts;
 mod xlsx_comments;
 mod xlsx_data_tables;
 mod xlsx_drawings;
+mod xlsx_external_links;
 mod xlsx_formula_arrays;
 mod xlsx_hyperlinks;
 mod xlsx_images;
@@ -39,6 +40,7 @@ mod xlsx_notes;
 mod xlsx_pivot_preservation;
 mod xlsx_pivot_tables;
 mod xlsx_reader;
+mod xlsx_print_area;
 mod xlsx_shapes;
 mod xlsx_sparklines;
 mod xlsx_writer;
@@ -70,6 +72,10 @@ struct WorkbookInput {
     preserve_imported_pivot_tables: bool,
     #[serde(default, rename = "preserveImportedHyperlinks")]
     preserve_imported_hyperlinks: bool,
+    #[serde(default, rename = "preserveImportedExternalLinks")]
+    preserve_imported_external_links: bool,
+    #[serde(default, rename = "renderPrintArea")]
+    render_print_area: Option<String>,
     #[serde(default, rename = "importedPivotEdits")]
     imported_pivot_edits: Vec<ImportedPivotEditInput>,
     #[serde(default, rename = "definedNames")]

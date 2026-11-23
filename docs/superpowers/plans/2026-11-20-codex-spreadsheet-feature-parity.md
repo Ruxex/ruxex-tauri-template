@@ -510,3 +510,10 @@
 - Added `SLN`, `SYD`, `DB`, `DDB`, and `VDB` for straight-line, sum-of-years digits, fixed declining-balance, double declining-balance, and variable declining-balance depreciation. `VDB` supports fractional intervals and optional no-switch behavior; `DB` supports the initial-year month count.
 - Added Microsoft examples, input-boundary and formula-help regressions; updated runtime capability metadata, parity inventory, formula guidance, and the local API reference. Corrected the main spreadsheet skill's dynamic-array inventory and structured-reference escape guidance so it matches the implemented behavior.
 - Verification: Artifact Tool suite passes (351 tests: 350 passed, 1 renderer-dependent skip); `make package-test` passes (27 plugin contract tests and runtime checks); JavaScript syntax checks and `git diff --check` pass.
+
+### 2026-11-23 — Remaining local Excel inspection and fidelity gaps
+
+- Added range-targeted PNG previews by applying an A1 print area only to the temporary render workbook. The source workbook is not changed.
+- Preserved standard external workbook link OOXML parts through unrelated edits and export when workbook sheet names/order stay unchanged. Structure changes surface the feature as lossy; the local engine does not resolve, refresh, or recalculate external sources. External connections and query tables remain unsupported.
+- `computedStyle` now merges supported imported workbook base styles with direct cell overrides, row heights, and column widths. Conditional formatting and table style evaluation remain outside this feature.
+- Updated runtime capability descriptions, API help, the local skill, and the Codex parity inventory. The Google Sheets and OpenAI backend exclusions remain unchanged.

@@ -293,7 +293,7 @@ export async function inspectWorkbook(workbook, options = {}) {
       let truncated = false;
       for (let row = bounds.start.row; row <= bounds.end.row && !truncated; row += 1) {
         for (let column = bounds.start.column; column <= bounds.end.column; column += 1) {
-          const style = {};
+          const style = structuredClone(sheet.defaultFormat ?? {});
           for (const { bounds: formatBounds, format } of formats) {
             if (row < formatBounds.start.row || row > formatBounds.end.row
               || column < formatBounds.start.column || column > formatBounds.end.column) continue;

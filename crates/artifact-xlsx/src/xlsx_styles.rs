@@ -41,6 +41,7 @@ pub(super) fn style_color(block: &str) -> Option<String> {
 #[derive(Default)]
 pub(super) struct StyleCatalog {
     pub(super) formats: Vec<Option<Value>>,
+    pub(super) default_format: Value,
     pub(super) default_supported: bool,
 }
 
@@ -54,6 +55,7 @@ pub(super) fn read_style_catalog(input_path: &str) -> Result<StyleCatalog, Artif
     let Some(xml) = read_xlsx_zip_text(input_path, "xl/styles.xml")? else {
         return Ok(StyleCatalog {
             formats: vec![Some(json!({}))],
+            default_format: json!({"font":{"family":"Calibri","size":11,"color":"#000000"}}),
             default_supported: true,
         });
     };
@@ -154,9 +156,11 @@ pub(super) fn read_style_catalog(input_path: &str) -> Result<StyleCatalog, Artif
         && default_fill_supported
         && default_border_supported
         && base_style_supported;
+    let default_format = read_default_format(&xml, &fonts, &fills, &borders);
     let Some(cell_xfs) = xml_section(&xml, "cellXfs") else {
         return Ok(StyleCatalog {
             formats: vec![Some(json!({}))],
+            default_format,
             default_supported,
         });
     };
@@ -450,8 +454,104 @@ pub(super) fn read_style_catalog(input_path: &str) -> Result<StyleCatalog, Artif
     }
     Ok(StyleCatalog {
         formats,
+        default_format,
         default_supported,
     })
+}
+
+pub fn read_default_format(xml: &str, fonts: &[&str], fills: &[&str], borders: &[&str]) -> Value {
+    let base_xf = xml_section(xml, "cellStyleXfs")
+        .map(|section| xml_blocks(section, "xf"))
+        .and_then(|styles| styles.first().copied())
+        .unwrap_or("<xf/>");
+    let attributes = ooxml::parse_attributes(base_xf.trim_start_matches("<xf").trim_end_matches('>'));
+    let font_index = attributes.get("fontId").and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
+    let mut font = serde_json::Map::new();
+    if let Some(font_xml) = fonts.get(font_index) {
+        let name_attributes = ooxml::elements(font_xml, "name");
+        let name = name_attributes.first().and_then(|attrs| attrs.get("val"));
+        font.insert("family".into(), json!(name.map_or("Calibri", String::as_str)));
+        let size = ooxml::elements(font_xml, "sz").first()
+            .and_then(|attrs| attrs.get("val"))
+            .and_then(|value| value.parse::<f64>().ok())
+            .unwrap_or(11.0);
+        font.insert("size".into(), json!(size));
+        for (tag, key) in [("b", "bold"), ("i", "italic")] {
+            if let Some(attrs) = ooxml::elements(font_xml, tag).first()
+                && attrs.get("val").is_none_or(|value| value != "0" && !value.eq_ignore_ascii_case("false"))
+            {
+                font.insert(key.into(), json!(true));
+            }
+        }
+        if let Some(color) = style_color(font_xml) {
+            font.insert("color".into(), json!(color));
+        } else {
+            font.insert("color".into(), json!("#000000"));
+        }
+    } else {
+        font.insert("family".into(), json!("Calibri"));
+        font.insert("size".into(), json!(11));
+        font.insert("color".into(), json!("#000000"));
+    }
+    let mut format = serde_json::Map::new();
+    format.insert("font".into(), Value::Object(font));
+    let fill_index = attributes.get("fillId").and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
+    if let Some(fill) = fills.get(fill_index) {
+        let pattern = ooxml::elements(fill, "patternFill").first().cloned().unwrap_or_default();
+        if pattern.get("patternType").is_some_and(|value| value == "solid")
+            && let Some(color) = style_color(fill)
+        {
+            format.insert("fill".into(), json!(color));
+        }
+    }
+    let border_index = attributes.get("borderId").and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
+    if let Some(border) = borders.get(border_index) {
+        let mut sides = serde_json::Map::new();
+        for (tag, key) in [("top", "top"), ("bottom", "bottom"), ("left", "left"), ("right", "right")] {
+            let Some(side) = xml_blocks(border, tag).first().copied() else { continue; };
+            let attrs = ooxml::parse_attributes(side.trim_start_matches(&format!("<{tag}")).trim_end_matches('>').trim_end_matches('/'));
+            let Some(style) = attrs.get("style") else { continue; };
+            let mut value = serde_json::Map::new();
+            value.insert("style".into(), json!(style));
+            if let Some(color) = style_color(side) { value.insert("color".into(), json!(color)); }
+            sides.insert(key.into(), Value::Object(value));
+        }
+        if !sides.is_empty() { format.insert("borders".into(), Value::Object(sides)); }
+    }
+    let number_format_id = attributes.get("numFmtId").and_then(|value| value.parse::<u32>().ok()).unwrap_or(0);
+    if number_format_id > 0 {
+        let custom = xml_section(xml, "numFmts").and_then(|section| {
+            ooxml::elements(section, "numFmt").into_iter().find(|item| item.get("numFmtId").and_then(|value| value.parse::<u32>().ok()) == Some(number_format_id))
+        }).and_then(|item| item.get("formatCode").cloned());
+        let built_in = match number_format_id {
+            1 => Some("0"), 2 => Some("0.00"), 3 => Some("#,##0"), 4 => Some("#,##0.00"),
+            5 => Some("$#,##0_);($#,##0)"), 6 => Some("$#,##0_);[Red]($#,##0)"),
+            7 => Some("$#,##0.00_);($#,##0.00)"), 8 => Some("$#,##0.00_);[Red]($#,##0.00)"),
+            9 => Some("0%"), 10 => Some("0.00%"), 11 => Some("0.00E+00"), 12 => Some("# ?/?"), 13 => Some("# ??/??"),
+            14 => Some("m/d/yy"), 15 => Some("d-mmm-yy"), 16 => Some("d-mmm"),
+            17 => Some("mmm-yy"), 18 => Some("h:mm AM/PM"), 19 => Some("h:mm:ss AM/PM"),
+            20 => Some("h:mm"), 21 => Some("h:mm:ss"), 22 => Some("m/d/yy h:mm"),
+            37 => Some("#,##0 ;(#,##0)"), 38 => Some("#,##0 ;[Red](#,##0)"),
+            39 => Some("#,##0.00;(#,##0.00)"), 40 => Some("#,##0.00;[Red](#,##0.00)"),
+            49 => Some("@"), _ => None,
+        };
+        if let Some(number_format) = custom.or_else(|| built_in.map(str::to_owned)) {
+            format.insert("numberFormat".into(), json!(number_format));
+        }
+    }
+    if let Some(alignment) = xml_blocks(&base_xf, "alignment").first() {
+        let attrs = ooxml::parse_attributes(alignment.trim_start_matches("<alignment").trim_end_matches('>').trim_end_matches('/'));
+        if let Some(horizontal) = attrs.get("horizontal").filter(|value| value.as_str() != "general") {
+            format.insert("horizontalAlignment".into(), json!(horizontal));
+        }
+        if let Some(vertical) = attrs.get("vertical") {
+            format.insert("verticalAlignment".into(), json!(vertical));
+        }
+        if let Some(wrap) = attrs.get("wrapText") {
+            format.insert("wrapText".into(), json!(wrap == "1" || wrap.eq_ignore_ascii_case("true")));
+        }
+    }
+    Value::Object(format)
 }
 
 pub(super) fn is_default_writer_theme(xml: &str) -> bool {

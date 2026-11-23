@@ -1045,6 +1045,14 @@ pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, Artifac
         iteration,
         workbook_input.date_system_1904,
     )?;
+    if let Some(range) = &workbook_input.render_print_area {
+        let sheet_name = workbook_input
+            .sheets
+            .first()
+            .map(|sheet| sheet.name.as_str())
+            .ok_or_else(|| ArtifactError::new("invalid_render_options", "render print area requires a worksheet"))?;
+        super::xlsx_print_area::patch_render_print_area(output_path, sheet_name, range)?;
+    }
     if let Some(source_path) = &workbook_input.source_xlsx_path {
         super::xlsx_drawings::preserve_imported_drawings(
             source_path,
@@ -1069,6 +1077,17 @@ pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, Artifac
                     .collect::<Vec<_>>(),
             )?;
         }
+        if workbook_input.preserve_imported_external_links {
+            super::xlsx_external_links::preserve_imported_external_links(
+                source_path,
+                output_path,
+                &workbook_input
+                    .sheets
+                    .iter()
+                    .map(|sheet| sheet.name.clone())
+                    .collect::<Vec<_>>(),
+            )?;
+        }
     } else if workbook_input.preserve_imported_pivot_tables {
         return Err(ArtifactError::new(
             "lossy_export_refused",
@@ -1079,6 +1098,12 @@ pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, Artifac
         return Err(ArtifactError::new(
             "lossy_export_refused",
             "imported hyperlinks require their source workbook for export",
+        ));
+    }
+    if workbook_input.preserve_imported_external_links && workbook_input.source_xlsx_path.is_none() {
+        return Err(ArtifactError::new(
+            "lossy_export_refused",
+            "imported external workbook links require their source workbook for export",
         ));
     }
     if !sparkline_axis_color_patches.is_empty() {

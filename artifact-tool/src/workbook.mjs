@@ -100,6 +100,7 @@ class Worksheet {
     this.visibility = input.visibility ?? "visible";
     this.rows = cloneRows(input.rows ?? []).map((row) => row.map((value) => normalizeCellValue(value, workbook._uses1904DateSystem)));
     this.formulaRows = cloneRows(input.formulas ?? []).map((row) => row.map((value) => value ?? null));
+    this.defaultFormat = structuredClone(input.defaultFormat ?? {});
     this._arrayFormulas = (input.arrayFormulas ?? []).map((formula) => ({
       ...structuredClone(formula),
       snapshot: JSON.stringify({
@@ -526,6 +527,7 @@ export class Workbook {
   #importedDrawings;
   #importedPivotTables;
   #importedHyperlinks;
+  #importedExternalLinks;
   #importedArrayFormulaSheetNames;
 
   constructor(sheets = [], options = {}) {
@@ -567,6 +569,13 @@ export class Workbook {
       }
       : null;
     this.#importedHyperlinks = (options.sourceXlsxPath || sourceXlsxBytes) && options.preservableHyperlinks
+      ? {
+        sourcePath: options.sourceXlsxPath,
+        sourceBytes: sourceXlsxBytes,
+        sheetNames: this.worksheets.items.map((sheet) => sheet.name),
+      }
+      : null;
+    this.#importedExternalLinks = (options.sourceXlsxPath || sourceXlsxBytes) && options.preservableExternalLinks
       ? {
         sourcePath: options.sourceXlsxPath,
         sourceBytes: sourceXlsxBytes,
@@ -636,6 +645,7 @@ export class Workbook {
     const preserveDrawings = this.#getImportedDrawingEdits() !== null;
     const preservePivotTables = this.#preserveImportedPivotTables() !== null;
     const preserveHyperlinks = this.#preserveImportedHyperlinks() !== null;
+    const preserveExternalLinks = this.#preserveImportedExternalLinks() !== null;
     const hasArrayFormulas = this.worksheets.items.some((sheet) => sheet._arrayFormulas.length);
     const preservedArrayFormulas = this.#preserveImportedArrayFormulas();
     const features = structuredClone(this.#lossyFeatures.filter((feature) => {
@@ -644,6 +654,7 @@ export class Workbook {
       }
       if (feature.id === "pivot-tables") return !preservePivotTables;
       if (feature.id === "hyperlinks") return !preserveHyperlinks;
+      if (feature.id === "external-links") return !preserveExternalLinks;
       if (feature.id === "array-formulas") return !(hasArrayFormulas && preservedArrayFormulas !== null);
       return true;
     }));
@@ -689,6 +700,19 @@ export class Workbook {
 
   _preserveImportedHyperlinksForExport() {
     return this.#preserveImportedHyperlinks();
+  }
+
+  #preserveImportedExternalLinks() {
+    const imported = this.#importedExternalLinks;
+    if (!imported || this.worksheets.items.length !== imported.sheetNames.length) return null;
+    for (const [index, sheet] of this.worksheets.items.entries()) {
+      if (sheet.name !== imported.sheetNames[index] || sheet._addressMetadataUnstable) return null;
+    }
+    return imported;
+  }
+
+  _preserveImportedExternalLinksForExport() {
+    return this.#preserveImportedExternalLinks();
   }
 
   #getImportedDrawingEdits() {
@@ -799,18 +823,20 @@ export async function loadWorkbook(inputPath, options = {}) {
     preservableDrawingParts: response.preservableDrawingParts ?? [],
     preservablePivotTables: response.preservablePivotTables ?? false,
     preservableHyperlinks: response.preservableHyperlinks ?? false,
+    preservableExternalLinks: response.preservableExternalLinks ?? false,
   });
 }
 
-export async function exportWorkbookXlsx(workbook, outputPath) {
+export async function exportWorkbookXlsx(workbook, outputPath, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "ruxex-artifact-input-"));
   const inputPath = join(directory, "workbook.json");
   try {
     const importedDrawings = workbook._preserveImportedDrawingsForExport();
     const importedPivotTables = workbook._preserveImportedPivotTablesForExport();
     const importedHyperlinks = workbook._preserveImportedHyperlinksForExport();
-    let sourceXlsxPath = importedDrawings?.sourcePath ?? importedPivotTables?.sourcePath ?? importedHyperlinks?.sourcePath;
-    const sourceXlsxBytes = importedDrawings?.sourceBytes ?? importedPivotTables?.sourceBytes ?? importedHyperlinks?.sourceBytes;
+    const importedExternalLinks = workbook._preserveImportedExternalLinksForExport();
+    let sourceXlsxPath = importedDrawings?.sourcePath ?? importedPivotTables?.sourcePath ?? importedHyperlinks?.sourcePath ?? importedExternalLinks?.sourcePath;
+    const sourceXlsxBytes = importedDrawings?.sourceBytes ?? importedPivotTables?.sourceBytes ?? importedHyperlinks?.sourceBytes ?? importedExternalLinks?.sourceBytes;
     if (!sourceXlsxPath && sourceXlsxBytes) {
       sourceXlsxPath = join(directory, "source.xlsx");
       await writeFile(sourceXlsxPath, sourceXlsxBytes);
@@ -828,6 +854,8 @@ export async function exportWorkbookXlsx(workbook, outputPath) {
       preserveImportedPivotTables: Boolean(importedPivotTables),
       importedPivotEdits: importedPivotTables?.edits ?? [],
       preserveImportedHyperlinks: Boolean(importedHyperlinks),
+      preserveImportedExternalLinks: Boolean(importedExternalLinks),
+      renderPrintArea: options.printAreaRange,
       sheets: workbook.worksheets.items.map((sheet) => {
         const serialized = sheetForEngine(sheet);
         if (importedDrawings) {

@@ -71,8 +71,36 @@ test("Range rejects unsupported A1 addresses explicitly", async () => {
   assert.throws(() => sheet.getRange("not-a-range"), (error) => error.code === "invalid_range");
 });
 
-test("render reports a structured unsupported-operation error when unavailable", async () => {
+test("external workbook links stay safe for unrelated edits and become lossy after structural changes", () => {
+  const workbook = new Workbook(
+    [{ name: "Data", rows: [[1]] }],
+    {
+      sourceXlsxPath: "/tmp/source-with-external-links.xlsx",
+      preservableExternalLinks: true,
+      lossyFeatures: [{
+        id: "external-links",
+        parts: ["xl/workbook.xml", "xl/externalLinks/externalLink1.xml"],
+        message: "External workbook links are not reconstructed.",
+      }],
+    },
+  );
+  const sheet = workbook.worksheets.getItem("Data");
+
+  assert.deepEqual(workbook.lossyFeatures, []);
+  sheet.getRange("A1").values = [[2]];
+  assert.deepEqual(workbook.lossyFeatures, []);
+
+  sheet.insertRows(0, 1);
+  assert.equal(workbook.lossyFeatures[0].id, "external-links");
+});
+
+test("render reports a structured unsupported-operation error when unavailable", async (context) => {
+  if (process.env.RUXEX_RUNTIME_BIN_DIR) {
+    context.skip("renderer is configured");
+    return;
+  }
   const workbook = Workbook.create();
+  workbook.worksheets.add("Summary");
 
   await assert.rejects(
     workbook.render({ sheetName: "Summary" }),

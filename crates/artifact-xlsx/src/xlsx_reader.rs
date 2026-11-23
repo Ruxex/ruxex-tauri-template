@@ -18,6 +18,8 @@ use self::xlsx_styles::{
 };
 #[cfg(test)]
 pub(super) use conditional_formats::conditional_dxf_format;
+#[cfg(test)]
+pub(super) use self::xlsx_styles::read_default_format;
 pub(super) use array_formulas::read_xlsx_array_formulas;
 pub(super) use dates::iso_datetime_to_excel_serial;
 #[cfg(test)]
@@ -120,6 +122,7 @@ pub fn read_xlsx(input_path: &str) -> Result<Value, ArtifactError> {
     let preservable_pivot_tables =
         super::xlsx_pivot_preservation::has_preservable_pivot_tables(input_path)?;
     let preservable_hyperlinks = super::xlsx_hyperlinks::preservable_hyperlinks(input_path)?;
+    let preservable_external_links = super::xlsx_external_links::preservable_external_links(input_path)?;
     let lossy_features = lossiness::read_lossy_features(input_path)?;
     Ok(json!({
         "ok": true,
@@ -133,6 +136,7 @@ pub fn read_xlsx(input_path: &str) -> Result<Value, ArtifactError> {
         "preservableDrawingParts": preservable_drawing_parts,
         "preservablePivotTables": preservable_pivot_tables,
         "preservableHyperlinks": preservable_hyperlinks,
+        "preservableExternalLinks": preservable_external_links,
     }))
 }
 
@@ -345,6 +349,7 @@ fn read_sheets<R: std::io::Read + std::io::Seek>(
                 "formulas": formulas,
                 "arrayFormulas": array_formula_metadata.unwrap_or_default(),
                 "formats": metadata.formats,
+                "defaultFormat": style_catalog.default_format.clone(),
                 "merges": metadata.merges,
                 "tables": metadata.tables,
                 "charts": metadata.charts,

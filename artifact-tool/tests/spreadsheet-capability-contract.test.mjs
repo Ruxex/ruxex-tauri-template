@@ -57,6 +57,10 @@ test("Workbook reports stable local spreadsheet capabilities and exclusions", ()
   assert.match(byId.get("formulas.evaluate")?.limitation ?? "", /MODE\.MULT spills every tied mode vertically.*RANK\.AVG averages tied ranks/i);
   assert.match(byId.get("formulas.evaluate")?.limitation ?? "", /A statistical functions count logical values as 1\/0 and text in arrays or ranges as zero/i);
   assert.equal(byId.get("workbook.render")?.status, "partial");
+  assert.match(byId.get("workbook.render")?.limitation ?? "", /100,000 cells/i);
+  assert.match(byId.get("workbook.render")?.limitation ?? "", /omits .*charts, images, shapes, and sparklines/i);
+  assert.match(byId.get("xlsx.import")?.limitation ?? "", /external workbook link parts.*not resolved or refreshed/i);
+  assert.match(byId.get("workbook.inspect")?.description ?? "", /supported workbook base-style inheritance/i);
   assert.equal(byId.get("google-sheets")?.status, "excluded");
   assert.equal(byId.get("comments.create")?.status, "partial");
   assert.match(byId.get("workbook.render")?.limitation ?? "", /render/i);

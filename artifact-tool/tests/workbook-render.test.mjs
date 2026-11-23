@@ -21,6 +21,16 @@ test("workbook.render rejects unsupported output formats before needing the rend
   );
 });
 
+test("workbook.render validates an optional range before needing the renderer", async () => {
+  const workbook = Workbook.create();
+  workbook.worksheets.add("Summary");
+
+  await assert.rejects(
+    workbook.render({ sheetName: "Summary", range: "not a range" }),
+    (error) => error.code === "invalid_render_options",
+  );
+});
+
 test("workbook.render autoCrop all includes the full selected worksheet", async (context) => {
   if (!process.env.RUXEX_RUNTIME_BIN_DIR) {
     context.skip("requires the bundled LibreOffice and Poppler runtime");
@@ -38,4 +48,23 @@ test("workbook.render autoCrop all includes the full selected worksheet", async 
 
   assert.ok(fullSheet.height > firstPage.height * 1.5, `full-sheet preview ${fullSheet.height}px should include more than the ${firstPage.height}px first page`);
   await assert.rejects(workbook.render({ sheetName: "Long", autoCrop: "first" }), (error) => error.code === "invalid_render_options");
+});
+
+test("workbook.render can crop a selected range without changing source cells", async (context) => {
+  if (!process.env.RUXEX_RUNTIME_BIN_DIR) {
+    context.skip("requires the bundled LibreOffice and Poppler runtime");
+    return;
+  }
+  const workbook = Workbook.create();
+  const sheet = workbook.worksheets.add("Range Preview");
+  sheet.getRange("A1:F60").values = Array.from({ length: 60 }, (_value, row) =>
+    Array.from({ length: 6 }, (_cell, column) => `${row + 1}:${column + 1}`));
+  sheet.getRange("A1:F60").format.columnWidth = 20;
+
+  const fullSheet = await pngSize(await workbook.render({ sheetName: "Range Preview", autoCrop: "all" }));
+  const selectedRange = await pngSize(await workbook.render({ sheetName: "Range Preview", range: "C20:D22", autoCrop: "all" }));
+
+  assert.ok(selectedRange.height < fullSheet.height / 2);
+  assert.ok(selectedRange.width < fullSheet.width / 2);
+  assert.equal(sheet.getRange("C20:D22").values[0][0], "20:3");
 });

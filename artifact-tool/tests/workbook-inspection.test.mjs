@@ -139,6 +139,22 @@ test("Workbook computedStyle inspection merges overlapping cell formats within a
   assert.equal(bounded.truncated, true);
 });
 
+test("Workbook computedStyle inspection includes the imported base style and direct overrides", async () => {
+  const workbook = new Workbook([{
+    name: "Styled",
+    rows: [["Inherited", "Override"]],
+    defaultFormat: { font: { family: "Aptos", size: 12, color: "#123456" }, horizontalAlignment: "left" },
+    formats: [{ range: "B1", font: { bold: true, size: 16 }, fill: "#ABCDEF" }],
+  }]);
+
+  const inspection = await workbook.inspect({ kind: "computedStyle", sheetName: "Styled", range: "A1:B1" });
+
+  assert.deepEqual(inspection.results.map((item) => item.style), [
+    { font: { family: "Aptos", size: 12, color: "#123456" }, horizontalAlignment: "left" },
+    { font: { family: "Aptos", size: 16, color: "#123456", bold: true }, horizontalAlignment: "left", fill: "#ABCDEF" },
+  ]);
+});
+
 test("Workbook inspection finds formulas and scans bounded cell content with regular expressions", async () => {
   const workbook = Workbook.create();
   const sheet = workbook.worksheets.add("Review");
