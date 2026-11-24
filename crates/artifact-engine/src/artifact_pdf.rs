@@ -8,10 +8,9 @@ use serde::Deserialize;
 
 use crate::artifact_model::{
     ArtifactDocument, ArtifactElement, ArtifactSection, MAX_ARTIFACT_BYTES, MAX_ARTIFACT_ELEMENTS,
-    MAX_ARTIFACT_SECTIONS,
 };
 
-const MAX_PDF_PAGES: usize = MAX_ARTIFACT_SECTIONS;
+const MAX_PDF_PAGES: usize = 500;
 const MAX_PDF_TEXT_BLOCKS: usize = MAX_ARTIFACT_ELEMENTS;
 const MAX_PDF_TEXT_BYTES_PER_PAGE: usize = 2 * 1024 * 1024;
 const MAX_PDF_PAGE_WIDTH: f32 = 4096.0;
@@ -479,6 +478,28 @@ mod tests {
         assert_eq!(inspection.text, vec!["Page one", "Page two"]);
         let preview = preview_pdf_bytes(&bytes).unwrap();
         assert_eq!(preview.sections.len(), 2);
+    }
+
+    #[test]
+    fn reads_and_creates_pdfs_with_more_than_four_pages() {
+        let pages = (0..5)
+            .map(|index| PdfPageSpec {
+                width: 595.0,
+                height: 842.0,
+                blocks: vec![PdfTextBlock {
+                    text: format!("Page {}", index + 1),
+                    x: 48.0,
+                    y: 780.0,
+                    size: 18.0,
+                }],
+                ..Default::default()
+            })
+            .collect::<Vec<_>>();
+
+        let bytes = create_pdf_bytes(&pages).unwrap();
+        let inspection = inspect_pdf_bytes(&bytes).unwrap();
+        assert_eq!(inspection.page_count, 5);
+        assert_eq!(inspection.text.len(), 5);
     }
 
     #[test]

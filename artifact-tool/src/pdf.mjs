@@ -1,11 +1,14 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 import { ArtifactToolError } from "./a1-range.mjs";
 import { runEngine } from "./engine-client.mjs";
+import { fillPdfForm, inspectPdfForm } from "./pdf-forms.mjs";
+import { renderPdf } from "./pdf-render.mjs";
 
 const DEFAULT_PAGE = { width: 595, height: 842 };
+const MAX_PDF_BYTES = 16 * 1024 * 1024;
 
 function validateText(text) {
   if (typeof text !== "string") {
@@ -100,7 +103,14 @@ export class PdfDocument {
   }
 
   static async load(inputPath) {
+    const metadata = await stat(inputPath);
+    if (metadata.size > MAX_PDF_BYTES) {
+      throw new ArtifactToolError("pdf_size_limit", "PDF exceeds the 16 MiB limit");
+    }
     const bytes = await readFile(inputPath);
+    if (bytes.length > MAX_PDF_BYTES) {
+      throw new ArtifactToolError("pdf_size_limit", "PDF exceeds the 16 MiB limit");
+    }
     if (bytes.subarray(0, 5).toString() !== "%PDF-") {
       throw new ArtifactToolError("invalid_pdf", `not a PDF file: ${inputPath}`);
     }
@@ -127,6 +137,7 @@ export class PdfDocument {
         ok: response.ok === true,
         valid: response.valid === true,
         pages: response.pages,
+        text: response.text ?? [],
         textBlocks: (response.text ?? []).reduce(
           (count, pageText) => count + (pageText ? pageText.split("\n").length : 0),
           0,
@@ -140,6 +151,42 @@ export class PdfDocument {
       pages: this.pages.length,
       textBlocks: this.pages.reduce((count, page) => count + page.blocks.length, 0),
     };
+  }
+
+  async inspectForm() {
+    if (!this.sourcePath) {
+      throw new ArtifactToolError("unsupported_operation", "form inspection requires a loaded PDF");
+    }
+    return inspectPdfForm(this.sourcePath);
+  }
+
+  async fillForm(values, outputPath, options = {}) {
+    if (!this.sourcePath) {
+      throw new ArtifactToolError("unsupported_operation", "form filling requires a loaded PDF");
+    }
+    return fillPdfForm(this.sourcePath, values, outputPath, options);
+  }
+
+  async render(options = {}) {
+    let inputPath = this.sourcePath;
+    let temporaryDirectory;
+    if (!inputPath) {
+      temporaryDirectory = await mkdtemp(join(tmpdir(), "ruxex-pdf-preview-"));
+      inputPath = join(temporaryDirectory, "preview.pdf");
+      try {
+        await this.exportPdf(inputPath);
+      } catch (error) {
+        await rm(temporaryDirectory, { recursive: true, force: true });
+        throw error;
+      }
+    }
+    try {
+      const inspection = await (await PdfDocument.load(inputPath)).inspect();
+      if (!inspection.valid) throw new ArtifactToolError("invalid_pdf", "PDF did not pass structural inspection");
+      return await renderPdf(inputPath, inspection.pages, options);
+    } finally {
+      if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true });
+    }
   }
 
   async exportPdf(outputPath) {

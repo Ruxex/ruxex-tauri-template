@@ -91,6 +91,27 @@ class ArtifactSkillContractTest(unittest.TestCase):
         skill = (SKILLS_ROOT / "presentations" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("../RUNTIME.md", skill)
 
+    def test_pdf_skill_covers_visual_review_and_acroform_validation(self) -> None:
+        skill = (SKILLS_ROOT / "pdf" / "SKILL.md").read_text(encoding="utf-8").lower()
+        for phrase in (
+            "inspectform()",
+            "inspection.text",
+            "fillform(values, outputpath",
+            "flatten: true",
+            "widget annotations",
+            "outputdir:",
+            "every page",
+            "signed pdf",
+            "orphaned",
+            "encrypted pdf",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, skill)
+        sdk = (ROOT.parent.parent / "artifact-tool" / "src" / "pdf.mjs").read_text(encoding="utf-8")
+        for method in ("inspectForm()", "fillForm(values", "render(options", "text: response.text"):
+            with self.subTest(method=method):
+                self.assertIn(method, sdk)
+
     def test_document_skill_matches_portable_title_and_opening_guidance(self) -> None:
         skill = (SKILLS_ROOT / "documents" / "SKILL.md").read_text(encoding="utf-8").lower()
         for phrase in (
