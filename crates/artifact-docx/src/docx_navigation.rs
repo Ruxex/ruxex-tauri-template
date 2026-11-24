@@ -899,6 +899,162 @@ pub(super) fn docx_hyperlink(anchor: &str, text: &str) -> String {
     )
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn toc_level_range_is_normalized_and_rejects_invalid_order_or_shape() {
+        assert_eq!(validate_toc_levels(" 2 - 4 ").unwrap(), "2-4");
+        assert_eq!(validate_toc_levels("9-9").unwrap(), "9-9");
+        for invalid in ["0-2", "1-10", "3-2", "1", "1 - x", "1-2-3"] {
+            assert!(validate_toc_levels(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn update_fields_is_idempotent_and_repairs_disabled_values() {
+        let missing = r#"<w:settings xmlns:w="urn:word"/>"#;
+        let inserted = enable_docx_update_fields(missing).unwrap();
+        assert!(inserted.contains("<w:updateFields w:val=\"true\"/>"));
+        assert_eq!(enable_docx_update_fields(&inserted).unwrap(), inserted);
+
+        let disabled = r#"<w:settings xmlns:w="urn:word"><w:updateFields w:val="false"/></w:settings>"#;
+        assert!(enable_docx_update_fields(disabled)
+            .unwrap()
+            .contains("w:val=\"true\""));
+        for malformed in [
+            "<settings/>",
+            r#"<w:settings><w:updateFields/><w:updateFields/></w:settings>"#,
+            r#"<w:settings></w:settings><w:settings/>"#,
+        ] {
+            assert!(enable_docx_update_fields(malformed).is_err(), "{malformed}");
+        }
+    }
+
+    #[test]
+    fn heading_level_prefers_outline_and_recognizes_word_heading_style_names() {
+        assert_eq!(docx_heading_level("<w:p><w:r/></w:p>").unwrap(), None);
+        assert_eq!(
+            docx_heading_level(
+                r#"<w:p><w:pPr><w:pStyle w:val="Heading 3"/></w:pPr></w:p>"#
+            )
+            .unwrap(),
+            Some(3)
+        );
+        assert_eq!(
+            docx_heading_level(
+                r#"<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:outlineLvl w:val="0"/></w:pPr></w:p>"#
+            )
+            .unwrap(),
+            Some(1)
+        );
+        assert_eq!(
+            docx_heading_level(r#"<w:p><w:pPr><w:pStyle w:val="BodyText"/></w:pPr></w:p>"#)
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn bookmark_names_are_case_insensitively_unique_and_navigation_marks_keep_order() {
+        let names = BTreeSet::from(["section".to_owned(), "section_2".to_owned()]);
+        assert_eq!(unique_docx_bookmark_name("section", &names), "section_3");
+        assert_eq!(unique_docx_bookmark_name("Other", &names), "Other");
+
+        let paragraph = r#"<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>"#;
+        let updated = update_nav_paragraph(
+            paragraph,
+            &[("sec&amp;1".to_owned(), 4)],
+            &[("sec&amp;1".to_owned(), 4)],
+            true,
+        )
+        .unwrap();
+        let style_end = updated.find("</w:pPr>").unwrap() + "</w:pPr>".len();
+        let bookmark_start = updated.find("<w:bookmarkStart").unwrap();
+        let bookmark_end = updated.find("<w:bookmarkEnd").unwrap();
+        let back_link = updated.find("Back to TOC").unwrap();
+        assert!(style_end <= bookmark_start && bookmark_start < bookmark_end);
+        assert!(bookmark_end < back_link);
+        assert!(updated.contains("w:name=\"sec&amp;amp;1\""));
+    }
+
+    #[test]
+    fn internal_navigation_handles_a_single_heading_paragraph_and_rejects_duplicate_tocs() {
+        use std::io::{Read, Write};
+
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-docx-navigation-boundary-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.docx");
+        let output = root.join("output.docx");
+        let file = std::fs::File::create(&input).unwrap();
+        let mut archive = zip::ZipWriter::new(file);
+        for (name, xml) in [
+            ("[Content_Types].xml", "<Types/>"),
+            ("_rels/.rels", "<Relationships/>"),
+            ("word/_rels/document.xml.rels", "<Relationships/>"),
+            ("word/styles.xml", "<w:styles/>"),
+            (
+                "word/document.xml",
+                "<w:document><w:body><w:p><w:pPr><w:pStyle w:val=\"Heading2\"/></w:pPr><w:r><w:t>Only section</w:t></w:r></w:p><w:sectPr/></w:body></w:document>",
+            ),
+        ] {
+            archive
+                .start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            archive.write_all(xml.as_bytes()).unwrap();
+        }
+        archive.finish().unwrap();
+
+        let result = add_docx_internal_navigation(
+            input.to_str().unwrap(),
+            output.to_str().unwrap(),
+            &[2],
+            "Contents",
+            false,
+            true,
+        )
+        .unwrap();
+        assert_eq!(result["counts"]["headingsBookmarked"], 1);
+        assert_eq!(result["counts"]["topBottomBookmarks"], 2);
+        assert_eq!(result["counts"]["backToTocLinks"], 0);
+        let file = std::fs::File::open(&output).unwrap();
+        let mut package = zip::ZipArchive::new(file).unwrap();
+        let mut document = String::new();
+        package
+            .by_name("word/document.xml")
+            .unwrap()
+            .read_to_string(&mut document)
+            .unwrap();
+        let updated = document;
+        assert!(updated.contains("w:name=\"TOC\""));
+        assert!(updated.contains("w:name=\"Top\""));
+        assert!(updated.contains("w:name=\"Bottom\""));
+        assert!(updated.contains("Only section"));
+        assert!(!updated.contains("Back to TOC"));
+
+        let duplicate = add_docx_internal_navigation(
+            output.to_str().unwrap(),
+            root.join("duplicate.docx").to_str().unwrap(),
+            &[1, 2],
+            "Contents",
+            true,
+            true,
+        )
+        .unwrap_err();
+        assert!(duplicate.message.contains("refusing to add a duplicate"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
 pub(super) fn note_insert_command(args: &[String]) -> Result<Value, ArtifactError> {
     let flags = cli::parse_flags(args)?;
     for (flag, _) in &flags {

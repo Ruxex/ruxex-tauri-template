@@ -303,3 +303,34 @@ pub(super) async fn connect_local_endpoint(
         })?;
     Ok((client, status))
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    #[tokio::test]
+    async fn daemon_endpoint_reports_bootstrap_failure_when_no_socket_is_available() {
+        let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = std::env::temp_dir().join(format!(
+            "ruxex-daemon-connect-failure-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&home).unwrap();
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
+
+        let result = super::connect_daemon_endpoint(&crate::desktop_config::default_config()).await;
+        let error = match result {
+            Ok(_) => panic!("an unavailable daemon should fail to bootstrap"),
+            Err(error) => error,
+        };
+        assert!(matches!(
+            error.kind,
+            crate::error::DesktopAppServerErrorKind::Lifecycle
+        ));
+        assert!(error.message.contains("failed to start"), "{}", error.message);
+        drop(_home_override);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+}

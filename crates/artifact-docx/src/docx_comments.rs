@@ -1246,3 +1246,59 @@ pub(super) fn docx_paragraph_text_and_comment_markers(
     }
     Ok((text.trim().to_owned(), markers))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn comment_text_replacement_preserves_paragraph_properties_and_escapes_text() {
+        let comment = r#"<w:comment w:id="4" w:author="Ada"><w:p w14:paraId="A1"><w:pPr><w:pStyle w:val="CommentText"/></w:pPr><w:r><w:t>old</w:t></w:r></w:p></w:comment>"#;
+
+        let updated = replace_comment_text(comment, "  fix <this> & that  ").unwrap();
+
+        assert!(updated.starts_with(
+            r#"<w:comment w:id="4" w:author="Ada"><w:p w14:paraId="A1"><w:r><w:t xml:space="preserve">"#
+        ));
+        assert!(updated.contains("fix &lt;this&gt; &amp; that"));
+        assert!(updated.ends_with("</w:t></w:r></w:p></w:comment>"));
+    }
+
+    #[test]
+    fn comment_attribute_removal_only_changes_the_requested_element() {
+        let xml = r#"<w:comments><w:comment w:id="1" w:done="1"/><w:comment w:id="2" w:done="0"/></w:comments>"#;
+
+        let updated = remove_attribute_from_tag(xml, "w:comment", "w:id", "2", "w:done")
+            .unwrap();
+
+        assert!(updated.contains(r#"<w:comment w:id="1" w:done="1"/>"#));
+        assert!(updated.contains(r#"<w:comment w:id="2"/>"#));
+        assert_eq!(
+            remove_attribute_from_tag(&updated, "w:comment", "w:id", "2", "w:done")
+                .unwrap(),
+            updated
+        );
+        assert!(remove_attribute_from_tag(xml, "w:comment", "w:id", "missing", "w:done")
+            .is_err());
+        assert!(remove_attribute_from_tag("<w:comment", "w:comment", "w:id", "1", "w:done")
+            .is_err());
+    }
+
+    #[test]
+    fn comment_paragraph_reader_decodes_text_and_collects_range_markers() {
+        let paragraph = r#"<w:p><w:commentRangeStart w:id="7"/><w:r><w:t>  A and B</w:t><w:tab/><w:t>C</w:t><w:br/><w:t>D  </w:t></w:r><w:commentRangeEnd w:id="7"/><w:commentReference w:id="7"/></w:p>"#;
+
+        let (text, markers) = docx_paragraph_text_and_comment_markers(paragraph).unwrap();
+
+        assert_eq!(text, "A and B\tC\nD");
+        assert_eq!(markers, vec![("7".to_owned(), "start"), ("7".to_owned(), "end")]);
+    }
+
+    #[test]
+    fn comment_paragraph_reader_handles_empty_breaks_and_cdata() {
+        let paragraph = "<w:p><w:r><w:t><![CDATA[review]]></w:t><w:cr/></w:r></w:p>";
+
+        assert_eq!(docx_paragraph_text(paragraph).unwrap(), "review");
+        assert!(docx_paragraph_text("<w:p><w:r><w:t>broken</w:r></w:p>").is_err());
+    }
+}

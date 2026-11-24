@@ -311,8 +311,9 @@ pub(super) fn validate_marketplace_svg(bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use super::{
         append_marketplace_asset_chunk, detect_marketplace_image_mime,
-        read_marketplace_asset_file_from_roots, validate_marketplace_asset_response,
-        validate_marketplace_asset_url, validate_marketplace_svg,
+        read_local_marketplace_asset, read_marketplace_asset_file_from_roots,
+        validate_marketplace_asset_response, validate_marketplace_asset_url,
+        validate_marketplace_svg,
     };
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -452,6 +453,30 @@ mod tests {
             assert!(read_marketplace_asset_file_from_roots(&symlink, &[&root]).is_err());
         }
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn local_asset_command_reads_from_the_desktop_home_and_rejects_outside_files() {
+        let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = temp_dir("command-home");
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
+        let png = home.join("assets/logo.png");
+        fs::create_dir_all(png.parent().unwrap()).unwrap();
+        fs::write(&png, b"\x89PNG\r\n\x1a\n").unwrap();
+        assert_eq!(
+            read_local_marketplace_asset(png.display().to_string()).unwrap(),
+            "data:image/png;base64,iVBORw0KGgo="
+        );
+
+        let outside = temp_dir("command-outside");
+        let outside_png = outside.join("logo.png");
+        fs::write(&outside_png, b"\x89PNG\r\n\x1a\n").unwrap();
+        let error = read_local_marketplace_asset(outside_png.display().to_string()).unwrap_err();
+        assert!(error.message.contains("outside an allowed root"));
+
+        drop(_home_override);
+        fs::remove_dir_all(outside).unwrap();
+        fs::remove_dir_all(home).unwrap();
     }
 
     #[test]

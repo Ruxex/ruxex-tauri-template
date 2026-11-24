@@ -532,3 +532,84 @@ pub(super) fn escape_xml_attribute(value: &str) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&apos;")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn watermark_header_root_requires_the_word_namespace_and_valid_xml() {
+        assert_eq!(
+            validate_header_root(
+                r#"<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p/></w:hdr>"#
+            )
+            .unwrap(),
+            "w:hdr"
+        );
+        assert_eq!(
+            validate_header_root(
+                r#"<hdr xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>"#
+            )
+            .unwrap(),
+            "hdr"
+        );
+        for invalid in [
+            "",
+            "<w:hdr",
+            r#"<w:hdr xmlns:w="urn:other"/>"#,
+            r#"<w:header xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>"#,
+            "<w:hdr><w:p></w:hdr>",
+        ] {
+            assert!(validate_header_root(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn vml_prefix_selection_reuses_standard_prefix_or_avoids_existing_bindings() {
+        assert_eq!(
+            choose_vml_prefix(
+                r#"<w:hdr xmlns:w="word" xmlns:v="urn:schemas-microsoft-com:vml"/>"#,
+                "w:hdr"
+            )
+            .unwrap(),
+            "v"
+        );
+        assert_eq!(
+            choose_vml_prefix(
+                r#"<w:hdr xmlns:w="word" xmlns:ruxexv="other" xmlns:ruxexv2="other"/>"#,
+                "w:hdr"
+            )
+            .unwrap(),
+            "ruxexv3"
+        );
+        assert!(choose_vml_prefix("<w:body/>", "w:hdr").is_err());
+    }
+
+    #[test]
+    fn watermark_insertion_handles_self_closing_roots_and_existing_vml_namespace() {
+        let empty = r#"<w:hdr xmlns:w="word"/>"#;
+        let inserted = insert_header_watermark(empty, "w:hdr", "ruxexv", "<ruxexv:shape/>")
+            .unwrap();
+        assert!(inserted.contains("xmlns:ruxexv=\"urn:schemas-microsoft-com:vml\""));
+        assert!(inserted.contains("<ruxexv:shape/></w:hdr>"));
+
+        let existing = r#"<w:hdr xmlns:w="word" xmlns:v="urn:schemas-microsoft-com:vml"><w:p/></w:hdr>"#;
+        let inserted = insert_header_watermark(existing, "w:hdr", "v", "<v:shape/>").unwrap();
+        assert_eq!(inserted.matches("xmlns:v=").count(), 1);
+        assert!(inserted.contains("<w:p/><v:shape/></w:hdr>"));
+        assert!(insert_header_watermark("<w:hdr", "w:hdr", "v", "<v:shape/>").is_err());
+    }
+
+    #[test]
+    fn watermark_text_is_xml_safe_and_rejects_disallowed_control_characters() {
+        assert!("Title & <draft>".chars().all(is_valid_xml_character));
+        assert!(!is_valid_xml_character('\u{1f}'));
+        assert_eq!(
+            escape_xml_attribute("A&B <C> \"quoted\" 'single'"),
+            "A&amp;B &lt;C&gt; &quot;quoted&quot; &apos;single&apos;"
+        );
+        let vml = watermark_vml("v", 2, "A & B");
+        assert!(vml.contains("string=\"A &amp; B\""));
+        assert!(vml.contains("id=\"RuxexWatermark2\""));
+    }
+}

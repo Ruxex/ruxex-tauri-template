@@ -713,3 +713,80 @@ pub(super) fn preserve_imported_drawings(
         .map_err(|error| ArtifactError::new("output_write_error", error.to_string()))?;
     Ok(package.parts)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn relationship() -> DrawingRelationship {
+        DrawingRelationship {
+            sheet_index: 0,
+            relation_type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing".into(),
+            target: "../drawings/drawing1.xml".into(),
+            part_path: "xl/drawings/drawing1.xml".into(),
+            charts: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn drawing_relationship_and_worksheet_marker_additions_preserve_package_order() {
+        let (relationships, id) = add_drawing_relationship("", &relationship()).unwrap();
+        assert_eq!(id, "rIdRuxexDrawing1");
+        assert!(relationships.contains("Target=\"../drawings/drawing1.xml\""));
+        let (updated, next_id) = add_drawing_relationship(
+            "<Relationships><Relationship Id=\"rIdRuxexDrawing1\"/></Relationships>",
+            &relationship(),
+        ).unwrap();
+        assert_eq!(next_id, "rIdRuxexDrawing2");
+        assert!(updated.contains("Id=\"rIdRuxexDrawing2\""));
+        assert!(add_drawing_relationship("<Relationships>", &relationship()).is_err());
+
+        let worksheet = "<worksheet><sheetData/><extLst/></worksheet>";
+        let updated = add_sheet_drawing(worksheet, "rId9").unwrap();
+        assert!(updated.find("<drawing").unwrap() < updated.find("<extLst").unwrap());
+        assert!(add_sheet_drawing("<worksheet><drawing r:id=\"old\"/></worksheet>", "rId2").is_err());
+        assert!(add_sheet_drawing("<worksheet/>", "rId2").is_err());
+    }
+
+    #[test]
+    fn preserved_drawing_content_types_copy_overrides_and_compatible_defaults_only() {
+        let parts = [
+            "xl/drawings/drawing1.xml",
+            "xl/charts/chart1.xml",
+            "xl/media/image1.png",
+        ].into_iter().map(str::to_owned).collect::<BTreeSet<_>>();
+        let source = "<Types><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"drawing\"/><Override PartName=\"/xl/charts/chart1.xml\" ContentType=\"chart\"/><Default Extension=\"PNG\" ContentType=\"image/png\"/></Types>";
+        let output = "<Types><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"drawing\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>";
+        let entries = content_type_entries(source, output, &parts).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().any(|entry| entry.contains("/xl/charts/chart1.xml")));
+        assert!(entries.iter().any(|entry| entry.contains("Extension=\"png\"")));
+        let updated = add_content_types(output, &entries).unwrap();
+        assert!(updated.find("<Override PartName=\"/xl/charts/chart1.xml\"").unwrap() < updated.find("</Types>").unwrap());
+        assert_eq!(add_content_types(output, &[]).unwrap(), output);
+        assert!(add_content_types("<Types/>", &["<Default/>".into()]).is_err());
+        assert!(content_type_entries(source, "<Types><Default Extension=\"png\" ContentType=\"wrong\"/></Types>", &parts).is_err());
+        assert!(content_type_entries("<Types/>", output, &["xl/media/no-extension".into()].into()).is_err());
+        assert!(content_type_entries("<Types/>", output, &["xl/media/unknown.bin".into()].into()).is_err());
+    }
+
+    #[test]
+    fn imported_chart_positions_rewrite_cell_markers_and_reject_non_matching_anchors() {
+        let chart_anchor = concat!(
+            "<xdr:twoCellAnchor>",
+            "<xdr:from><xdr:col>0</xdr:col><xdr:colOff>9525</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from>",
+            "<xdr:to><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>",
+            "<xdr:graphicFrame><c:chart r:id=\"chartRel\"/></xdr:graphicFrame></xdr:twoCellAnchor>"
+        );
+        let other_anchor = "<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame><c:chart r:id=\"otherRel\"/></xdr:graphicFrame></xdr:twoCellAnchor>";
+        let xml = format!("<xdr:wsDr>{chart_anchor}{other_anchor}</xdr:wsDr>");
+        let updated = patch_drawing_position(&xml, "chartRel", "C4:F10").unwrap();
+        assert!(updated.contains("<xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>3</xdr:row><xdr:rowOff>0</xdr:rowOff>"));
+        assert!(updated.contains("<xdr:col>6</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>10</xdr:row><xdr:rowOff>0</xdr:rowOff>"));
+        assert!(updated.contains("<xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff>"));
+        assert!(patch_drawing_position(&xml, "missing", "A1").is_err());
+        assert!(patch_drawing_position(&xml, "chartRel", "A0").is_err());
+        let missing_marker = "<xdr:twoCellAnchor><xdr:from/><xdr:to/><c:chart r:id=\"chartRel\"/></xdr:twoCellAnchor>";
+        assert!(patch_drawing_position(missing_marker, "chartRel", "A1").is_err());
+    }
+}

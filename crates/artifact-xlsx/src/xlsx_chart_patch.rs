@@ -537,3 +537,60 @@ pub(super) fn patch_chart_series(
     }
     Ok(output)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn edit(name: &str, categories: &str, values: &str) -> DrawingSeriesEdit {
+        serde_json::from_value(json!({
+            "name": name,
+            "categories": categories,
+            "values": values,
+            "categoryValues": ["Q1", "Q2"],
+            "valueValues": [12, 18]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn chart_title_edits_escape_text_replace_runs_and_remove_or_insert_titles() {
+        let chart = "<c:chart><c:title><c:tx><c:rich><a:p><a:r><a:t>Old</a:t></a:r><a:r><a:t>Title</a:t></a:r></a:p></c:rich></c:tx></c:title><c:plotArea/></c:chart>";
+        let updated = patch_chart_title(chart, "Revenue < Q2 & Q3").unwrap();
+        assert!(updated.contains("Revenue &lt; Q2 &amp; Q3"));
+        assert!(updated.contains("<a:t></a:t>"));
+        assert!(!updated.contains("<a:t>Old</a:t>"));
+        let removed = patch_chart_title(&updated, "").unwrap();
+        assert!(!removed.contains("<c:title"));
+        let inserted = patch_chart_title("<c:chart><c:plotArea/></c:chart>", "Quarterly").unwrap();
+        assert!(inserted.contains("<c:title>"));
+        assert!(inserted.contains("<a:t>Quarterly</a:t>"));
+        assert!(patch_chart_title("<c:chart/>", "Title").is_err());
+        assert!(patch_chart_title("<c:chart><c:title><c:tx/></c:title><c:plotArea/>", "Title").is_err());
+    }
+
+    #[test]
+    fn chart_series_rebinding_updates_names_formulas_caches_and_series_count() {
+        let series = "<c:ser><c:idx val=\"7\"/><c:order val=\"7\"/><c:tx><c:strRef><c:f>Sheet1!B1</c:f><c:strCache><c:ptCount val=\"1\"/><c:pt idx=\"0\"><c:v>Old name</c:v></c:pt></c:strCache></c:strRef></c:tx><c:cat><c:strRef><c:f>Sheet1!A2:A3</c:f><c:strCache><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>Old 1</c:v></c:pt></c:strCache></c:strRef></c:cat><c:val><c:numRef><c:f>Sheet1!B2:B3</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>1</c:v></c:pt></c:numCache></c:numRef></c:val></c:ser>";
+        let chart = format!("<c:chart><c:lineChart>{series}</c:lineChart></c:chart>");
+        let updated = patch_chart_series(
+            &chart,
+            "Sales Data",
+            &[edit("Current Revenue", "A2:A3", "B2:B3"), edit("Prior Revenue", "C2:C3", "D2:D3")],
+        ).unwrap();
+        assert_eq!(updated.matches("<c:ser>").count(), 2);
+        assert!(updated.contains("<c:idx val=\"0\"/><c:order val=\"0\"/>"));
+        assert!(updated.contains("<c:idx val=\"1\"/><c:order val=\"1\"/>"));
+        assert!(updated.contains("<c:v>Current Revenue</c:v>"));
+        assert!(updated.contains("<c:v>Prior Revenue</c:v>"));
+        assert!(updated.contains("'Sales Data'!$A$2:$A$3"));
+        assert!(updated.contains("<c:formatCode>0.0</c:formatCode>"));
+        assert!(updated.contains("<c:v>18</c:v>"));
+        let removed = patch_chart_series(&chart, "Sheet1", &[edit("", "A2:A3", "B2:B3")]).unwrap();
+        assert!(!removed.contains("<c:v>Old name</c:v>"));
+        assert!(patch_chart_series(&chart, "Sheet1", &[]).is_err());
+        assert!(patch_chart_series("<c:lineChart/>", "Sheet1", &[edit("x", "A1:A2", "B1:B2")]).is_err());
+        assert!(chart_formula("Sheet1", "A0:A2").is_err());
+    }
+}

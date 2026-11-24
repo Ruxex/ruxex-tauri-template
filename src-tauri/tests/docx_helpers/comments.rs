@@ -257,6 +257,35 @@ fn comments_add_matches_paragraph_patterns_and_reports_unmatched_targets() {
 }
 
 #[test]
+fn comments_add_rejects_conflicting_empty_unmatched_and_out_of_range_requests() {
+    let dir = temp_dir("comments-add-invalid-requests");
+    let input = write_docx_with_document(
+        &dir,
+        r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Reviewable paragraph</w:t></w:r></w:p></w:body></w:document>"#,
+    );
+    let output_path = dir.join("must-not-exist.docx");
+    let base = ["docx", "helper", "comments-add", "--input", input.to_str().unwrap(), "--output", output_path.to_str().unwrap()];
+    let invalid_requests = [
+        vec!["--paragraph-index", "0", "--add", "Review=note"],
+        vec!["--paragraph-index", "0"],
+        vec!["--paragraph-index", "0", "--text", "   "],
+        vec!["--add", "=empty pattern"],
+        vec!["--add", "Review=note", "--text", "unused"],
+        vec!["--add", "missing=note", "--require-all"],
+        vec!["--add", "missing=note"],
+        vec!["--paragraph-index", "4", "--text", "outside the document"],
+    ];
+    for request in invalid_requests {
+        let mut args = base.to_vec();
+        args.extend(request);
+        args.push("--json");
+        let result = run(&args);
+        assert!(!result.status.success(), "{args:?}");
+        assert!(!output_path.exists(), "{args:?}");
+    }
+}
+
+#[test]
 fn comments_apply_patches_replaces_appends_resolves_and_reports_missing_ids() {
     let dir = temp_dir("comments-apply-patches");
     let input = write_docx_with_parts(

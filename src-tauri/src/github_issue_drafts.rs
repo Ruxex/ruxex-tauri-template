@@ -589,6 +589,7 @@ fn topological_order(drafts: &[GitHubIssueDraft]) -> (Vec<String>, Vec<String>) 
     let mut states = BTreeMap::<String, u8>::new();
     let mut order = Vec::new();
     let mut cycle_ids = BTreeSet::new();
+    let mut stack = Vec::new();
     let by_id = drafts
         .iter()
         .map(|draft| (draft.draft_id.clone(), draft))
@@ -600,6 +601,7 @@ fn topological_order(drafts: &[GitHubIssueDraft]) -> (Vec<String>, Vec<String>) 
             &mut states,
             &mut order,
             &mut cycle_ids,
+            &mut stack,
         );
     }
     (order, cycle_ids.into_iter().collect())
@@ -611,27 +613,28 @@ fn visit_draft(
     states: &mut BTreeMap<String, u8>,
     order: &mut Vec<String>,
     cycle_ids: &mut BTreeSet<String>,
+    stack: &mut Vec<String>,
 ) {
     match states.get(draft_id).copied().unwrap_or_default() {
         2 => return,
         1 => {
-            cycle_ids.insert(draft_id.to_string());
+            if let Some(cycle_start) = stack.iter().position(|active| active == draft_id) {
+                cycle_ids.extend(stack[cycle_start..].iter().cloned());
+            }
             return;
         }
         _ => {}
     }
     states.insert(draft_id.to_string(), 1);
+    stack.push(draft_id.to_string());
     if let Some(draft) = by_id.get(draft_id) {
         for dependency in &draft.depends_on {
-            if states.get(dependency).copied() == Some(1) {
-                cycle_ids.insert(dependency.clone());
-                cycle_ids.insert(draft_id.to_string());
-            }
             if by_id.contains_key(dependency) {
-                visit_draft(dependency, by_id, states, order, cycle_ids);
+                visit_draft(dependency, by_id, states, order, cycle_ids, stack);
             }
         }
     }
+    stack.pop();
     states.insert(draft_id.to_string(), 2);
     order.push(draft_id.to_string());
 }
@@ -667,5 +670,273 @@ fn problem(draft_id: Option<&str>, message: impl Into<String>) -> GitHubIssueDra
     GitHubIssueDraftProblem {
         draft_id: draft_id.map(str::to_string),
         message: message.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::process::Command;
+    use std::sync::MutexGuard;
+    use std::time::{SystemTime, UNIX_EPOCH};
+    use tauri::Manager;
+
+    #[cfg(unix)]
+    struct GhFixture {
+        directory: std::path::PathBuf,
+        previous_path: std::ffi::OsString,
+        _guard: MutexGuard<'static, ()>,
+    }
+
+    #[cfg(unix)]
+    impl GhFixture {
+        fn new() -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            let guard = crate::github::GH_TEST_LOCK
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let directory = std::env::temp_dir().join(format!("ruxex-gh-fixture-{unique}"));
+            std::fs::create_dir_all(&directory).unwrap();
+            let executable = directory.join("gh");
+            let log_path = directory.join("calls.log");
+            let script = format!(r##"#!/bin/sh
+printf '%s\n' "$*" >> '{}'
+if [ "$1" = "--version" ]; then printf 'gh version 2.60.0\n'; exit 0; fi
+if [ "$1" = "auth" ]; then exit 0; fi
+case "$4" in
+  repos/acme/desktop/labels) printf '[{{"name":"bug"}},{{"name":"feature"}},{{"name":"P1"}}]' ;;
+  repos/acme/desktop/milestones) printf '[{{"number":3,"title":"Sprint 1"}}]' ;;
+  repos/acme/desktop/issues) printf '{{"number":20,"title":"Created issue","state":"OPEN","html_url":"https://github.com/acme/desktop/issues/20"}}' ;;
+  search/issues) printf '{{"items":[{{"number":7,"title":"Prepare Release","html_url":"https://github.com/acme/desktop/issues/7"}},{{"number":8,"title":"Prepare Release","html_url":"https://github.com/acme/desktop/pull/8","pull_request":{{}}}}]}}' ;;
+  *) exit 9 ;;
+esac
+"##, log_path.display());
+            std::fs::write(&executable, script).unwrap();
+            std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let previous_path = std::env::var_os("PATH").unwrap_or_default();
+            let path = std::env::join_paths(std::iter::once(directory.clone()).chain(std::env::split_paths(&previous_path))).unwrap();
+            // The test-local binary only shadows `gh`; the original PATH remains available.
+            unsafe { std::env::set_var("PATH", path) };
+            Self { directory, previous_path, _guard: guard }
+        }
+
+        fn calls(&self) -> String {
+            std::fs::read_to_string(self.directory.join("calls.log")).unwrap_or_default()
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for GhFixture {
+        fn drop(&mut self) {
+            unsafe { std::env::set_var("PATH", &self.previous_path) };
+            let _ = std::fs::remove_dir_all(&self.directory);
+        }
+    }
+
+    fn draft(id: &str, depends_on: &[&str]) -> GitHubIssueDraft {
+        GitHubIssueDraft {
+            draft_id: id.to_owned(),
+            title: format!("Issue {id}"),
+            body: "Details".to_owned(),
+            labels: Vec::new(),
+            assignees: Vec::new(),
+            milestone_title: None,
+            priority_label: None,
+            parent_draft_id: None,
+            depends_on: depends_on.iter().map(|value| (*value).to_owned()).collect(),
+        }
+    }
+
+    #[cfg(unix)]
+    struct TestRepo(std::path::PathBuf);
+
+    #[cfg(unix)]
+    impl TestRepo {
+        fn new() -> Self {
+            let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let path = std::env::temp_dir().join(format!("ruxex-issue-batch-{unique}"));
+            std::fs::create_dir_all(&path).unwrap();
+            let run = |args: &[&str]| {
+                let output = Command::new("git").args(args).current_dir(&path).output().unwrap();
+                assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            };
+            run(&["init", "--quiet"]);
+            run(&["config", "user.name", "Issue Draft Test"]);
+            run(&["config", "user.email", "issue-drafts@example.com"]);
+            std::fs::write(path.join("README.md"), "draft test repository\n").unwrap();
+            run(&["add", "README.md"]);
+            run(&["commit", "--quiet", "-m", "initial"]);
+            run(&["remote", "add", "origin", "https://github.com/acme/desktop.git"]);
+            Self(path)
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for TestRepo {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn creation_order_places_dependencies_first_and_reports_cycles() {
+        let drafts = [draft("release", &["api", "docs"]), draft("docs", &[]), draft("api", &["schema"]), draft("schema", &[])];
+        let (order, cycles) = topological_order(&drafts);
+        let position = |id| order.iter().position(|item| item == id).unwrap();
+        assert!(position("schema") < position("api"));
+        assert!(position("api") < position("release"));
+        assert!(position("docs") < position("release"));
+        assert!(cycles.is_empty());
+
+        let cyclic = [draft("first", &["second"]), draft("second", &["third"]), draft("third", &["first"]), draft("independent", &[])];
+        let (order, cycles) = topological_order(&cyclic);
+        assert_eq!(cycles, vec!["first", "second", "third"]);
+        assert!(order.contains(&"independent".to_owned()));
+    }
+
+    #[test]
+    fn effective_labels_and_assignees_trim_deduplicate_and_sort() {
+        let mut issue = draft("task", &[]);
+        issue.labels = vec![" bug ".to_owned(), "feature".to_owned(), "bug".to_owned()];
+        issue.priority_label = Some(" P1 ".to_owned());
+        issue.assignees = vec![" alice ".to_owned(), "".to_owned(), "bob".to_owned(), "alice".to_owned()];
+        assert_eq!(effective_labels(&issue), vec!["P1", "bug", "feature"]);
+        assert_eq!(effective_assignees(&issue), vec!["alice", "bob"]);
+        assert_eq!(normalize_title("  Fix   Broken   Login "), "fix broken login");
+    }
+
+    #[test]
+    fn created_issue_response_requires_a_number_and_defaults_optional_fields() {
+        let issue = decode_created_issue(&json!({"number": 42}), "draft-1").unwrap();
+        assert_eq!(issue.draft_id, "draft-1");
+        assert_eq!(issue.number, 42);
+        assert_eq!(issue.state, "open");
+        assert_eq!(issue.title, "");
+        assert!(decode_created_issue(&json!({"number":"42"}), "draft-1").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn validation_checks_repository_metadata_dependencies_and_possible_duplicates() {
+        let _gh = GhFixture::new();
+        let target = RemoteTarget { host: "github.com".to_owned(), owner: "acme".to_owned(), repository: "desktop".to_owned() };
+        let mut first = draft("prepare", &[]);
+        first.title = "Prepare Release".to_owned();
+        first.labels = vec![" bug ".to_owned()];
+        first.priority_label = Some("P1".to_owned());
+        first.milestone_title = Some("Sprint 1".to_owned());
+        let mut second = draft("ship", &["prepare"]);
+        second.title = "Ship Release".to_owned();
+        second.labels = vec!["feature".to_owned()];
+
+        let validation = validate_drafts(&target, Path::new("/"), &[second, first]).unwrap();
+        assert!(validation.valid, "{:?}", validation.errors);
+        assert_eq!(validation.creation_order, vec!["prepare", "ship"]);
+        assert_eq!(validation.duplicates, vec![GitHubIssueDuplicate {
+            draft_id: "prepare".to_owned(),
+            number: 7,
+            title: "Prepare Release".to_owned(),
+            html_url: "https://github.com/acme/desktop/issues/7".to_owned(),
+        }]);
+        assert_eq!(validation.warnings.len(), 1);
+        assert!(validation.warnings[0].message.contains("priority is represented"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn validation_reports_all_draft_and_repository_contract_violations_together() {
+        let _gh = GhFixture::new();
+        let target = RemoteTarget {
+            host: "github.com".to_owned(),
+            owner: "acme".to_owned(),
+            repository: "desktop".to_owned(),
+        };
+        let mut malformed = draft(" bad id ", &[]);
+        malformed.title = "Prepare Release".to_owned();
+        malformed.body.clear();
+        malformed.labels = vec!["missing-label".to_owned(), " ".to_owned()];
+        malformed.assignees = vec![" ".to_owned()];
+        malformed.milestone_title = Some("Missing Sprint".to_owned());
+        malformed.priority_label = Some("P2".to_owned());
+        malformed.parent_draft_id = Some(" bad id ".to_owned());
+        malformed.depends_on = vec!["unknown-draft".to_owned()];
+
+        let mut duplicate = draft("duplicate", &[]);
+        duplicate.title = " prepare   release ".to_owned();
+        let duplicate_id = draft("duplicate", &[]);
+        let mut too_long = draft("long-title", &[]);
+        too_long.title = "x".repeat(257);
+        let cycle_a = draft("cycle-a", &["cycle-b"]);
+        let cycle_b = draft("cycle-b", &["cycle-a"]);
+
+        let validation = validate_drafts(
+            &target,
+            Path::new("/"),
+            &[malformed, duplicate, duplicate_id, too_long, cycle_a, cycle_b],
+        )
+        .unwrap();
+        assert!(!validation.valid);
+        for expected in [
+            "draft IDs may contain only letters",
+            "draft IDs must be unique",
+            "draft title duplicates draft",
+            "Issue title exceeds GitHub's 256 character limit",
+            "Issue body must not be empty",
+            "labels must not be empty",
+            "assignee names must not be empty",
+            "a draft cannot reference itself",
+            "referenced draft `unknown-draft` does not exist",
+            "Issue dependencies contain a cycle",
+            "label `missing-label` does not exist",
+            "milestone `Missing Sprint` does not exist",
+        ] {
+            assert!(
+                validation.errors.iter().any(|problem| problem.message.contains(expected)),
+                "missing {expected}: {:?}",
+                validation.errors
+            );
+        }
+        assert!(validation.warnings.iter().any(|problem| problem.message.contains("priority is represented")));
+        assert!(validation.duplicates.iter().any(|duplicate| duplicate.number == 7));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn confirmed_batch_creation_orders_dependencies_and_links_created_issue_numbers() {
+        let gh = GhFixture::new();
+        let repo = TestRepo::new();
+        let app = tauri::test::mock_app();
+        app.manage(GitHubLinkState::default());
+        let mut parent = draft("prepare", &[]);
+        parent.title = "Prepare Release".to_owned();
+        parent.labels = vec!["bug".to_owned()];
+        let mut child = draft("ship", &["prepare"]);
+        child.title = "Ship Release".to_owned();
+        child.labels = vec!["feature".to_owned()];
+
+        let result = github_issue_drafts_create(
+            app.state::<GitHubLinkState>(),
+            repo.0.display().to_string(),
+            Some("origin".to_owned()),
+            None,
+            None,
+            vec![child, parent],
+            true,
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(result.created.iter().map(|issue| issue.draft_id.as_str()).collect::<Vec<_>>(), ["prepare", "ship"]);
+        assert_eq!(result.created[0].number, 20);
+        assert_eq!(result.failure, None);
+        assert!(result.remaining_draft_ids.is_empty());
+        let calls = gh.calls();
+        let create_calls = calls.lines().filter(|line| line.contains("repos/acme/desktop/issues --method POST")).collect::<Vec<_>>();
+        assert_eq!(create_calls.len(), 2);
+        assert!(create_calls[0].contains("title=Prepare Release"));
+        assert!(create_calls[1].contains("title=Ship Release"));
+        assert!(calls.contains("- #20 — Created issue"), "{calls}");
     }
 }

@@ -371,17 +371,14 @@ pub(super) fn mark_row_table_header(row: &str) -> Result<Option<String>, Artifac
         }) {
             return Ok(None);
         }
-        let (offset, _) = ordered_docx_blocks(row, "w:tblHeader")
+        let span = xml_element_spans(row, "w:tblHeader")?
             .into_iter()
             .next()
             .ok_or_else(|| {
                 ArtifactError::new("invalid_ooxml_xml", "table header element range is missing")
             })?;
-        let header_xml = ordered_docx_blocks(row, "w:tblHeader")
-            .into_iter()
-            .next()
-            .unwrap()
-            .1;
+        let offset = span.start;
+        let header_xml = &row[span.start..span.end];
         let opening_end = find_xml_tag_end(&header_xml, 0).ok_or_else(|| {
             ArtifactError::new("invalid_ooxml_xml", "table header element is incomplete")
         })?;
@@ -424,4 +421,87 @@ pub(super) fn mark_row_table_header(row: &str) -> Result<Option<String>, Artifac
     let mut updated = row.to_owned();
     updated.replace_range(offset..offset + trpr_xml.len(), &updated_trpr);
     Ok(Some(updated))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn accessibility_story_selection_includes_only_document_headers_and_footers() {
+        let names = HashSet::from([
+            "word/footer2.xml".to_owned(),
+            "word/document.xml".to_owned(),
+            "word/header1.xml".to_owned(),
+            "word/comments.xml".to_owned(),
+            "word/header1/_rels/nested.xml".to_owned(),
+            "custom/header.xml".to_owned(),
+        ]);
+        assert_eq!(
+            a11y_story_parts(&names),
+            vec![
+                "word/document.xml".to_owned(),
+                "word/footer2.xml".to_owned(),
+                "word/header1.xml".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn image_description_attribute_is_escaped_and_updated_without_touching_other_attributes() {
+        let inserted = set_attribute_on_first_tag(
+            r#"<wp:docPr id="3" name="Photo"/>"#,
+            "wp:docPr",
+            "descr",
+            "Image: A & B",
+        )
+        .unwrap();
+        assert!(inserted.contains("descr=\"Image: A &amp; B\""));
+        assert!(inserted.contains("id=\"3\" name=\"Photo\""));
+
+        let updated = set_attribute_on_first_tag(
+            r#"<wp:docPr id="3" descr="old"/>"#,
+            "wp:docPr",
+            "descr",
+            "new",
+        )
+        .unwrap();
+        assert_eq!(updated, r#"<wp:docPr id="3" descr="new"/>"#);
+        assert!(set_attribute_on_first_tag("<wp:pic/>", "wp:docPr", "descr", "x").is_err());
+        assert!(set_attribute_on_first_tag("<wp:docPr", "wp:docPr", "descr", "x").is_err());
+    }
+
+    #[test]
+    fn first_table_row_detection_ignores_later_rows_and_nested_table_rows() {
+        let xml = "<w:tbl><w:tr><w:tc><w:tbl><w:tr/></w:tbl></w:tc></w:tr><w:tr/></w:tbl><w:tbl><w:tr/></w:tbl>";
+        let starts = first_table_row_starts(xml).unwrap();
+        assert_eq!(starts.len(), 3);
+        assert!(starts.iter().all(|start| xml[*start..].starts_with("<w:tr")));
+        assert!(starts[0] < starts[1] && starts[1] < starts[2]);
+        assert!(first_table_row_starts("<w:tbl><w:tr></w:tbl>").is_err());
+    }
+
+    #[test]
+    fn table_header_marking_is_idempotent_and_replaces_disabled_or_empty_properties() {
+        let added = mark_row_table_header("<w:tr><w:tc/></w:tr>")
+            .unwrap()
+            .unwrap();
+        assert!(added.contains("<w:trPr><w:tblHeader/></w:trPr>"));
+        assert!(mark_row_table_header(&added).unwrap().is_none());
+
+        let disabled = mark_row_table_header(
+            r#"<w:tr><w:trPr><w:tblHeader w:val="false"/></w:trPr><w:tc/></w:tr>"#,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(!disabled.contains("w:val=\"false\""));
+        assert!(disabled.contains("<w:tblHeader"));
+
+        let empty_properties = mark_row_table_header("<w:tr><w:trPr/><w:tc/></w:tr>")
+            .unwrap()
+            .unwrap();
+        assert!(empty_properties.contains("<w:trPr><w:tblHeader/></w:trPr>"));
+        assert!(mark_row_table_header("not a row").is_err());
+    }
 }

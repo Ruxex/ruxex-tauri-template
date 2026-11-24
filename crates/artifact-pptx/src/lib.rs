@@ -1583,6 +1583,110 @@ fn glyph(c: char) -> [u8; 7] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::GenericImageView;
+
+    static RUNTIME_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    struct TestDir(PathBuf);
+
+    impl TestDir {
+        fn new() -> Self {
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!("ruxex-pptx-test-{unique}"));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn write_zip(path: &std::path::Path, entries: &[(&str, &str)]) {
+        let file = fs::File::create(path).unwrap();
+        let mut archive = zip::ZipWriter::new(file);
+        for (name, contents) in entries {
+            archive
+                .start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            archive.write_all(contents.as_bytes()).unwrap();
+        }
+        archive.finish().unwrap();
+    }
+
+    fn write_pptx(path: &std::path::Path, slides: &[&str]) {
+        write_pptx_with_extra(path, slides, &[]);
+    }
+
+    fn write_pptx_with_extra(path: &std::path::Path, slides: &[&str], extra: &[(&str, &str)]) {
+        let mut entries = vec![
+            ("[Content_Types].xml".to_owned(), "<Types/>".to_owned()),
+            (
+                "_rels/.rels".to_owned(),
+                "<Relationships><Relationship Id=\"presentation\" Target=\"ppt/presentation.xml\"/></Relationships>".to_owned(),
+            ),
+            (
+                "ppt/presentation.xml".to_owned(),
+                format!(
+                    "<p:presentation><p:sldIdLst>{}</p:sldIdLst><p:sldSz cx=\"9144000\" cy=\"5143500\"/></p:presentation>",
+                    slides
+                        .iter()
+                        .enumerate()
+                        .map(|(index, _)| format!("<p:sldId id=\"{}\" r:id=\"slide{}\"/>", 256 + index, index + 1))
+                        .collect::<String>()
+                ),
+            ),
+        ];
+        let relationships = slides
+            .iter()
+            .enumerate()
+            .map(|(index, _)| {
+                format!(
+                    "<Relationship Id=\"slide{}\" Target=\"slides/slide{}.xml\"/>",
+                    index + 1,
+                    index + 1
+                )
+            })
+            .collect::<String>();
+        entries.push((
+            "ppt/_rels/presentation.xml.rels".to_owned(),
+            format!("<Relationships>{relationships}</Relationships>"),
+        ));
+        for (index, slide) in slides.iter().enumerate() {
+            entries.push((
+                format!("ppt/slides/slide{}.xml", index + 1),
+                (*slide).to_owned(),
+            ));
+        }
+        entries.extend(
+            extra
+                .iter()
+                .map(|(name, contents)| ((*name).to_owned(), (*contents).to_owned())),
+        );
+        let entries = entries
+            .iter()
+            .map(|(name, contents)| (name.as_str(), contents.as_str()))
+            .collect::<Vec<_>>();
+        write_zip(path, &entries);
+    }
+
+    fn read_zip_entry(path: &std::path::Path, name: &str) -> String {
+        let file = fs::File::open(path).unwrap();
+        let mut archive = zip::ZipArchive::new(file).unwrap();
+        let mut entry = archive.by_name(name).unwrap();
+        let mut contents = String::new();
+        entry.read_to_string(&mut contents).unwrap();
+        contents
+    }
+
+    fn sample_slide() -> &'static str {
+        "<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:sp><p:nvSpPr><p:nvPr><p:ph type=\"title\"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>Quarterly Report</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:nvPr/></p:nvSpPr><p:txBody><a:p><a:r><a:t>Old slide content</a:t></a:r></a:p></p:txBody></p:sp><p:pic><p:nvPicPr/></p:pic></p:spTree></p:cSld></p:sld>"
+    }
 
     #[test]
     fn helper_catalog_lists_each_python_free_operation() {
@@ -1602,6 +1706,144 @@ mod tests {
         for operation in HELPERS {
             let error = run_helper(&[(*operation).into()]).unwrap_err();
             assert_eq!(error.code, "invalid_arguments", "{operation}");
+        }
+    }
+
+    #[test]
+    fn template_inspection_reports_structure_and_writes_a_new_json_report() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-pptx-inspection-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.pptx");
+        let report_path = root.join("reports/template.json");
+        write_pptx(
+            &source,
+            &[sample_slide()],
+        );
+
+        let report = run_helper(&[
+            "inspect-template".into(),
+            "--input".into(),
+            source.display().to_string(),
+            "--output".into(),
+            report_path.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["slideCount"], 1);
+        assert!(report["slides"][0]["text"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("Quarterly Report")));
+        assert!(report["slides"][0]["shapeCount"].as_u64().unwrap() > 0);
+        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&report_path).unwrap()).unwrap(), report);
+        let overwrite = run_helper(&[
+            "inspect-template".into(),
+            "--input".into(),
+            source.display().to_string(),
+            "--output".into(),
+            report_path.display().to_string(),
+        ])
+        .unwrap_err();
+        assert_eq!(overwrite.code, "output_exists");
+
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn fidelity_report_compares_slide_count_size_and_shape_changes() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-pptx-fidelity-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.pptx");
+        let output = root.join("output.pptx");
+        write_pptx(&source, &[sample_slide()]);
+        write_pptx(&output, &[sample_slide(), sample_slide()]);
+
+        let report = run_helper(&[
+            "check-template-fidelity".into(),
+            "--source".into(),
+            source.display().to_string(),
+            "--output".into(),
+            output.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["sourceSlideCount"], 1);
+        assert_eq!(report["outputSlideCount"], 2);
+        assert_eq!(report["slideCountDelta"], 1);
+        assert_eq!(report["slides"].as_array().unwrap().len(), 2);
+        assert!(report["note"].as_str().unwrap().contains("does not establish visual identity"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn template_plan_reports_individual_action_and_numbering_errors() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-pptx-invalid-plan-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.pptx");
+        let plan_path = root.join("plan.json");
+        write_pptx(&source, &[sample_slide()]);
+        fs::write(
+            &plan_path,
+            serde_json::to_vec(&json!({"slides":[
+                "not an object",
+                {"action":"unknown","outputSlide":0,"sourceSlide":99},
+                {"action":"omit","outputSlide":2,"sourceSlide":1},
+                {"action":"reuse","outputSlide":1,"sourceSlide":9},
+                {"action":"new","outputSlide":3,"sourceSlide":0}
+            ]}))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let report = run_helper(&[
+            "validate-template-plan".into(),
+            "--input".into(),
+            source.display().to_string(),
+            "--plan".into(),
+            plan_path.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["valid"], false);
+        let errors = report["errors"].as_array().unwrap();
+        for expected in [
+            "must be an object",
+            "action must be one of",
+            "outputSlide must be omitted when action is omit",
+            "must reference a source slide",
+            "outputSlide numbers must form a contiguous sequence",
+        ] {
+            assert!(errors.iter().any(|error| error.as_str().unwrap().contains(expected)), "missing {expected}: {errors:?}");
+        }
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn helper_argument_parser_rejects_ambiguous_cli_invocations() {
+        for (args, expected) in [
+            (Vec::<String>::new(), "operation is required"),
+            (vec!["list".into(), "--json".into()], "takes no flags"),
+            (vec!["unknown".into()], "unknown PPTX helper"),
+            (vec!["inspect-template".into(), "input.pptx".into()], "expected a flag"),
+            (vec!["inspect-template".into(), "--input".into()], "missing value"),
+            (vec!["inspect-template".into(), "--input".into(), "x".into(), "--input".into(), "y".into()], "duplicate flags"),
+            (vec!["inspect-template".into(), "--unknown".into(), "x".into()], "unknown flag"),
+        ] {
+            let error = run_helper(&args).unwrap_err();
+            assert_eq!(error.code, "invalid_arguments");
+            assert!(error.message.contains(expected), "{}", error.message);
         }
     }
 
@@ -1650,5 +1892,449 @@ mod tests {
             "<Relationships><Relationship></Relationships>"
         ));
         assert!(!is_well_formed_xml("<Relationships/><Relationships/>"));
+    }
+
+    #[test]
+    fn starter_deck_clears_content_but_keeps_placeholders_and_speaker_notes() {
+        let directory = TestDir::new();
+        let input = directory.0.join("source.pptx");
+        let output = directory.0.join("starter.pptx");
+        let notes = "<p:notes><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:sp><p:nvSpPr><p:nvPr><p:ph type=\"body\"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>Speaker-only details</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:nvPr><p:ph type=\"sldNum\"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>1</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:notes>";
+        write_pptx_with_extra(
+            &input,
+            &[sample_slide()],
+            &[("ppt/notesSlides/notesSlide1.xml", notes)],
+        );
+
+        let report = run_helper(&[
+            "prepare-template-starter-deck".into(),
+            "--input".into(),
+            input.display().to_string(),
+            "--output".into(),
+            output.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["slideCount"], 1);
+        assert_eq!(report["removedShapeCount"], 2);
+        assert_eq!(report["preservedPlaceholderCount"], 1);
+        assert_eq!(report["clearedPlaceholderTextCount"], 1);
+        assert_eq!(report["clearedSpeakerNotesCount"], 1);
+        let slide = read_zip_entry(&output, "ppt/slides/slide1.xml");
+        assert!(slide.contains("<p:ph type=\"title\"/>"));
+        assert!(!slide.contains("Quarterly Report"));
+        assert!(!slide.contains("Old slide content"));
+        assert!(slide.contains("<p:nvGrpSpPr/>"));
+        let output_notes = read_zip_entry(&output, "ppt/notesSlides/notesSlide1.xml");
+        assert!(!output_notes.contains("Speaker-only details"));
+        assert!(output_notes.contains("<a:t>1</a:t>"));
+    }
+
+    #[test]
+    fn starter_deck_can_remove_layout_placeholders_when_requested() {
+        let directory = TestDir::new();
+        let input = directory.0.join("source.pptx");
+        let output = directory.0.join("starter.pptx");
+        write_pptx(&input, &[sample_slide()]);
+
+        let report = run_helper(&[
+            "prepare-template-starter-deck".into(),
+            "--input".into(),
+            input.display().to_string(),
+            "--output".into(),
+            output.display().to_string(),
+            "--remove-placeholders".into(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["removedShapeCount"], 3);
+        assert_eq!(report["preservedPlaceholderCount"], 0);
+        assert_eq!(report["clearedPlaceholderTextCount"], 0);
+        let slide = read_zip_entry(&output, "ppt/slides/slide1.xml");
+        assert!(!slide.contains("<p:ph"));
+        assert!(!slide.contains("Quarterly Report"));
+    }
+
+    #[test]
+    fn package_integrity_allows_external_links_and_reports_missing_internal_targets() {
+        let directory = TestDir::new();
+        let package = directory.0.join("deck.pptx");
+        write_zip(
+            &package,
+            &[
+                ("[Content_Types].xml", "<Types/>"),
+                (
+                    "_rels/.rels",
+                    "<Relationships><Relationship Id=\"presentation\" Target=\"ppt/presentation.xml\"/></Relationships>",
+                ),
+                ("ppt/presentation.xml", "<p:presentation/>"),
+                (
+                    "ppt/_rels/presentation.xml.rels",
+                    "<Relationships><Relationship Id=\"slide\" Target=\"slides/slide1.xml\"/><Relationship Id=\"docs\" Target=\"https://example.com/spec\" TargetMode=\"External\"/><Relationship Id=\"broken\" Target=\"slides/missing.xml\"/></Relationships>",
+                ),
+                ("ppt/slides/slide1.xml", sample_slide()),
+            ],
+        );
+
+        let report = run_helper(&[
+            "inspect-package-integrity".into(),
+            "--input".into(),
+            package.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["valid"], false);
+        assert_eq!(report["brokenRelationships"].as_array().unwrap().len(), 1);
+        assert_eq!(report["brokenRelationships"][0]["target"], "slides/missing.xml");
+        assert!(report["malformedRelationshipFiles"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn template_plan_requires_contiguous_outputs_and_valid_source_slides() {
+        let directory = TestDir::new();
+        let input = directory.0.join("source.pptx");
+        let plan = directory.0.join("plan.json");
+        write_pptx(&input, &[sample_slide(), sample_slide()]);
+        fs::write(
+            &plan,
+            r#"{"slides":[{"action":"reuse","sourceSlide":1,"outputSlide":1},{"action":"new","outputSlide":2}]}"#,
+        )
+        .unwrap();
+
+        let valid = run_helper(&[
+            "validate-template-plan".into(),
+            "--input".into(),
+            input.display().to_string(),
+            "--plan".into(),
+            plan.display().to_string(),
+        ])
+        .unwrap();
+        assert_eq!(valid["valid"], true);
+        assert_eq!(valid["sourceSlideCount"], 2);
+
+        fs::write(
+            &plan,
+            r#"{"slides":[{"action":"reuse","sourceSlide":3,"outputSlide":1},{"action":"new","outputSlide":3}]}"#,
+        )
+        .unwrap();
+        let invalid = run_helper(&[
+            "validate-template-plan".into(),
+            "--input".into(),
+            input.display().to_string(),
+            "--plan".into(),
+            plan.display().to_string(),
+        ])
+        .unwrap();
+
+        assert_eq!(invalid["valid"], false);
+        assert_eq!(invalid["_exitCode"], 1);
+        assert!(invalid["errors"].as_array().unwrap().iter().any(|error| {
+            error
+                .as_str()
+                .is_some_and(|message| message.contains("sourceSlide must reference"))
+        }));
+        assert!(invalid["errors"].as_array().unwrap().iter().any(|error| {
+            error
+                .as_str()
+                .is_some_and(|message| message.contains("contiguous sequence"))
+        }));
+    }
+
+    #[test]
+    fn contact_sheet_preserves_image_count_and_calculates_tile_geometry() {
+        let directory = TestDir::new();
+        let first = directory.0.join("wide.png");
+        let second = directory.0.join("tall.png");
+        let output = directory.0.join("review/contact-sheet.png");
+        RgbImage::from_pixel(2, 1, Rgb([255, 0, 0])).save(&first).unwrap();
+        RgbImage::from_pixel(1, 2, Rgb([0, 0, 255])).save(&second).unwrap();
+
+        let report = run_helper(&[
+            "make-contact-sheet".into(),
+            "--output".into(),
+            output.display().to_string(),
+            "--image".into(),
+            first.display().to_string(),
+            "--image".into(),
+            second.display().to_string(),
+            "--columns".into(),
+            "2".into(),
+            "--tile-width".into(),
+            "120".into(),
+        ])
+        .unwrap();
+
+        assert_eq!(report["imageCount"], 2);
+        let sheet = image::open(output).unwrap();
+        assert_eq!(sheet.dimensions(), (294, 130));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn render_slides_uses_packaged_tools_sorts_pages_and_rejects_existing_outputs() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let _lock = RUNTIME_ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        struct RuntimeEnv {
+            root: Option<std::ffi::OsString>,
+            bin: Option<std::ffi::OsString>,
+        }
+        impl Drop for RuntimeEnv {
+            fn drop(&mut self) {
+                unsafe {
+                    if let Some(value) = &self.root {
+                        std::env::set_var("RUXEX_RUNTIME_ROOT", value);
+                    } else {
+                        std::env::remove_var("RUXEX_RUNTIME_ROOT");
+                    }
+                    if let Some(value) = &self.bin {
+                        std::env::set_var("RUXEX_RUNTIME_BIN_DIR", value);
+                    } else {
+                        std::env::remove_var("RUXEX_RUNTIME_BIN_DIR");
+                    }
+                }
+            }
+        }
+        let _env = RuntimeEnv {
+            root: std::env::var_os("RUXEX_RUNTIME_ROOT"),
+            bin: std::env::var_os("RUXEX_RUNTIME_BIN_DIR"),
+        };
+        let directory = TestDir::new();
+        let root = directory.0.join("runtime");
+        let bin = root.join("bin/override");
+        fs::create_dir_all(&bin).unwrap();
+        let soffice = bin.join("soffice");
+        let pdftoppm = bin.join("pdftoppm");
+        fs::write(
+            &soffice,
+            "#!/bin/sh\nprintf 'fake PDF' > \"$6/$(basename \"$7\" .pptx).pdf\"\n",
+        )
+        .unwrap();
+        fs::write(
+            &pdftoppm,
+            "#!/bin/sh\nprintf 'second page' > \"$5-2.png\"\nprintf 'first page' > \"$5-1.png\"\n",
+        )
+        .unwrap();
+        for executable in [&soffice, &pdftoppm] {
+            fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        unsafe {
+            std::env::set_var("RUXEX_RUNTIME_ROOT", &root);
+            std::env::set_var("RUXEX_RUNTIME_BIN_DIR", &bin);
+        }
+
+        let source = directory.0.join("deck.pptx");
+        write_pptx(&source, &[sample_slide()]);
+        let output = directory.0.join("rendered");
+        let flags = vec![
+            ("input".to_owned(), Some(source.display().to_string())),
+            ("output-dir".to_owned(), Some(output.display().to_string())),
+            ("dpi".to_owned(), Some("300".to_owned())),
+        ];
+        let report = render_slides(&flags).unwrap();
+        assert_eq!(report["slideCount"], 2);
+        assert_eq!(
+            report["slides"][0],
+            output.join("slide-001.png").display().to_string()
+        );
+        assert_eq!(
+            report["slides"][1],
+            output.join("slide-002.png").display().to_string()
+        );
+        assert_eq!(fs::read(output.join("slide-001.png")).unwrap(), b"first page");
+        assert_eq!(fs::read(output.join("slide-002.png")).unwrap(), b"second page");
+        assert_eq!(render_slides(&flags).unwrap_err().code, "output_exists");
+
+        let relative = vec![
+            ("input".to_owned(), Some(source.display().to_string())),
+            ("output-dir".to_owned(), Some("relative-output".to_owned())),
+        ];
+        assert_eq!(
+            render_slides(&relative).unwrap_err().code,
+            "invalid_arguments"
+        );
+        let invalid_dpi = vec![
+            ("input".to_owned(), Some(source.display().to_string())),
+            (
+                "output-dir".to_owned(),
+                Some(directory.0.join("invalid-dpi").display().to_string()),
+            ),
+            ("dpi".to_owned(), Some("601".to_owned())),
+        ];
+        assert_eq!(
+            render_slides(&invalid_dpi).unwrap_err().code,
+            "invalid_arguments"
+        );
+    }
+
+    #[test]
+    fn layout_geometry_reports_overlaps_and_fails_when_shapes_exceed_slide_bounds() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("layout.pptx");
+        let slide = r#"<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Status card"/><p:cNvSpPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="952500" y="952500"/><a:ext cx="1905000" cy="952500"/></a:xfrm><a:prstGeom prst="roundRect"/></p:spPr><p:txBody><a:p><a:r><a:t>Status</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Overlap marker"/><p:cNvSpPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1905000" y="1428750"/><a:ext cx="952500" cy="952500"/></a:xfrm><a:prstGeom prst="ellipse"/></p:spPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="4" name="Off-slide marker"/><p:cNvSpPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="8572500" y="476250"/><a:ext cx="1905000" cy="952500"/></a:xfrm><a:prstGeom prst="rect"/></p:spPr></p:sp></p:spTree></p:cSld></p:sld>"#;
+        write_pptx(&deck, &[slide]);
+
+        let report = run_helper(&[
+            "inspect-layout-geometry".into(),
+            "--input".into(),
+            deck.display().to_string(),
+            "--include-overlaps".into(),
+        ])
+        .unwrap();
+        assert_eq!(report["overlapCount"], 1);
+        assert_eq!(report["overlaps"][0]["firstName"], "Status card");
+        assert_eq!(report["overlaps"][0]["secondName"], "Overlap marker");
+        assert_eq!(report["outOfBoundsCount"], 1);
+        assert_eq!(report["outOfBounds"][0]["name"], "Off-slide marker");
+
+        let failing = run_helper(&[
+            "inspect-layout-geometry".into(),
+            "--input".into(),
+            deck.display().to_string(),
+            "--fail-on-overflow".into(),
+        ])
+        .unwrap();
+        assert_eq!(failing["_exitCode"], 1);
+    }
+
+    #[test]
+    fn chart_title_gate_reports_missing_charts_and_out_of_deck_requirements() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("deck.pptx");
+        let contracts = directory.0.join("titles.json");
+        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        fs::write(&contracts, r#"{"requiredTitles":[{"slide":1},{"slide":2},{"slide":1,"chart":"first"},{"slide":0}]}"#).unwrap();
+
+        let report = run_helper(&[
+            "native-chart-title-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), contracts.display().to_string(),
+        ]).unwrap();
+
+        assert_eq!(report["valid"], false);
+        assert_eq!(report["checkedRequirements"], 4);
+        let errors = report["errors"].as_array().unwrap();
+        assert!(errors.iter().any(|error| error == "slide 1 has no native chart for a required title"));
+        assert!(errors.iter().any(|error| error == "slide 2 is outside the deck"));
+        assert!(errors.iter().any(|error| error == "slide 1 chart index must be a non-negative integer"));
+        assert!(errors.iter().any(|error| error == "slide 0 is outside the deck"));
+        assert_eq!(report["_exitCode"], 1);
+    }
+
+    #[test]
+    fn chart_quality_gates_read_titles_series_and_point_counts_from_the_package() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("chart-deck.pptx");
+        let titles = directory.0.join("titles.json");
+        let quantitative = directory.0.join("quantitative.json");
+        let slide = r#"<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="3" name="Chart 1"/><p:cNvGraphicFramePr/></p:nvGraphicFramePr><p:xfrm><a:off x="9525" y="19050"/><a:ext cx="381000" cy="190500"/></p:xfrm><a:graphic><a:graphicData><c:chart r:id="rIdChart1"/></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>"#;
+        let chart = r#"<c:chartSpace><c:chart><c:title><c:tx><c:rich><a:p><a:r><a:t>Revenue by quarter</a:t></a:r></a:p></c:rich></c:tx></c:title><c:plotArea><c:lineChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>Revenue</c:v></c:pt></c:strCache></c:strRef></c:tx><c:cat><c:strRef><c:strCache><c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt></c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache><c:pt idx="0"><c:v>12</c:v></c:pt><c:pt idx="1"><c:v>18</c:v></c:pt></c:numCache></c:numRef></c:val></c:ser></c:lineChart></c:plotArea></c:chart></c:chartSpace>"#;
+        write_pptx_with_extra(&deck, &[slide], &[
+            ("ppt/slides/_rels/slide1.xml.rels", "<Relationships><Relationship Id=\"rIdChart1\" Target=\"../charts/chart1.xml\"/></Relationships>"),
+            ("ppt/charts/chart1.xml", chart),
+        ]);
+        fs::write(&titles, r#"{"requiredTitles":[{"slide":1}]}"#).unwrap();
+        fs::write(&quantitative, r#"{"charts":[{"slide":1,"seriesCount":1,"minPointsPerSeries":2}]}"#).unwrap();
+
+        let title_report = run_helper(&[
+            "native-chart-title-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), titles.display().to_string(),
+        ]).unwrap();
+        let quantitative_report = run_helper(&[
+            "native-quantitative-chart-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), quantitative.display().to_string(),
+        ]).unwrap();
+
+        assert_eq!(title_report["valid"], true, "{title_report}");
+        assert_eq!(quantitative_report["valid"], true, "{quantitative_report}");
+        assert_eq!(quantitative_report["results"][0]["pointCounts"], json!([2]));
+        assert_eq!(quantitative_report["results"][0]["status"], "pass");
+    }
+
+    #[test]
+    fn quantitative_chart_gate_validates_contract_shapes_and_chart_bounds() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("deck.pptx");
+        let contracts = directory.0.join("charts.json");
+        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        fs::write(&contracts, r#"{"charts":[null,{"slide":"one"},{"slide":2},{"slide":1,"chart":0,"minPointsPerSeries":0},{"slide":1,"chart":"first"}]}"#).unwrap();
+
+        let report = run_helper(&[
+            "native-quantitative-chart-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), contracts.display().to_string(),
+        ]).unwrap();
+
+        assert_eq!(report["valid"], false);
+        assert_eq!(report["results"].as_array().unwrap().len(), 0);
+        let errors = report["errors"].as_array().unwrap();
+        assert!(errors.iter().any(|error| error == "charts[0] must be an object"));
+        assert!(errors.iter().any(|error| error == "charts[1] requires integer 1-based slide and zero-based chart indexes"));
+        assert!(errors.iter().any(|error| error == "charts[2] slide 2 is outside the deck"));
+        assert!(errors.iter().any(|error| error == "charts[3] chart 0 is outside slide 1"));
+        assert!(errors.iter().any(|error| error == "charts[4] requires integer 1-based slide and zero-based chart indexes"));
+    }
+
+    #[test]
+    fn table_arithmetic_gate_validates_coordinates_before_reading_cells() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("deck.pptx");
+        let contracts = directory.0.join("arithmetic.json");
+        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        fs::write(&contracts, r#"{"checks":[false,{"slide":0,"table":0,"row":0,"column":0,"sumRows":[0]},{"slide":1,"table":0,"row":0,"column":0,"sumRows":[]},{"slide":1,"table":0,"row":0,"column":0,"sumRows":[0]}]}"#).unwrap();
+
+        let report = run_helper(&[
+            "native-table-arithmetic-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), contracts.display().to_string(),
+        ]).unwrap();
+
+        assert_eq!(report["valid"], false);
+        let errors = report["errors"].as_array().unwrap();
+        assert!(errors.iter().any(|error| error == "checks[0] must be an object"));
+        assert!(errors.iter().any(|error| error == "checks[1] slide 0 is outside the deck"));
+        assert!(errors.iter().any(|error| error.as_str().unwrap().contains("checks[2] requires integer")));
+        assert!(errors.iter().any(|error| error == "checks[3] table index 0 is outside slide 1"));
+        assert_eq!(report["_exitCode"], 1);
+    }
+
+    #[test]
+    fn table_arithmetic_gate_compares_displayed_decimal_totals_with_tolerance() {
+        let directory = TestDir::new();
+        let deck = directory.0.join("table-deck.pptx");
+        let contracts = directory.0.join("table-arithmetic.json");
+        let slide = r#"<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:graphicFrame><p:nvGraphicFramePr/><a:xfrm/><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:p><a:r><a:t>100.00</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>40.00</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>60</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>10</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>N/A</a:t></a:r></a:p></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>"#;
+        write_pptx(&deck, &[slide]);
+        fs::write(&contracts, r#"{"checks":[
+            {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,2]},
+            {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,3]},
+            {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,2],"tolerance":0.01},
+            {"slide":1,"table":0,"row":4,"column":0,"sumRows":[1]},
+            {"slide":1,"table":0,"row":0,"column":0,"sumRows":[99]},
+            {"slide":1,"table":0,"row":0,"column":1,"sumRows":[1]}
+        ]}"#).unwrap();
+
+        let report = run_helper(&[
+            "native-table-arithmetic-gate".into(),
+            "--input".into(), deck.display().to_string(),
+            "--contracts".into(), contracts.display().to_string(),
+        ]).unwrap();
+
+        assert_eq!(report["valid"], false);
+        let results = report["results"].as_array().unwrap();
+        assert_eq!(results[0]["status"], "pass");
+        assert_eq!(results[0]["actual"], "100.00");
+        assert_eq!(results[0]["sum"], "100.00");
+        assert_eq!(results[1]["status"], "fail");
+        assert_eq!(results[1]["sum"], "50.00");
+        assert_eq!(results[2]["status"], "pass");
+        assert_eq!(results[3]["status"], "skipped");
+        let errors = report["errors"].as_array().unwrap();
+        assert!(errors.iter().any(|error| error == "checks[4] row or column index is outside the table"));
+        assert!(errors.iter().any(|error| error == "checks[5] row or column index is outside the table"));
     }
 }

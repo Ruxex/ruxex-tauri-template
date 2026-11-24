@@ -267,6 +267,51 @@ fn read_conditional_dxf_catalog(input_path: &str) -> Result<Vec<Option<Value>>, 
         .unwrap_or_default())
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn differential_formats_import_supported_font_fill_border_and_number_style() {
+        let dxf = concat!(
+            "<dxf><font><b/><i val=\"false\"/><sz val=\"11.5\"/><name val=\"A&amp;B\"/><color rgb=\"FF123456\"/></font>",
+            "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFABCDEF\"/></patternFill></fill>",
+            "<border><top style=\"thin\"><color rgb=\"FF112233\"/></top><bottom style=\"dashed\"/></border>",
+            "<numFmt numFmtId=\"164\" formatCode=\"0.00&amp;\"/></dxf>"
+        );
+
+        assert_eq!(conditional_dxf_format(dxf), Some(json!({
+            "font":{"bold":true,"italic":false,"size":11.5,"family":"A&B","color":"#123456"},
+            "fill":"#ABCDEF",
+            "borders":{"top":{"style":"thin","color":"#112233"},"bottom":{"style":"dashed"}},
+            "numberFormat":"0.00&"
+        })));
+        assert_eq!(dxf_color("<color theme=\"4\"/>"), Some("#4F81BD".to_owned()));
+        assert_eq!(dxf_color("<color rgb=\"00123456\"/>"), None);
+        assert_eq!(dxf_color("<color rgb=\"12345\"/>"), None);
+    }
+
+    #[test]
+    fn differential_formats_refuse_styles_that_cannot_be_represented_losslessly() {
+        for dxf in [
+            "<dxf><alignment/></dxf>",
+            "<dxf><protection/></dxf>",
+            "<dxf><extLst/></dxf>",
+            "<dxf><font><sz val=\"0\"/></font></dxf>",
+            "<dxf><font><name val=\"\"/></font></dxf>",
+            "<dxf><font><u/></font></dxf>",
+            "<dxf><fill><patternFill patternType=\"darkGrid\"><fgColor rgb=\"FF123456\"/></patternFill></fill></dxf>",
+            "<dxf><fill><patternFill patternType=\"solid\" foo=\"bar\"><fgColor rgb=\"FF123456\"/></patternFill></fill></dxf>",
+            "<dxf><border><left style=\"impossible\"/></border></dxf>",
+            "<dxf><border><diagonal style=\"thin\"/></border></dxf>",
+            "<dxf><unknown/></dxf>",
+        ] {
+            assert_eq!(conditional_dxf_format(dxf), None, "{dxf}");
+        }
+    }
+}
+
 pub(super) fn parse_xlsx_conditional_formats(
     input_path: &str,
     sheet_xml: &str,

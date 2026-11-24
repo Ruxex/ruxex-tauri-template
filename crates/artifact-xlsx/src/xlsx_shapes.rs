@@ -119,10 +119,19 @@ fn patch_shape_block(
         })?;
     let mut shape = patched[shape_start..shape_end].to_owned();
     if let Some(start) = shape.find("<a:prstGeom ") {
-        let end = shape[start..]
-            .find('>')
-            .map(|offset| start + offset + 1)
-            .ok_or_else(|| {
+        let geometry_tag = &shape[start..];
+        let tag_end = geometry_tag.find('>');
+        if geometry_tag[1..]
+            .find('<')
+            .map(|offset| offset + 1)
+            .is_some_and(|next_tag| tag_end.is_none_or(|tag_end| next_tag < tag_end))
+        {
+            return Err(ArtifactError::new(
+                "invalid_ooxml_package",
+                "shape preset geometry is malformed",
+            ));
+        }
+        let end = tag_end.map(|offset| start + offset + 1).ok_or_else(|| {
                 ArtifactError::new(
                     "invalid_ooxml_package",
                     "shape preset geometry is malformed",
@@ -261,4 +270,102 @@ pub(super) fn patch_geometries(
     fs::remove_file(backup_path)
         .map_err(|error| ArtifactError::new("xlsx_write_error", error.to_string()))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SHAPE: &str = "<xdr:twoCellAnchor><xdr:from><xdr:row>1</xdr:row><xdr:col>2</xdr:col><xdr:rowOff>0</xdr:rowOff><xdr:colOff>0</xdr:colOff></xdr:from><xdr:sp><xdr:spPr><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:sp></xdr:twoCellAnchor>";
+
+    #[test]
+    fn drawing_shape_patches_geometry_and_pixel_offsets_and_reports_malformed_anchors() {
+        let patched = patch_shape_block(SHAPE, "ellipse", 4, 7).unwrap();
+        assert!(patched.contains("<a:prstGeom prst=\"ellipse\">"));
+        assert!(patched.contains("<xdr:rowOff>38100</xdr:rowOff>"));
+        assert!(patched.contains("<xdr:colOff>66675</xdr:colOff>"));
+        for geometry in ["custom", "", "round rect", "ellipse-"] {
+            assert!(patch_shape_block(SHAPE, geometry, 0, 0)
+                .unwrap_err()
+                .message
+                .contains("unsupported shape geometry"));
+        }
+        assert!(patch_shape_block("<xdr:twoCellAnchor/>", "rect", 0, 0).is_err());
+        assert!(patch_shape_block("<xdr:sp>", "rect", 0, 0)
+            .unwrap_err()
+            .message
+            .contains("not closed"));
+        assert!(patch_shape_block("<xdr:sp></xdr:sp>", "rect", 0, 0)
+            .unwrap_err()
+            .message
+            .contains("preset geometry is missing"));
+        let malformed = SHAPE.replace("<a:prstGeom prst=\"rect\">", "<a:prstGeom prst=\"rect\"");
+        assert!(patch_shape_block(&malformed, "rect", 0, 0).is_err());
+        assert!(patch_shape_block("<xdr:sp><a:prstGeom prst=\"rect\"></xdr:sp>", "rect", 0, 0)
+            .unwrap_err()
+            .message
+            .contains("anchor start is missing"));
+        assert!(patch_shape_block(
+            "<xdr:twoCellAnchor><xdr:from><xdr:sp><a:prstGeom prst=\"rect\"></xdr:sp></xdr:twoCellAnchor>",
+            "rect",
+            0,
+            0,
+        ).unwrap_err().message.contains("anchor end is missing"));
+        for missing in ["xdr:rowOff", "xdr:colOff"] {
+            let anchor = SHAPE.replace(&format!("<{missing}>0</{missing}>"), "");
+            assert!(patch_shape_block(&anchor, "rect", 0, 0)
+                .unwrap_err()
+                .message
+                .contains(&format!("missing {missing}")));
+        }
+    }
+
+    #[test]
+    fn drawing_patch_keeps_non_shape_anchors_and_matches_shape_edits_in_order() {
+        let passthrough = "<xdr:oneCellAnchor><xdr:pic/></xdr:oneCellAnchor>";
+        let xml = format!("<xdr:wsDr>{passthrough}{SHAPE}</xdr:wsDr>");
+        let patched = patch_drawing(&xml, &[("roundRect".to_owned(), 2, 3)]).unwrap();
+        assert!(patched.contains(passthrough));
+        assert!(patched.contains("<a:prstGeom prst=\"roundRect\">"));
+        assert!(patch_drawing("<xdr:twoCellAnchor>", &[])
+            .unwrap_err()
+            .message
+            .contains("anchor is not closed"));
+        let two_shapes = format!("<xdr:wsDr>{SHAPE}{SHAPE}</xdr:wsDr>");
+        assert!(patch_drawing(&two_shapes, &[("rect".to_owned(), 0, 0)])
+            .unwrap_err()
+            .message
+            .contains("more shapes than expected"));
+        assert!(patch_drawing(&xml, &[])
+            .unwrap_err()
+            .message
+            .contains("more shapes than expected"));
+    }
+
+    #[test]
+    fn drawing_reference_resolution_requires_a_complete_relationship_chain() {
+        let parts = BTreeMap::from([
+            ("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet><drawing r:id=\"rId1\"/></worksheet>".to_vec()),
+            ("xl/worksheets/_rels/sheet1.xml.rels".to_owned(), b"<Relationships><Relationship Id=\"rId1\" Target=\"../drawings/drawing4.xml\"/></Relationships>".to_vec()),
+        ]);
+        assert_eq!(drawing_for_sheet(&parts, 0).unwrap(), "xl/drawings/drawing4.xml");
+        assert!(drawing_for_sheet(&parts, 1).unwrap_err().message.contains("worksheet part is missing"));
+
+        let no_drawing = BTreeMap::from([("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet/>".to_vec())]);
+        assert!(drawing_for_sheet(&no_drawing, 0).unwrap_err().message.contains("no drawing reference"));
+        let no_id = BTreeMap::from([("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet><drawing foo=\"bar\"/></worksheet>".to_vec())]);
+        assert!(drawing_for_sheet(&no_id, 0).unwrap_err().message.contains("relationship id is missing"));
+        let no_rels = BTreeMap::from([("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet><drawing r:id=\"rId1\"/></worksheet>".to_vec())]);
+        assert!(drawing_for_sheet(&no_rels, 0).unwrap_err().message.contains("relationship part is missing"));
+        let bad_relationship = BTreeMap::from([
+            ("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet><drawing r:id=\"rId1\"/></worksheet>".to_vec()),
+            ("xl/worksheets/_rels/sheet1.xml.rels".to_owned(), b"<Relationships/>".to_vec()),
+        ]);
+        assert!(drawing_for_sheet(&bad_relationship, 0).unwrap_err().message.contains("relationship is missing"));
+        let no_target = BTreeMap::from([
+            ("xl/worksheets/sheet1.xml".to_owned(), b"<worksheet><drawing r:id=\"rId1\"/></worksheet>".to_vec()),
+            ("xl/worksheets/_rels/sheet1.xml.rels".to_owned(), b"<Relationships><Relationship Id=\"rId1\"/></Relationships>".to_vec()),
+        ]);
+        assert!(drawing_for_sheet(&no_target, 0).unwrap_err().message.contains("target is missing"));
+    }
 }

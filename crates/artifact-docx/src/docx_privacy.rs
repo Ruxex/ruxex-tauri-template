@@ -187,3 +187,86 @@ pub(super) fn scrub_core_properties(
         "diagnostics": diagnostics,
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_dir() -> PathBuf {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("ruxex-docx-privacy-{unique}"));
+        fs::create_dir_all(&directory).unwrap();
+        directory
+    }
+
+    fn write_minimal_docx(path: &Path, core_xml: &str) {
+        let mut archive = ZipWriter::new(File::create(path).unwrap());
+        for (name, contents) in [
+            ("[Content_Types].xml", "<Types/>"),
+            ("_rels/.rels", "<Relationships/>"),
+            ("word/document.xml", "<w:document><w:body/></w:document>"),
+            ("word/_rels/document.xml.rels", "<Relationships/>"),
+            ("word/styles.xml", "<w:styles/>"),
+            ("docProps/core.xml", core_xml),
+        ] {
+            archive.start_file(name, SimpleFileOptions::default()).unwrap();
+            archive.write_all(contents.as_bytes()).unwrap();
+        }
+        archive.finish().unwrap();
+    }
+
+    fn read_core_xml(path: &Path) -> String {
+        let mut archive = ZipArchive::new(File::open(path).unwrap()).unwrap();
+        let mut xml = String::new();
+        archive.by_name("docProps/core.xml").unwrap().read_to_string(&mut xml).unwrap();
+        xml
+    }
+
+    #[test]
+    fn scrub_removes_personal_core_properties_and_preserves_document_and_other_metadata() {
+        let directory = temp_dir();
+        let input = directory.join("input.docx");
+        let output = directory.join("scrubbed.docx");
+        let core = concat!(
+            "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" ",
+            "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\">",
+            "<dc:creator>Alice</dc:creator><cp:lastModifiedBy>Bob</cp:lastModifiedBy>",
+            "<dcterms:created>2026-01-01</dcterms:created><dcterms:modified>2026-01-02</dcterms:modified>",
+            "<cp:lastPrinted>2026-01-03</cp:lastPrinted><dc:title>Release plan</dc:title></cp:coreProperties>"
+        );
+        write_minimal_docx(&input, core);
+
+        let result = scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+        let output_xml = read_core_xml(&output);
+        assert_eq!(result["removedFields"], json!(["creator", "lastModifiedBy", "created", "modified", "lastPrinted"]));
+        assert!(!output_xml.contains("Alice"));
+        assert!(!output_xml.contains("Bob"));
+        assert!(!output_xml.contains("2026-01"));
+        assert!(output_xml.contains("<dc:title>Release plan</dc:title>"));
+        let mut output_archive = ZipArchive::new(File::open(&output).unwrap()).unwrap();
+        let mut document = String::new();
+        output_archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert_eq!(document, "<w:document><w:body/></w:document>");
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn scrub_reports_noop_and_refuses_overwrite_or_in_place_output() {
+        let directory = temp_dir();
+        let input = directory.join("input.docx");
+        let output = directory.join("clean.docx");
+        write_minimal_docx(&input, "<cp:coreProperties><dc:title>Public</dc:title></cp:coreProperties>");
+
+        let result = scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+        assert_eq!(result["removedFields"], json!([]));
+        assert_eq!(result["diagnostics"][0]["code"], json!("no_core_properties_removed"));
+        assert_eq!(scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap_err().code, "output_exists");
+        assert_eq!(scrub_core_properties(input.to_str().unwrap(), input.to_str().unwrap()).unwrap_err().code, "output_exists");
+        assert_eq!(scrub_core_properties(input.to_str().unwrap(), "relative.docx").unwrap_err().code, "invalid_arguments");
+        let _ = fs::remove_dir_all(directory);
+    }
+}

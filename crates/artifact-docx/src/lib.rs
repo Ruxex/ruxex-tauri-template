@@ -224,7 +224,9 @@ struct NavHeading {
 #[cfg(test)]
 mod tests {
     use super::{
-        first_row_has_table_header, namespace_prefixes, remove_xml_element, weak_link_text,
+        canonical_protection_mode, ensure_settings_content_type, ensure_settings_relationship,
+        first_row_has_table_header, namespace_prefixes, protection_xml, remove_xml_element,
+        set_protection_xml, weak_link_text,
     };
 
     #[test]
@@ -281,5 +283,69 @@ mod tests {
         assert!(first_row_has_table_header(
             "<w:tbl><w:tr><w:trPr><w:tblHeader w:val=\"1\"/></w:trPr></w:tr></w:tbl>"
         ));
+    }
+
+    #[test]
+    fn document_protection_modes_replace_remove_and_expand_settings_markup() {
+        for (input, expected) in [
+            ("READ ONLY", "readOnly"),
+            ("tracked-changes", "trackedChanges"),
+            ("comments", "comments"),
+            ("forms", "forms"),
+            ("off", "off"),
+        ] {
+            assert_eq!(canonical_protection_mode(input).unwrap(), expected);
+        }
+        assert!(canonical_protection_mode("password").is_err());
+        assert_eq!(protection_xml("off"), "");
+
+        let settings = "<w:settings><w:documentProtection w:edit=\"forms\"/><w:compat/></w:settings>";
+        let updated = set_protection_xml(settings, "comments").unwrap();
+        assert!(updated.contains("w:edit=\"comments\""));
+        assert!(!updated.contains("w:edit=\"forms\""));
+        assert!(updated.contains("<w:compat/>"));
+        let unlocked = set_protection_xml(&updated, "off").unwrap();
+        assert!(!unlocked.contains("documentProtection"));
+        assert!(unlocked.contains("<w:compat/>"));
+
+        let expanded = set_protection_xml("<w:settings/>", "readOnly").unwrap();
+        assert!(expanded.starts_with("<w:settings>"));
+        assert!(expanded.ends_with("</w:settings>"));
+        assert!(set_protection_xml("<settings/>", "forms").is_err());
+        assert!(set_protection_xml("<w:settings", "forms").is_err());
+    }
+
+    #[test]
+    fn settings_package_declarations_are_added_idempotently_and_reject_conflicts() {
+        let types = "<Types><Override PartName=\"/word/document.xml\" ContentType=\"document\"/></Types>";
+        let (with_settings_type, added) = ensure_settings_content_type(types).unwrap();
+        assert!(added);
+        assert!(with_settings_type.contains("/word/settings.xml"));
+        assert!(!ensure_settings_content_type(&with_settings_type).unwrap().1);
+        let (repaired_type, added) = ensure_settings_content_type(
+            "<Types><Override PartName=\"/word/settings.xml\" ContentType=\"wrong\"/></Types>",
+        ).unwrap();
+        assert!(added);
+        assert!(repaired_type.contains("wordprocessingml.settings+xml"));
+        assert!(ensure_settings_content_type(
+            "<Types><Override PartName=\"/word/settings.xml\"/><Override PartName=\"/word/settings.xml\"/></Types>"
+        ).is_err());
+        assert!(ensure_settings_content_type("<Types/>").unwrap().0.contains("<Types>"));
+
+        let relationships = "<Relationships><Relationship Id=\"rId1\" Type=\"other\" Target=\"other.xml\"/></Relationships>";
+        let (with_settings_rel, added) = ensure_settings_relationship(relationships).unwrap();
+        assert!(added);
+        assert!(with_settings_rel.contains("Id=\"rId2\""));
+        assert!(with_settings_rel.contains("Target=\"settings.xml\""));
+        assert!(!ensure_settings_relationship(&with_settings_rel).unwrap().1);
+        assert!(!ensure_settings_relationship(
+            "<Relationships><Relationship Id=\"rId9\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"/word/settings.xml\"/></Relationships>"
+        ).unwrap().1);
+        assert!(ensure_settings_relationship(
+            "<Relationships><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"other.xml\"/></Relationships>"
+        ).is_err());
+        assert!(ensure_settings_relationship(
+            "<Relationships><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\"/><Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\"/></Relationships>"
+        ).is_err());
     }
 }

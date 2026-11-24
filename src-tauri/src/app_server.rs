@@ -592,6 +592,9 @@ mod tests {
     };
     use tauri::Manager;
 
+    #[cfg(feature = "example")]
+    static APP_SERVER_MODE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn chat_workspaces_are_unique_children_of_the_data_home() {
         let home = std::env::temp_dir().join(format!(
@@ -995,6 +998,83 @@ mod tests {
 
         assert!(shutdown_rx.recv().await.is_some());
         assert_eq!(*state.user_skill_roots.lock().await, roots);
+    }
+
+    #[cfg(feature = "example")]
+    #[test]
+    fn in_process_endpoint_connects_and_registers_the_desktop_skill_roots() {
+        std::thread::Builder::new()
+            .name("in-process-app-server-test".to_owned())
+            .stack_size(16 * 1024 * 1024)
+            .spawn(|| {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let _mode_lock = APP_SERVER_MODE_TEST_LOCK.lock().unwrap();
+                    struct ModeOverride(Option<OsString>);
+                    impl Drop for ModeOverride {
+                        fn drop(&mut self) {
+                            match self.0.take() {
+                                Some(value) => unsafe {
+                                    std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, value)
+                                },
+                                None => unsafe {
+                                    std::env::remove_var(super::APP_SERVER_MODE_ENV_VAR)
+                                },
+                            }
+                        }
+                    }
+                    let _mode_override = ModeOverride(std::env::var_os(
+                        super::APP_SERVER_MODE_ENV_VAR,
+                    ));
+                    unsafe {
+                        std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, "inprocess")
+                    };
+                    let home = std::env::temp_dir().join(format!(
+                        "ruxex-inprocess-endpoint-{}-{}",
+                        std::process::id(),
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap()
+                            .as_nanos()
+                    ));
+                    std::fs::create_dir_all(&home).unwrap();
+                    let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+                    let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
+                    let desktop_config = crate::desktop_config::example_provider_config(None);
+                    crate::desktop::initialize_provider_home(
+                        &home,
+                        &desktop_config.product_identity(),
+                        &desktop_config.provider_factory.1,
+                    )
+                    .unwrap();
+
+                    let paths = Arg0DispatchPaths {
+                        ruxex_self_exe: Some(std::env::current_exe().unwrap()),
+                        ..Arg0DispatchPaths::default()
+                    };
+                    let vendored_root = home.join("vendored-skills");
+                    let (client, status) = super::connection::connect_local_endpoint(
+                        paths,
+                        &desktop_config,
+                        &vendored_root,
+                        &[home.join("team-skills"), vendored_root.clone()],
+                    )
+                    .await
+                    .unwrap();
+                    assert_eq!(status.mode, Some(AppServerMode::InProcess));
+                    assert_eq!(status.socket_path, "in-process");
+                    assert!(!status.app_server_version.is_empty());
+                    client.shutdown().await.unwrap();
+                    drop(_home_override);
+                    std::fs::remove_dir_all(home).unwrap();
+                });
+            })
+            .unwrap()
+            .join()
+            .unwrap();
     }
 
     #[tokio::test]

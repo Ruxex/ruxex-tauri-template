@@ -1,4 +1,5 @@
 use super::*;
+use std::path::PathBuf;
 
 #[test]
 fn parses_supported_worksheet_auto_filter_lists_and_custom_conditions() {
@@ -76,6 +77,66 @@ fn writes_a_temporary_render_print_area_for_the_selected_sheet() {
         .unwrap()
         .unwrap();
     assert!(xml.contains("name=\"_xlnm.Print_Area\" localSheetId=\"0\">'Range &amp; Review'!$C$20:$D$22</definedName>"));
+
+    let _ = fs::remove_file(input);
+    let _ = fs::remove_file(output);
+}
+
+#[test]
+fn defined_names_round_trip_with_scope_and_reject_invalid_or_duplicate_definitions() {
+    let input = temp_path("defined-names.json");
+    let output = temp_path("defined-names.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "definedNames": [
+                {"name":"SalesTotal", "refersTo":"=Data!$B$2:$B$3"},
+                {"name":"Threshold", "refersTo":"=10", "scope":"Detail"}
+            ],
+            "sheets": [
+                {"name":"Data", "rows":[["Region", "Sales"], ["East", 10], ["West", 20]]},
+                {"name":"Detail", "rows":[]}
+            ]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let names = read_xlsx(output.to_str().unwrap()).unwrap()["definedNames"].clone();
+    assert_eq!(
+        names,
+        json!([
+            {"name":"SalesTotal", "refersTo":"=Data!$B$2:$B$3", "scope":null},
+            {"name":"Threshold", "refersTo":"=10", "scope":"Detail"}
+        ])
+    );
+
+    let invalid_definitions = [
+        (json!([{"name":"1bad", "refersTo":"=1"}]), "invalid_defined_name"),
+        (json!([{"name":"Bad Name", "refersTo":"=1"}]), "invalid_defined_name"),
+        (json!([{"name":"Bad", "refersTo":"1"}]), "invalid_defined_name"),
+        (json!([{"name":"Bad", "refersTo":"=1", "scope":"Missing"}]), "invalid_defined_name"),
+        (json!([
+            {"name":"Same", "refersTo":"=1"},
+            {"name":"same", "refersTo":"=2"}
+        ]), "duplicate_defined_name"),
+    ];
+    for (index, (definitions, expected_code)) in invalid_definitions.into_iter().enumerate() {
+        let mut workbook = json!({"sheets":[{"name":"Data", "rows":[]}]});
+        workbook["definedNames"] = definitions;
+        let case_input = temp_path(&format!("defined-name-invalid-{index}.json"));
+        let case_output = temp_path(&format!("defined-name-invalid-{index}.xlsx"));
+        write_json(&case_input, &workbook);
+        let error = create_xlsx(case_input.to_str().unwrap(), case_output.to_str().unwrap())
+            .unwrap_err();
+        assert!(
+            error.code == expected_code,
+            "{}: {}",
+            error.code,
+            error.message
+        );
+        assert!(!case_output.exists());
+        let _ = fs::remove_file(case_input);
+    }
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -280,6 +341,8 @@ fn reads_native_pivot_table_layout_and_cache_source() {
 fn creates_and_inspects_native_pivot_tables_with_refresh_on_open() {
     let input = temp_path("pivot-create.json");
     let output = temp_path("pivot-create.xlsx");
+    let roundtrip_input = temp_path("pivot-preserve.json");
+    let roundtrip_output = temp_path("pivot-preserve.xlsx");
     write_json(
         &input,
         &json!({"sheets":[
@@ -322,6 +385,7 @@ fn creates_and_inspects_native_pivot_tables_with_refresh_on_open() {
     assert_eq!(pivot["fields"]["rows"][0]["name"], "Region");
     assert_eq!(pivot["fields"]["columns"][0]["name"], "Quarter");
     assert_eq!(pivot["fields"]["values"][0]["aggregation"], "sum");
+    let pivot_name = pivot["name"].as_str().unwrap();
     assert_eq!(reopened["preservablePivotTables"], true);
     assert!(
         reopened["lossyFeatures"]
@@ -330,8 +394,49 @@ fn creates_and_inspects_native_pivot_tables_with_refresh_on_open() {
             .iter()
             .any(|feature| feature["id"] == "pivot-tables")
     );
+    write_json(
+        &roundtrip_input,
+        &json!({
+            "sourceXlsxPath": output,
+            "preserveImportedPivotTables": true,
+            "importedPivotEdits": [{
+                "sheetIndex": 1,
+                "name": pivot_name,
+                "fields": {
+                    "rows": [{"index": 1, "name": "Quarter"}],
+                    "columns": [{"index": 0, "name": "Region"}],
+                    "values": [{"index": 2, "name": "Revenue", "aggregation": "average"}]
+                }
+            }],
+            "sheets": reopened["sheets"].clone()
+        }),
+    );
+    create_xlsx(
+        roundtrip_input.to_str().unwrap(),
+        roundtrip_output.to_str().unwrap(),
+    )
+    .unwrap();
+    let preserved = read_xlsx(roundtrip_output.to_str().unwrap()).unwrap();
+    assert_eq!(preserved["preservablePivotTables"], json!(true));
+    assert_eq!(preserved["sheets"][1]["pivotTables"][0]["source"]["sheet"], json!("Sales"));
+    let edited_pivot_xml = read_xlsx_zip_text(
+        roundtrip_output.to_str().unwrap(),
+        "xl/pivotTables/pivotTable1.xml",
+    )
+    .unwrap()
+    .unwrap();
+    assert!(edited_pivot_xml.contains("axis=\"axisRow\""));
+    assert!(edited_pivot_xml.contains("axis=\"axisCol\""));
+    assert!(edited_pivot_xml.contains("subtotal=\"average\""));
+    assert!(edited_pivot_xml.contains("<rowFields count=\"1\"><field x=\"1\"/></rowFields>"));
+    assert_eq!(
+        read_xlsx_zip_text(output.to_str().unwrap(), "xl/pivotTables/pivotTable1.xml").unwrap().unwrap().contains("<colFields count=\"1\""),
+        true,
+    );
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
+    let _ = fs::remove_file(roundtrip_input);
+    let _ = fs::remove_file(roundtrip_output);
 }
 
 #[test]
@@ -364,6 +469,89 @@ fn reads_supported_data_validations_and_flags_unhandled_shapes() {
     assert!(parse_xlsx_data_validations(multi_area).1);
     let unknown_type = "<worksheet><dataValidations><dataValidation type=\"any\" sqref=\"A1\"/></dataValidations></worksheet>";
     assert!(parse_xlsx_data_validations(unknown_type).1);
+}
+
+#[test]
+fn reports_lossiness_for_unsupported_workbook_parts_and_worksheet_features() {
+    let path = temp_path("lossy-feature-matrix.xlsx");
+    let file = std::fs::File::create(&path).unwrap();
+    let mut archive = zip::ZipWriter::new(file);
+    let entries: [(&str, &[u8]); 25] = [
+        ("xl/workbook.xml", br#"<workbook><sheets><sheet name="Data" state="custom"/></sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="9" custom="x">Data!A1:B2</definedName></definedNames><externalReferences/></workbook>"#),
+        ("xl/styles.xml", br#"<styleSheet><fonts><font><name val="Aptos"/></font></fonts><cellXfs><xf/></cellXfs></styleSheet>"#),
+        ("xl/worksheets/sheet1.xml", br#"<worksheet><sheetData><row r="1" hidden="1" outlineLevel="1"><c r="A1" s="9" t="d"><f t="shared" si="0" ref="A1:A2"/><v>2026-01-01T12:00:00Z</v></c><c r="B1"><f t="shared" si="0"/><v>1</v></c></row></sheetData><cols><col min="1" max="1" hidden="1" outlineLevel="1" style="1"/></cols><autoFilter ref="A1:B2"><filterColumn colId="0"><filters><dateGroupItem dateTimeGrouping="month" month="1"/></filters></filterColumn></autoFilter><dataValidations><dataValidation type="any" sqref="A1"/></dataValidations><conditionalFormatting sqref="A1"><cfRule type="future"/></conditionalFormatting><hyperlinks/><sheetProtection/><pageSetup/><extLst/><tabColor theme="1"/></worksheet>"#),
+        ("xl/charts/chart1.xml", b"<chart/>"),
+        ("xl/drawings/drawing1.xml", b"<drawing/>"),
+        ("xl/comments1.xml", b"<comments/>"),
+        ("xl/threadedComments/threadedComment1.xml", b"<ThreadedComments/>"),
+        ("xl/theme/theme1.xml", b"<theme name=\"Custom Theme\"/>"),
+        ("xl/pivotTables/pivotTable1.xml", b"<pivotTableDefinition/>"),
+        ("xl/pivotCache/pivotCacheDefinition1.xml", b"<pivotCacheDefinition/>"),
+        ("xl/externalLinks/externalLink1.xml", b"<externalLink/>"),
+        ("xl/connections.xml", b"<connections/>"),
+        ("xl/queryTables/queryTable1.xml", b"<queryTable/>"),
+        ("xl/vbaProject.bin", b"macro"),
+        ("xl/customParts/custom.xml", b"<custom/>"),
+        ("xl/media/image1.bin", b"image"),
+        ("xl/worksheets/sheet2.xml.bak", b"ignored suffix"),
+        ("xl/tables/table1.xml", b"<table><tableStyleInfo name=\"CustomStyle\"/></table>"),
+        ("custom/item.xml", b"<custom/>"),
+        ("docProps/custom.xml", b"<Properties/>"),
+        ("xl/worksheets/", b""),
+        ("xl/worksheets/_rels/sheet1.xml.rels", b"<Relationships/>"),
+        ("xl/_rels/workbook.xml.rels", b"<Relationships/>"),
+        ("[Content_Types].xml", b"<Types/>"),
+        ("_rels/.rels", b"<Relationships/>"),
+    ];
+    for (name, contents) in entries {
+        archive
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut archive, contents).unwrap();
+    }
+    archive.finish().unwrap();
+
+    let features = read_lossy_features(path.to_str().unwrap()).unwrap();
+    let ids = features
+        .iter()
+        .filter_map(|feature| feature["id"].as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+    for expected in [
+        "cell-styles",
+        "worksheet-auto-filters",
+        "shared-formulas",
+        "iso-date-cells",
+        "data-validation",
+        "conditional-formatting",
+        "hyperlinks",
+        "sheet-protection",
+        "print-layout",
+        "extension-parts",
+        "hidden-rows-columns",
+        "sheet-tab-color",
+        "defined-names",
+        "hidden-sheets",
+        "table-style",
+        "charts",
+        "drawings",
+        "cell-notes",
+        "threaded-comments",
+        "themes",
+        "pivot-tables",
+        "external-links",
+        "external-data",
+        "macros",
+        "unsupported-package-parts",
+        "images",
+    ] {
+        assert!(ids.contains(expected), "missing {expected}; got {ids:?}");
+    }
+    let sheet_features = features
+        .iter()
+        .find(|feature| feature["id"] == "unsupported-package-parts")
+        .unwrap();
+    assert!(sheet_features["parts"].as_array().unwrap().contains(&json!("xl/customParts/custom.xml")));
+    let _ = std::fs::remove_file(path);
 }
 
 #[test]
@@ -702,6 +890,10 @@ fn writes_native_data_bar_conditional_formatting() {
     assert!(worksheet_xml.contains("<dataBar"));
     assert!(worksheet_xml.contains("showValue=\"0\""));
     assert!(worksheet_xml.contains("rgb=\"FF638EC6\""));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "dataBar");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["color"], "#638EC6");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["showValue"], false);
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -728,6 +920,12 @@ fn writes_native_three_color_scale_conditional_formatting() {
     assert!(worksheet_xml.contains("rgb=\"FFF8696B\""));
     assert!(worksheet_xml.contains("rgb=\"FFFFEB84\""));
     assert!(worksheet_xml.contains("rgb=\"FF63BE7B\""));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "colorScale");
+    assert_eq!(
+        imported["sheets"][0]["conditionalFormats"][0]["colors"],
+        json!(["#F8696B", "#FFEB84", "#63BE7B"])
+    );
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -751,6 +949,9 @@ fn writes_native_conditional_format_icon_set() {
         .unwrap()
         .unwrap();
     assert!(worksheet_xml.contains("<iconSet showValue=\"0\">"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "iconSet");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["showValue"], false);
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -774,6 +975,9 @@ fn writes_native_formula_conditional_formatting() {
         .unwrap()
         .unwrap();
     assert!(worksheet_xml.contains("<formula>$B2&gt;=20</formula>"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "formula");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["formula"], "=$B2>=20");
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -798,6 +1002,12 @@ fn writes_conditional_differential_borders_and_number_formats() {
         .unwrap();
     assert!(styles.contains("formatCode=\"0.00\""));
     assert!(styles.contains("<bottom style=\"thin\"><color rgb=\"FF123456\"/></bottom>"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    let rule = &imported["sheets"][0]["conditionalFormats"][0];
+    assert_eq!(rule["ruleType"], "cellIs");
+    assert_eq!(rule["operator"], "greaterThanOrEqual");
+    assert_eq!(rule["format"]["numberFormat"], "0.00");
+    assert_eq!(rule["format"]["borders"]["bottom"]["color"], "#123456");
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -822,6 +1032,9 @@ fn writes_native_text_conditional_formatting() {
         .unwrap();
     assert!(xml.contains("type=\"containsText\""));
     assert!(xml.contains("text=\"north\""));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "containsText");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["text"], "north");
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -869,6 +1082,32 @@ fn writes_native_duplicate_blank_error_top_ten_and_average_rules() {
     assert!(xml.contains("rank=\"5\""));
     assert!(xml.contains("equalAverage=\"1\""));
 
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    let imported_rules = imported["sheets"][0]["conditionalFormats"]
+        .as_array()
+        .expect("conditional formatting rules should be editable after import");
+    assert_eq!(imported_rules.len(), 8);
+    for kind in [
+        "duplicateValues",
+        "uniqueValues",
+        "containsBlanks",
+        "notContainsBlanks",
+        "containsErrors",
+        "notContainsErrors",
+        "top10",
+        "aboveAverage",
+    ] {
+        assert!(
+            imported_rules.iter().any(|rule| rule["ruleType"] == kind),
+            "import should retain the {kind} rule"
+        );
+    }
+    assert_eq!(imported_rules[6]["rank"], 5);
+    assert_eq!(imported_rules[6]["percent"], true);
+    assert_eq!(imported_rules[6]["bottom"], true);
+    assert_eq!(imported_rules[7]["aboveAverage"], false);
+    assert_eq!(imported_rules[7]["equalAverage"], true);
+
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
 }
@@ -893,6 +1132,9 @@ fn writes_native_time_period_conditional_formatting() {
     assert!(xml.contains("type=\"timePeriod\""));
     assert!(xml.contains("timePeriod=\"thisWeek\""));
     assert!(xml.contains("TODAY()"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["ruleType"], "timePeriod");
+    assert_eq!(imported["sheets"][0]["conditionalFormats"][0]["timePeriod"], "thisWeek");
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -1189,7 +1431,27 @@ fn writes_sparkline_axis_color_to_xlsx() {
                     "type": "line",
                     "targetRange": "D1:D2",
                     "sourceData": "A1:B2",
-                    "axisColor": "#FF0000"
+                    "seriesColor": "#336699",
+                    "negativeColor": "#CC0000",
+                    "axisColor": "#FF0000",
+                    "markersColor": "#00AA00",
+                    "firstMarkerColor": "#111111",
+                    "lastMarkerColor": "#222222",
+                    "highMarkerColor": "#333333",
+                    "lowMarkerColor": "#444444",
+                    "displayHidden": true,
+                    "lineWeight": 2.5,
+                    "markers": {"show":true,"high":true,"low":true,"first":true,"last":true,"negative":true},
+                    "axis": {"showAxis":true,"rightToLeft":true}
+                }, {
+                    "type": "column",
+                    "targetRange": "F1:G1",
+                    "sourceData": "A1:B2",
+                    "markers": {"show":true}
+                }, {
+                    "type": "stacked",
+                    "targetRange": "I1",
+                    "sourceData": "A1:A2"
                 }]
             }]
         }),
@@ -1200,6 +1462,25 @@ fn writes_sparkline_axis_color_to_xlsx() {
         .unwrap()
         .unwrap();
     assert_eq!(xml.matches("<x14:colorAxis rgb=\"FFFF0000\"/>").count(), 2);
+    assert!(xml.contains("<x14:colorSeries rgb=\"FF336699\"/>"));
+    assert!(xml.contains("<x14:colorNegative rgb=\"FFCC0000\"/>"));
+    assert!(xml.contains("<x14:colorMarkers rgb=\"FF00AA00\"/>"));
+    assert!(xml.contains("<x14:colorFirst rgb=\"FF111111\"/>"));
+    assert!(xml.contains("<x14:colorLast rgb=\"FF222222\"/>"));
+    assert!(xml.contains("<x14:colorHigh rgb=\"FF333333\"/>"));
+    assert!(xml.contains("<x14:colorLow rgb=\"FF444444\"/>"));
+    assert!(xml.contains("displayHidden=\"1\""));
+    assert!(xml.contains("markers=\"1\""));
+    assert!(xml.contains("high=\"1\""));
+    assert!(xml.contains("low=\"1\""));
+    assert!(xml.contains("first=\"1\""));
+    assert!(xml.contains("last=\"1\""));
+    assert!(xml.contains("negative=\"1\""));
+    assert!(xml.contains("displayXAxis=\"1\""));
+    assert!(xml.contains("rightToLeft=\"1\""));
+    assert!(xml.contains("lineWeight=\"2.5\""));
+    assert!(xml.contains("type=\"column\""));
+    assert!(xml.contains("type=\"stacked\""));
 
     let _ = fs::remove_file(input);
     let _ = fs::remove_file(output);
@@ -1332,6 +1613,48 @@ fn reads_the_workbook_1904_date_system_setting() {
     )
     .unwrap());
     let _ = fs::remove_file(path);
+}
+
+#[test]
+fn workbook_calculation_iteration_and_date_epoch_round_trip_with_limit_validation() {
+    let input = temp_path("calculation-options.json");
+    let output = temp_path("calculation-options.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "dateSystem1904": true,
+            "calculation": {"iteration":{"enabled":true,"maxIterations":250,"maxChange":0.0005}},
+            "sheets": [{"name":"Model","rows":[[1]]}]
+        }),
+    );
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let workbook_xml = read_xlsx_zip_text(output.to_str().unwrap(), "xl/workbook.xml")
+        .unwrap()
+        .unwrap();
+    assert!(workbook_xml.contains("date1904=\"1\""));
+    assert!(workbook_xml.contains("iterate=\"1\""));
+    assert!(workbook_xml.contains("iterateCount=\"250\""));
+    assert!(workbook_xml.contains("iterateDelta=\"0.0005\""));
+    assert_eq!(read_xlsx(output.to_str().unwrap()).unwrap()["calculation"]["iteration"], json!({
+        "enabled":true,"maxIterations":250,"maxChange":0.0005
+    }));
+    fs::remove_file(&output).unwrap();
+
+    for iteration in [
+        json!({"enabled":true,"maxIterations":0,"maxChange":0.001}),
+        json!({"enabled":true,"maxIterations":32768,"maxChange":0.001}),
+        json!({"enabled":true,"maxIterations":10,"maxChange":0}),
+        json!({"enabled":true,"maxIterations":10,"maxChange":-0.1}),
+    ] {
+        write_json(
+            &input,
+            &json!({"calculation":{"iteration":iteration},"sheets":[{"name":"Model","rows":[]}]}),
+        );
+        let result = create_xlsx(input.to_str().unwrap(), output.to_str().unwrap());
+        assert_eq!(result.unwrap_err().code, "invalid_calculation_settings");
+        assert!(!output.exists());
+    }
+    let _ = fs::remove_file(input);
 }
 
 #[test]
@@ -1621,4 +1944,349 @@ fn imports_one_cell_anchor_png_images_with_pixel_offsets_and_extent() {
         })]
     );
     let _ = fs::remove_file(path);
+}
+
+#[test]
+fn authored_images_round_trip_offsets_and_reject_invalid_data_or_anchors() {
+    let input = temp_path("authored-image.json");
+    let output = temp_path("authored-image.xlsx");
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/e8sAAAAASUVORK5CYII=";
+    write_json(
+        &input,
+        &json!({"sheets":[{"name":"Images","rows":[["evidence"]],"images":[{
+            "dataUrl":format!("data:image/png;base64,{png}"),
+            "anchor":{"from":{"row":2,"col":1,"rowOffsetPx":5,"colOffsetPx":7},"extent":{"widthPx":32,"heightPx":24}}
+        }]}]}),
+    );
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["images"].as_array().unwrap().len(), 1);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["from"]["row"], 2);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["from"]["col"], 1);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["from"]["rowOffsetPx"], 5);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["from"]["colOffsetPx"], 7);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["extent"]["widthPx"], 32);
+    assert_eq!(imported["sheets"][0]["images"][0]["anchor"]["extent"]["heightPx"], 24);
+    fs::remove_file(&output).unwrap();
+
+    let valid_anchor = json!({"from":{"row":0,"col":0},"extent":{"widthPx":10,"heightPx":10}});
+    for (data_url, anchor) in [
+        ("not-a-data-url".to_owned(), valid_anchor.clone()),
+        ("data:image/gif;base64,AAAA".to_owned(), valid_anchor.clone()),
+        ("data:image/png;base64,%%%".to_owned(), valid_anchor.clone()),
+        ("data:image/png;base64,".to_owned(), valid_anchor.clone()),
+        (format!("data:image/png;base64,{png}"), json!({"from":{"row":4294967296_u64,"col":0},"extent":{"widthPx":10,"heightPx":10}})),
+        (format!("data:image/png;base64,{png}"), json!({"from":{"row":0,"col":65536},"extent":{"widthPx":10,"heightPx":10}})),
+        (format!("data:image/png;base64,{png}"), json!({"from":{"row":0,"col":0},"extent":{"widthPx":0,"heightPx":10}})),
+    ] {
+        write_json(
+            &input,
+            &json!({"sheets":[{"name":"Images","rows":[],"images":[{"dataUrl":data_url,"anchor":anchor}]}]}),
+        );
+        assert_eq!(create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap_err().code, "invalid_image");
+        assert!(!output.exists());
+    }
+    let _ = fs::remove_file(input);
+}
+
+#[test]
+fn imported_chart_title_series_and_position_edits_preserve_the_drawing_package() {
+    let directory = temp_path("imported-chart-edits");
+    fs::create_dir_all(&directory).unwrap();
+    let source_input = directory.join("source.json");
+    let source_xlsx = directory.join("source.xlsx");
+    let edit_input = directory.join("edit.json");
+    let edited_xlsx = directory.join("edited.xlsx");
+    write_json(
+        &source_input,
+        &json!({"sheets":[{
+            "name":"Sales",
+            "rows":[["Month","Revenue","Forecast"],["Jan",10,11],["Feb",20,22]],
+            "charts":[{"type":"line","position":"D1:F8","title":"Revenue","series":[{
+                "name":"Actual",
+                "categories":"A2:A3",
+                "values":"B2:B3"
+            }]}]
+        }]}),
+    );
+    create_xlsx(source_input.to_str().unwrap(), source_xlsx.to_str().unwrap()).unwrap();
+    let imported = read_xlsx(source_xlsx.to_str().unwrap()).unwrap();
+    let mut sheets = imported["sheets"].clone();
+    sheets[0].as_object_mut().unwrap().remove("charts");
+    write_json(
+        &edit_input,
+        &json!({
+            "sourceXlsxPath": source_xlsx,
+            "preserveImportedDrawings": true,
+            "importedDrawingEdits": [{
+                "sheetIndex":0,
+                "sheetName":"Sales",
+                "chartIndex":0,
+                "title":"Forecast & Actual",
+                "position":"G2:J10",
+                "series":[{
+                    "name":"Forecast",
+                    "categories":"A2:A3",
+                    "values":"C2:C3",
+                    "categoryValues":["Jan","Feb"],
+                    "valueValues":[11,22]
+                }]
+            }],
+            "sheets":sheets
+        }),
+    );
+
+    create_xlsx(edit_input.to_str().unwrap(), edited_xlsx.to_str().unwrap()).unwrap();
+
+    let chart = read_xlsx_zip_text(edited_xlsx.to_str().unwrap(), "xl/charts/chart1.xml")
+        .unwrap()
+        .unwrap();
+    assert!(chart.contains("Forecast &amp; Actual"));
+    assert!(chart.contains("<c:f>Sales!$C$2:$C$3</c:f>"));
+    assert!(chart.contains("<c:v>11</c:v>"));
+    assert!(chart.contains("<c:v>22</c:v>"));
+    let drawing = read_xlsx_zip_text(edited_xlsx.to_str().unwrap(), "xl/drawings/drawing1.xml")
+        .unwrap()
+        .unwrap();
+    assert!(drawing.contains("<xdr:col>6</xdr:col>"));
+    assert!(drawing.contains("<xdr:row>1</xdr:row>"));
+    assert!(drawing.contains("<xdr:col>10</xdr:col>"));
+    let _ = fs::remove_dir_all(directory);
+}
+
+#[test]
+fn authored_shapes_keep_preset_geometry_pixel_anchors_and_text_in_the_package() {
+    let directory = temp_path("authored-shapes");
+    fs::create_dir_all(&directory).unwrap();
+    let input = directory.join("workbook.json");
+    let output = directory.join("shapes.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "sheets": [{
+                "name": "Review",
+                "rows": [["Task"], ["Check" ]],
+                "shapes": [{
+                    "geometry": "roundRect",
+                    "anchor": {
+                        "from": {"row": 1, "col": 2, "rowOffsetPx": 4, "colOffsetPx": 7},
+                        "extent": {"widthPx": 144, "heightPx": 48}
+                    },
+                    "text": "Ready for review",
+                    "altText": "Review status",
+                    "fill": "#D9EAD3",
+                    "line": {"style": "dashed", "fill": "#38761D", "width": 1.5}
+                }]
+            }]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let drawing = read_xlsx_zip_text(output.to_str().unwrap(), "xl/drawings/drawing1.xml")
+        .unwrap()
+        .unwrap();
+    assert!(drawing.contains("<a:prstGeom prst=\"roundRect\">"));
+    assert!(drawing.contains("<xdr:rowOff>38100</xdr:rowOff>"));
+    assert!(drawing.contains("<xdr:colOff>66675</xdr:colOff>"));
+    assert!(drawing.contains("Ready for review"));
+    assert!(drawing.contains("descr=\"Review status\""));
+    assert!(drawing.contains("<a:prstDash val=\"dash\""));
+    assert!(drawing.contains("D9EAD3"));
+    assert!(drawing.contains("38761D"));
+
+    let _ = fs::remove_dir_all(directory);
+}
+
+#[test]
+fn rejects_unsupported_authored_shape_geometry_without_leaving_a_workbook() {
+    let directory = temp_path("unsupported-shape");
+    fs::create_dir_all(&directory).unwrap();
+    let input = directory.join("workbook.json");
+    let output = directory.join("unsupported.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "sheets": [{"name": "Review", "rows": [], "shapes": [{"geometry": "custom"}]}]
+        }),
+    );
+
+    let error = create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap_err();
+    assert_eq!(error.code, "invalid_shape");
+    assert!(!error.message.is_empty());
+    assert!(!output.exists());
+
+    let _ = fs::remove_dir_all(directory);
+}
+
+fn add_imported_hyperlink(source: &Path) -> PathBuf {
+    let linked = source.with_file_name("workbook-with-hyperlink.xlsx");
+    let mut input = zip::ZipArchive::new(fs::File::open(source).unwrap()).unwrap();
+    let mut output = zip::ZipWriter::new(fs::File::create(&linked).unwrap());
+    for index in 0..input.len() {
+        let mut entry = input.by_index(index).unwrap();
+        let name = entry.name().to_owned();
+        let mut contents = Vec::new();
+        entry.read_to_end(&mut contents).unwrap();
+        if name == "xl/worksheets/sheet1.xml" {
+            let xml = String::from_utf8(contents).unwrap();
+            contents = xml
+                .replace(
+                    "</worksheet>",
+                    "<hyperlinks><hyperlink ref=\"A1\" r:id=\"rId9\" tooltip=\"Open source\"/></hyperlinks></worksheet>",
+                )
+                .into_bytes();
+        }
+        output
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        output.write_all(&contents).unwrap();
+    }
+    output
+        .start_file(
+            "xl/worksheets/_rels/sheet1.xml.rels",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    output
+        .write_all(b"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId9\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"https://example.com/docs\" TargetMode=\"External\"/></Relationships>")
+        .unwrap();
+    output.finish().unwrap();
+    linked
+}
+
+#[test]
+fn imported_hyperlinks_survive_edits_and_relationship_id_collisions() {
+    let directory = temp_path("hyperlink-roundtrip");
+    fs::create_dir_all(&directory).unwrap();
+    let source_input = directory.join("source.json");
+    let source = directory.join("source.xlsx");
+    let export_input = directory.join("export.json");
+    let output = directory.join("output.xlsx");
+    write_json(
+        &source_input,
+        &json!({"sheets": [{"name": "Data", "rows": [["source", "unchanged"]]}]}),
+    );
+    create_xlsx(source_input.to_str().unwrap(), source.to_str().unwrap()).unwrap();
+    let linked = add_imported_hyperlink(&source);
+    let imported = read_xlsx(linked.to_str().unwrap()).unwrap();
+    assert_eq!(imported["preservableHyperlinks"], json!(true));
+
+    write_json(
+        &export_input,
+        &json!({
+            "sourceXlsxPath": linked,
+            "preserveImportedHyperlinks": true,
+            "sheets": [{"name": "Data", "rows": [["edited", "unchanged"]]}]
+        }),
+    );
+    create_xlsx(export_input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+
+    let sheet = read_xlsx_zip_text(output.to_str().unwrap(), "xl/worksheets/sheet1.xml")
+        .unwrap()
+        .unwrap();
+    let relationships = read_xlsx_zip_text(
+        output.to_str().unwrap(),
+        "xl/worksheets/_rels/sheet1.xml.rels",
+    )
+    .unwrap()
+    .unwrap();
+    assert!(sheet.contains("<hyperlink ref=\"A1\" r:id=\"rIdRuxexHyperlink1\" tooltip=\"Open source\""));
+    assert!(relationships.contains("Id=\"rIdRuxexHyperlink1\""));
+    assert!(relationships.contains("Target=\"https://example.com/docs\""));
+    assert_eq!(read_xlsx(output.to_str().unwrap()).unwrap()["preservableHyperlinks"], json!(true));
+
+    let _ = fs::remove_dir_all(directory);
+}
+
+#[test]
+fn array_constant_formulas_are_written_with_excel_array_syntax() {
+    let directory = temp_path("array-constant-formula");
+    fs::create_dir_all(&directory).unwrap();
+    let input = directory.join("input.json");
+    let output = directory.join("output.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "sheets": [{"name": "Arrays", "rows": [[6]], "formulas": [["=SUM({1,2,3})"]]}]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let sheet = read_xlsx_zip_text(output.to_str().unwrap(), "xl/worksheets/sheet1.xml")
+        .unwrap()
+        .unwrap();
+    assert!(sheet.contains("<f>SUM({1,2,3})</f>"));
+    assert!(!sheet.contains("<f>(SUM({1,2,3}))</f>"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["formulas"][0][0], json!("=SUM({1,2,3})"));
+
+    let _ = fs::remove_dir_all(directory);
+}
+
+#[test]
+fn imported_array_formula_groups_keep_their_range_and_metadata_on_export() {
+    let directory = temp_path("array-formula-group");
+    fs::create_dir_all(&directory).unwrap();
+    let input = directory.join("input.json");
+    let output = directory.join("output.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "sheets": [{
+                "name": "Arrays",
+                "rows": [[10], [20]],
+                "formulas": [["=A1*2"], [null]],
+                "array_formulas": [{
+                    "cell": "A1",
+                    "range": "A1:A2",
+                    "attributes": {"t": "array", "ref": "A1:A2", "ca": "1"}
+                }]
+            }]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let sheet = read_xlsx_zip_text(output.to_str().unwrap(), "xl/worksheets/sheet1.xml")
+        .unwrap()
+        .unwrap();
+    assert!(sheet.contains("<f t=\"array\" ref=\"A1:A2\" ca=\"1\">A1*2</f>"));
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(imported["sheets"][0]["arrayFormulas"][0]["cell"], json!("A1"));
+    assert_eq!(imported["sheets"][0]["arrayFormulas"][0]["range"], json!("A1:A2"));
+    assert_eq!(imported["sheets"][0]["formulas"][0][0], json!("=A1*2"));
+
+    let _ = fs::remove_dir_all(directory);
+}
+
+#[test]
+fn authored_cell_notes_round_trip_with_author_and_plain_text() {
+    let directory = temp_path("cell-notes");
+    fs::create_dir_all(&directory).unwrap();
+    let input = directory.join("input.json");
+    let output = directory.join("output.xlsx");
+    write_json(
+        &input,
+        &json!({
+            "sheets": [{
+                "name": "Review",
+                "rows": [["Action required"]],
+                "notes": [{"cell":"A1", "text":"Confirm the supplier date.", "author":"Review team"}]
+            }]
+        }),
+    );
+
+    create_xlsx(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+    let imported = read_xlsx(output.to_str().unwrap()).unwrap();
+    assert_eq!(
+        imported["sheets"][0]["notes"],
+        json!([{"cell":"A1", "text":"Confirm the supplier date.", "author":"Review team"}])
+    );
+    assert!(
+        super::xlsx_notes::supported_note_package_parts(output.to_str().unwrap())
+            .unwrap()
+            .iter()
+            .any(|part| part.contains("comments"))
+    );
+
+    let _ = fs::remove_dir_all(directory);
 }

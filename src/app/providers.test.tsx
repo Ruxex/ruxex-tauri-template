@@ -30,6 +30,7 @@ vi.mock("@/app-server/event-store", () => ({
 vi.mock("@/app-server/hooks", () => ({
   useAppServerNotifications: vi.fn(),
   useAppServerQuerySync: vi.fn(),
+  useBrowserUseToolCalls: vi.fn(),
 }));
 vi.mock("@/app-server/runtime", () => ({
   get isDesktopRuntime() {

@@ -811,3 +811,80 @@ pub(super) fn ensure_append_namespaces(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_inspection_returns_only_direct_children_and_section_properties() {
+        let xml = r#"<w:document><w:body><w:p><w:r><w:t>body</w:t></w:r></w:p><w:tbl><w:tr/></w:tbl><w:sectPr/></w:body></w:document>"#;
+        let children = direct_body_children(xml).unwrap();
+        assert_eq!(children.iter().map(|child| child.name.as_str()).collect::<Vec<_>>(),
+            vec!["w:p", "w:tbl", "w:sectPr"]);
+        assert_eq!(&xml[children[0].start..children[0].end],
+            "<w:p><w:r><w:t>body</w:t></w:r></w:p>");
+
+        let layout = direct_body_layout(xml).unwrap();
+        assert_eq!(&xml[layout.close_start..], "</w:body></w:document>");
+        assert_eq!(&xml[layout.section_start.unwrap()..layout.close_start], "<w:sectPr/>");
+        assert!(direct_body_children("<w:document/>").is_err());
+        assert!(direct_body_layout("<w:document><w:body>").is_err());
+    }
+
+    #[test]
+    fn merge_child_inspection_tracks_drawings_and_declared_relationship_prefixes() {
+        let prefixes = std::collections::HashSet::from(["r".to_owned()]);
+        assert_eq!(
+            inspect_merge_child(
+                r#"<w:p><w:r><w:drawing><a:blip r:embed="rId7"/></w:drawing></w:r></w:p>"#,
+                &prefixes,
+            )
+            .unwrap(),
+            (true, true)
+        );
+        assert_eq!(
+            inspect_merge_child("<w:p><w:r><w:t>plain</w:t></w:r></w:p>", &prefixes)
+                .unwrap(),
+            (false, false)
+        );
+        assert!(inspect_merge_child("<w:p><w:r></w:p>", &prefixes).is_err());
+    }
+
+    #[test]
+    fn namespace_merge_adds_missing_bindings_and_rejects_conflicts() {
+        let base = r#"<w:document xmlns:w="urn:word"><w:body/></w:document>"#;
+        let append = r#"<w:document xmlns:w="urn:word" xmlns:r="urn:relationships"><w:body/></w:document>"#;
+        let merged = merge_namespace_declarations(base, append).unwrap();
+        assert!(merged.contains("xmlns:r=\"urn:relationships\""));
+        assert!(merged.contains("<w:body/>"));
+        assert_eq!(merge_namespace_declarations(&merged, append).unwrap(), merged);
+        assert!(merge_namespace_declarations(
+            base,
+            r#"<w:document xmlns:w="urn:other"><w:body/></w:document>"#
+        )
+        .is_err());
+        assert!(root_namespace_bindings("not xml").is_err());
+        assert_eq!(root_namespace_bindings(append).unwrap().get("r"), Some(&"urn:relationships".to_owned()));
+    }
+
+    #[test]
+    fn text_merge_allows_builtin_paragraphs_and_refuses_unportable_content() {
+        let source = r#"<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Heading</w:t></w:r></w:p><w:p/></w:body></w:document>"#;
+        let paragraphs = appendable_text_paragraphs(source).unwrap();
+        assert_eq!(paragraphs.len(), 2);
+        assert!(paragraphs[0].contains("Heading1"));
+        assert_eq!(paragraphs[1], "<w:p/>");
+
+        for unsupported in [
+            "<w:tbl/>",
+            "<w:p><w:hyperlink r:id=\"r1\"/></w:p>",
+            "<w:p><w:pPr><w:numPr/></w:pPr></w:p>",
+            "<w:p><w:pPr><w:pStyle w:val=\"CustomStyle\"/></w:pPr></w:p>",
+        ] {
+            let xml = format!("<w:document><w:body>{unsupported}</w:body></w:document>");
+            assert!(appendable_text_paragraphs(&xml).is_err(), "{unsupported}");
+        }
+        assert!(appendable_text_paragraphs("<w:document/>").is_err());
+    }
+}

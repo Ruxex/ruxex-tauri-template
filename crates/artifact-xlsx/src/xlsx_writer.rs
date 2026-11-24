@@ -1187,3 +1187,122 @@ pub(super) fn write_cell(
         )),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn sparkline_writer_rejects_range_shape_type_weight_and_color_errors() {
+        let mut workbook = Workbook::new();
+        let worksheet = workbook.add_worksheet();
+        let cases = [
+            (
+                json!({"targetRange":"A1:B2","sourceData":"C1:D2","type":"line"}),
+                "invalid_sparkline",
+                "target and source ranges",
+            ),
+            (
+                json!({"targetRange":"A1","sourceData":"B1:C1","type":"area"}),
+                "invalid_sparkline",
+                "supported types",
+            ),
+            (
+                json!({"targetRange":"A1","sourceData":"B1:C1","type":"line","lineWeight":6.1}),
+                "invalid_sparkline",
+                "lineWeight",
+            ),
+            (
+                json!({"targetRange":"A1","sourceData":"B1:C1","type":"line","seriesColor":"not-a-color"}),
+                "invalid_format",
+                "color",
+            ),
+        ];
+        for (value, expected_code, expected_message) in cases {
+            let input: SparklineInput = serde_json::from_value(value).unwrap();
+            let error = write_sparkline_group(worksheet, "Sheet1", &input).unwrap_err();
+            assert_eq!(error.code, expected_code);
+            assert!(error.message.contains(expected_message), "{}", error.message);
+        }
+    }
+
+    #[test]
+    fn note_writer_requires_a_single_cell_and_nonempty_text_field() {
+        let mut workbook = Workbook::new();
+        let worksheet = workbook.add_worksheet();
+        for (value, expected_message) in [
+            (json!({"text":"review"}), "cell address is required"),
+            (json!({"cell":"A1:B2","text":"review"}), "single cell"),
+            (json!({"cell":"A1"}), "note text is required"),
+        ] {
+            let error = write_note(worksheet, &value).unwrap_err();
+            assert_eq!(error.code, "invalid_note");
+            assert!(error.message.contains(expected_message), "{}", error.message);
+        }
+
+        write_note(
+            worksheet,
+            &json!({"cell":"B3","text":"reviewed","author":"Reviewer"}),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn data_validation_writer_reports_invalid_rule_shapes_and_options() {
+        let mut workbook = Workbook::new();
+        let worksheet = workbook.add_worksheet();
+        let mut cases = vec![
+            (json!({"rule":{"type":"list"}}), "range is required"),
+            (json!({"range":"A1"}), "rule is required"),
+            (json!({"range":"A1","rule":{"type":"unknown"}}), "unsupported validation type"),
+            (json!({"range":"A1","rule":{"type":"list","values":[1]}}), "list values must be strings"),
+            (json!({"range":"A1","rule":{"type":"list"}}), "list source formula is required"),
+            (json!({"range":"A1","rule":{"type":"whole","formula1":"1"}}), "formula1 must be a number"),
+            (json!({"range":"A1","rule":{"type":"whole","operator":"equal","formula1":1.5}}), "signed 32-bit integers"),
+            (json!({"range":"A1","rule":{"type":"whole","operator":"between","formula1":1}}), "between validation requires formula2"),
+            (json!({"range":"A1","rule":{"type":"textLength","formula1":-1}}), "non-negative integer"),
+            (json!({"range":"A1","rule":{"type":"textLength","operator":"notBetween","formula1":1}}), "between textLength validation requires formula2"),
+            (json!({"range":"A1","rule":{"type":"date","operator":"between","formula1":1}}), "between date validation requires formula2"),
+            (json!({"range":"A1","rule":{"type":"date","operator":"unknown","formula1":"TODAY()"}}), "unsupported validation operator"),
+            (json!({"range":"A1","rule":{"type":"custom"}}), "custom validation formula1 is required"),
+            (json!({"range":"A1","rule":{"type":"custom","formula1":"SUM(A1)"}}), "must begin with ="),
+            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"ignoreBlank":"yes"}), "ignoreBlank must be a boolean"),
+            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"inputTitle":4}), "inputTitle must be a string"),
+            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":4}), "errorStyle must be a string"),
+            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":"critical"}), "unsupported errorStyle"),
+        ];
+        cases.push((
+            json!({"range":"A1","rule":{"type":"custom","formula1":format!("={}", "x".repeat(8192))}}),
+            "8192 characters",
+        ));
+        cases.push((
+            json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"inputTitle":"x".repeat(33)}),
+            "inputTitle exceeds 32 characters",
+        ));
+
+        for (input, expected) in cases {
+            let error = write_data_validation(worksheet, &input).unwrap_err();
+            assert_eq!(error.code, "invalid_data_validation", "{input}");
+            assert!(error.message.contains(expected), "{input}: {}", error.message);
+        }
+
+        write_data_validation(
+            worksheet,
+            &json!({
+                "range":"B2:B4",
+                "rule":{"type":"date","operator":"between","formula1":"TODAY()","formula2":"TODAY()+7"},
+                "ignoreBlank":false,
+                "showDropdown":true,
+                "showInputMessage":true,
+                "showErrorAlert":true,
+                "inputTitle":"Date range",
+                "inputMessage":"Choose an in-range date.",
+                "errorTitle":"Invalid date",
+                "errorMessage":"Pick a date within this week.",
+                "errorStyle":"information"
+            }),
+        )
+        .unwrap();
+    }
+}

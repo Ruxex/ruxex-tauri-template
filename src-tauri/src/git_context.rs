@@ -153,3 +153,114 @@ fn ensure_success(output: &Output) -> CommandResult<()> {
 pub(crate) fn git_workspace_context(workspace: String) -> CommandResult<GitWorkspaceContext> {
     workspace_context(Path::new(&workspace))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::workspace_context;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::process::Command;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct TestRepo(PathBuf);
+    struct TestDir(PathBuf);
+
+    impl TestDir {
+        fn new() -> Self {
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!("ruxex-git-context-dir-{unique}"));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    impl TestRepo {
+        fn new() -> Self {
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!("ruxex-git-context-{unique}"));
+            fs::create_dir_all(&path).unwrap();
+            git(&path, &["init", "--quiet"]);
+            git(&path, &["config", "user.name", "Ruxex Test"]);
+            git(&path, &["config", "user.email", "ruxex-test@example.invalid"]);
+            fs::write(path.join("README.md"), "initial line\nsecond line\n").unwrap();
+            git(&path, &["add", "README.md"]);
+            git(&path, &["commit", "--quiet", "-m", "initial"]);
+            Self(path)
+        }
+    }
+
+    impl Drop for TestRepo {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn git(root: &std::path::Path, args: &[&str]) {
+        let output = Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn reports_branch_commit_and_tracked_workspace_changes() {
+        let repository = TestRepo::new();
+        fs::write(repository.0.join("README.md"), "updated line\n").unwrap();
+
+        let context = workspace_context(&repository.0).unwrap();
+
+        assert_eq!(context.workspace_root, repository.0.canonicalize().unwrap().display().to_string());
+        assert_eq!(context.repository_root.as_deref(), Some(context.workspace_root.as_str()));
+        assert!(context.branch.is_some());
+        assert!(context.head_commit.as_ref().is_some_and(|sha| sha.len() >= 40));
+        assert!(!context.is_linked_worktree);
+        assert!(context.has_uncommitted_changes);
+        assert_eq!(context.diff.as_ref().map(|diff| diff.files), Some(1));
+    }
+
+    #[test]
+    fn reports_detached_head_without_losing_repository_context() {
+        let repository = TestRepo::new();
+        git(&repository.0, &["checkout", "--quiet", "--detach", "HEAD"]);
+
+        let context = workspace_context(&repository.0).unwrap();
+
+        assert_eq!(context.branch, None);
+        assert!(context.head_commit.is_some());
+        assert!(!context.is_linked_worktree);
+        assert!(!context.has_uncommitted_changes);
+    }
+
+    #[test]
+    fn distinguishes_git_managed_and_non_repository_workspaces() {
+        let directory = TestDir::new();
+
+        let context = workspace_context(&directory.0).unwrap();
+
+        assert_eq!(context.repository_root, None);
+        assert_eq!(context.branch, None);
+        assert_eq!(context.head_commit, None);
+        assert_eq!(context.diff, None);
+        assert!(!context.is_linked_worktree);
+        assert!(!context.has_uncommitted_changes);
+        assert!(workspace_context(std::path::Path::new("relative")).is_err());
+    }
+}

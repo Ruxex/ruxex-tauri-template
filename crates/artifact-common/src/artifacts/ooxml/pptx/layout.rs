@@ -240,3 +240,85 @@ pub(super) fn presentation_imported_layout<R: std::io::Read + std::io::Seek>(
         json!({"id":format!("pptx-layout/{target}"),"name":name,"parentMasterId":master_info.as_ref().and_then(|master| master.get("id")).cloned(),"master":master_info,"placeholders":placeholders,"masterObjects":imported_master_objects,"layoutObjects":imported_layout_objects,"hasUnsupportedInheritedObjects":has_unsupported_inherited_objects}),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn archive(entries: &[(&str, &str)]) -> zip::ZipArchive<Cursor<Vec<u8>>> {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, contents) in entries {
+            writer
+                .start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            std::io::Write::write_all(&mut writer, contents.as_bytes()).unwrap();
+        }
+        zip::ZipArchive::new(writer.finish().unwrap()).unwrap()
+    }
+
+    fn placeholder(name: &str, text: &str) -> String {
+        format!(
+            r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="{name}"/><p:cNvSpPr txBox="1"/><p:nvPr><p:ph type="title" idx="2"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="9525" y="19050"/><a:ext cx="95250" cy="47625"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="112233"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr sz="1800" b="1"/><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>"#
+        )
+    }
+
+    #[test]
+    fn imported_layout_resolves_master_placeholders_and_reports_unsupported_artwork() {
+        let master_shape = placeholder("Master title", "Master default");
+        let layout_shape = placeholder("Layout title", "Layout title");
+        let layout_xml = format!(
+            r#"<p:sldLayout xmlns:p="p" xmlns:a="a" xmlns:r="r"><p:cSld name="RUXEX_LAYOUT - Summary"><p:spTree>{layout_shape}<p:graphicFrame></p:graphicFrame></p:spTree></p:cSld></p:sldLayout>"#
+        );
+        let master_xml = format!(
+            r#"<p:sldMaster xmlns:p="p" xmlns:a="a" xmlns:r="r"><p:cSld name="Corporate"><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></p:bgPr></p:bg><p:spTree>{master_shape}<p:graphicFrame></p:graphicFrame></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" accent1="accent1" hlink="hlink"/></p:sldMaster>"#
+        );
+        let mut zip = archive(&[
+            ("ppt/slideLayouts/slideLayout2.xml", &layout_xml),
+            (
+                "ppt/slideLayouts/_rels/slideLayout2.xml.rels",
+                r#"<Relationships><Relationship Id="rId1" Type="slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>"#,
+            ),
+            ("ppt/slideMasters/slideMaster1.xml", &master_xml),
+        ]);
+        let relationships = HashMap::from([(
+            "rId2".to_owned(),
+            ("../slideLayouts/slideLayout2.xml".to_owned(), String::new()),
+        )]);
+
+        let imported = presentation_imported_layout(&mut zip, &relationships).unwrap();
+        assert_eq!(imported["name"], "Summary");
+        assert_eq!(imported["master"]["name"], "Corporate");
+        assert_eq!(imported["master"]["background"]["ref"], "bg1");
+        assert_eq!(imported["master"]["colorMap"]["bg1"], "lt1");
+        assert_eq!(imported["placeholders"].as_array().unwrap().len(), 1);
+        assert_eq!(imported["placeholders"][0]["text"], "Layout title");
+        assert_eq!(imported["placeholders"][0]["index"], 2);
+        assert_eq!(imported["hasUnsupportedInheritedObjects"], true);
+    }
+
+    #[test]
+    fn imported_layout_uses_fallback_names_and_ignores_external_or_missing_layouts() {
+        let mut zip = archive(&[(
+            "ppt/slideLayouts/slideLayout7.xml",
+            r#"<p:sldLayout><p:cSld name="DEFAULT"><p:spTree/></p:cSld></p:sldLayout>"#,
+        )]);
+        let external = HashMap::from([(
+            "rId1".to_owned(),
+            ("slideLayout9.xml".to_owned(), "External".to_owned()),
+        )]);
+        assert!(presentation_imported_layout(&mut zip, &external).is_none());
+        let missing = HashMap::from([(
+            "rId2".to_owned(),
+            ("slideLayout8.xml".to_owned(), String::new()),
+        )]);
+        assert!(presentation_imported_layout(&mut zip, &missing).is_none());
+        let internal = HashMap::from([(
+            "rId3".to_owned(),
+            ("/ppt/slideLayouts/slideLayout7.xml".to_owned(), String::new()),
+        )]);
+        let imported = presentation_imported_layout(&mut zip, &internal).unwrap();
+        assert_eq!(imported["name"], "Imported Layout 7");
+        assert_eq!(imported["master"], Value::Null);
+    }
+}

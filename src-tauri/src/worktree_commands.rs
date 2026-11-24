@@ -50,6 +50,34 @@ mod tests {
     use super::{worktree_create, worktree_list, worktree_open, worktree_remove};
     use crate::worktree::{WorktreeCreateRequest, WorktreeRemoveRequest};
     use std::fs;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    fn git(root: &PathBuf, args: &[&str]) {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output);
+    }
+
+    fn repository() -> PathBuf {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("ruxex-worktree-command-test-{unique}"));
+        fs::create_dir_all(&root).unwrap();
+        git(&root, &["init", "-q"]);
+        git(&root, &["config", "user.email", "test@example.com"]);
+        git(&root, &["config", "user.name", "Ruxex Tests"]);
+        fs::write(root.join("README.md"), "test\n").unwrap();
+        git(&root, &["add", "README.md"]);
+        git(&root, &["commit", "-qm", "initial"]);
+        root
+    }
 
     #[test]
     fn commands_return_repository_errors_as_command_errors() {
@@ -78,6 +106,38 @@ mod tests {
             })
             .is_err()
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn commands_create_list_and_remove_a_worktree_through_the_command_contract() {
+        let root = repository();
+        let destination = root.join(".worktrees/feature");
+        let root_text = root.display().to_string();
+        let destination_text = destination.display().to_string();
+
+        let created = worktree_create(WorktreeCreateRequest {
+            root: root_text.clone(),
+            destination: destination_text.clone(),
+            branch: "feature".into(),
+        })
+        .unwrap();
+        assert_eq!(created.path, destination_text);
+        assert_eq!(created.branch.as_deref(), Some("feature"));
+
+        let listed = worktree_list(root_text.clone()).unwrap();
+        assert_eq!(listed.len(), 2);
+        assert!(listed.iter().any(|record| record.path == created.path));
+        assert!(!created.commit.is_empty());
+        assert!(created.clean);
+
+        worktree_remove(WorktreeRemoveRequest {
+            root: root_text.clone(),
+            path: created.path,
+            force: false,
+        })
+        .unwrap();
+        assert_eq!(worktree_list(root_text).unwrap().len(), 1);
         fs::remove_dir_all(root).unwrap();
     }
 }

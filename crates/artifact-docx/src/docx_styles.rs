@@ -1142,3 +1142,70 @@ pub(super) fn has_non_style_direct_child(xml: &str, parent: &str) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn style_normalization_removes_only_empty_wrappers_and_selected_direct_children() {
+        let empty_wrapper_xml = "<w:pPr><w:spacing></w:spacing><w:keepNext/><w:ind w:left=\"20\"/></w:pPr>";
+        assert_eq!(remove_empty_xml_wrappers(empty_wrapper_xml, "w:spacing"),
+            "<w:pPr><w:keepNext/><w:ind w:left=\"20\"/></w:pPr>");
+
+        let xml = "<w:pPr><w:spacing/><w:keepNext/><w:ind w:left=\"20\"/></w:pPr>";
+        let (updated, count) = remove_direct_children_from_block(
+            xml,
+            "w:pPr",
+            &["spacing", "keepNext"],
+        )
+        .unwrap();
+        assert_eq!(count, 2);
+        assert_eq!(updated, "<w:pPr><w:ind w:left=\"20\"/></w:pPr>");
+
+        let nested = "<w:root><w:pPr><w:spacing/></w:pPr><w:other><w:pPr><w:spacing/></w:pPr></w:other></w:root>";
+        let (updated, count) =
+            remove_direct_children_from_all(nested, "w:root", &["pPr"]).unwrap();
+        assert_eq!(count, 1);
+        assert!(updated.contains("<w:other><w:pPr>"));
+    }
+
+    #[test]
+    fn direct_child_range_parser_ignores_comments_and_nested_matches() {
+        let xml = "<!-- <w:spacing/> --><w:spacing/><w:wrapper><w:spacing/></w:wrapper><w:spacing w:after=\"1\"/>";
+        let ranges = direct_child_ranges(xml, 0, xml.len(), &["spacing"]).unwrap();
+        assert_eq!(ranges.len(), 2);
+        let selected = ranges
+            .iter()
+            .map(|(start, end)| &xml[*start..*end])
+            .collect::<Vec<_>>();
+        assert_eq!(selected, vec!["<w:spacing/>", "<w:spacing w:after=\"1\"/>"]);
+        assert!(direct_child_ranges("<w:spacing", 0, 10, &["spacing"]).is_err());
+    }
+
+    #[test]
+    fn style_merge_adds_compatible_namespaces_and_refuses_conflicting_bindings() {
+        let source = r#"<w:styles xmlns:w="urn:word" xmlns:w14="urn:w14"><w:style w:styleId="Body"/></w:styles>"#;
+        let target = r#"<w:styles xmlns:w="urn:word"><w:style w:styleId="body"/><w:style w:styleId="Other"/></w:styles>"#;
+        let (merged, ids) = merge_docx_styles(source, target, &BTreeMap::new()).unwrap();
+        assert_eq!(ids, vec!["Body"]);
+        assert!(merged.contains("xmlns:w14=\"urn:w14\""));
+        assert!(merged.contains("w:styleId=\"Body\""));
+        assert!(merged.contains("w:styleId=\"Other\""));
+        assert!(!merged.contains("w:styleId=\"body\""));
+
+        let conflict = target.replace("urn:word", "urn:other");
+        assert!(merge_docx_styles(source, &conflict, &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn imported_style_numbering_ids_are_remapped_only_when_a_mapping_exists() {
+        let style = r#"<w:style w:styleId="List"><w:pPr><w:numPr><w:numId w:val="3"/></w:numPr><w:numPr><w:numId w:val="8"/></w:numPr></w:pPr></w:style>"#;
+        let map = BTreeMap::from([("3".to_owned(), "12".to_owned())]);
+
+        let updated = remap_style_numbering_ids(style, &map).unwrap();
+
+        assert!(updated.contains("w:val=\"12\""));
+        assert!(updated.contains("w:val=\"8\""));
+    }
+}

@@ -645,4 +645,48 @@ mod tests {
             json!({"uri":"https://example.com","isExternal":true})
         );
     }
+
+    #[test]
+    fn presentation_objects_map_placeholder_patterns_connectors_shadows_and_table_styles() {
+        let xml = r#"<p:sld><p:spTree>
+            <p:sp><p:nvSpPr><p:cNvPr id="4" name="Title"/><p:cNvSpPr txBox="1"/><p:nvPr><p:ph type="title" idx="2"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="9525" y="19050"/><a:ext cx="95250" cy="47625"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd fmla="val 25000"/></a:avLst></a:prstGeom><a:pattFill prst="pct20"><a:fgClr><a:srgbClr val="112233"/></a:fgClr><a:bgClr><a:srgbClr val="AABBCC"/></a:bgClr></a:pattFill><a:ln w="19050"><a:solidFill><a:srgbClr val="445566"/></a:solidFill></a:ln><a:outerShdw blurRad="9525" dist="19050" dir="5400000"><a:srgbClr val="000000"><a:alpha val="50000"/></a:srgbClr></a:outerShdw></p:spPr><p:txBody><a:p><a:pPr><a:defRPr sz="1800" b="1"/></a:pPr><a:r><a:t>Overview</a:t></a:r></a:p></p:txBody></p:sp>
+            <p:cxnSp><p:nvCxnSpPr><p:cNvPr id="5" name="Connector"/><p:cNvCxnSpPr><a:stCxn id="4" idx="1"/><a:endCxn id="7" idx="2"/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9525" cy="9525"/></a:xfrm><a:prstGeom prst="bentConnector3"/><a:ln cap="rnd"><a:round/></a:ln></p:spPr></p:cxnSp>
+        <p:graphicFrame><a:xfrm><a:off x="9525" y="19050"/><a:ext cx="38100" cy="28575"/></a:xfrm><a:graphic><a:graphicData><a:tbl><a:tblPr><a:tableStyleId val="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/></a:tblPr><a:tblGrid><a:gridCol w="19050"/><a:gridCol w="19050"/></a:tblGrid><a:tr h="9525"><a:tc><a:txBody><a:p><a:r><a:t>Header</a:t></a:r></a:p></a:txBody><a:tcPr anchor="ctr" marL="9525"><a:solidFill><a:srgbClr val="ABCDEF"/></a:solidFill><a:lnL w="19050"><a:solidFill><a:srgbClr val="123456"/></a:solidFill></a:lnL></a:tcPr></a:tc><a:tc><a:txBody><a:p><a:r><a:t>Value</a:t></a:r></a:p></a:txBody><a:tcPr anchor="b" marT="4762"><a:noFill/></a:tcPr></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>
+        </p:spTree></p:sld>"#;
+        let objects = presentation_slide_objects(
+            xml,
+            vec![],
+            &HashMap::new(),
+            &HashMap::new(),
+            &HashMap::new(),
+        );
+
+        let title = &objects[0];
+        assert_eq!(title["kind"], "text");
+        assert_eq!(title["options"]["placeholderType"], "title");
+        assert_eq!(title["options"]["placeholderIndex"], 2);
+        assert_eq!(title["options"]["textStyle"]["bold"], true);
+        assert_eq!(title["options"]["fill"]["pattern"]["type"], "percent20");
+        assert_eq!(title["options"]["line"]["fill"], "#445566");
+        assert_eq!(title["options"]["line"]["width"], 2.0);
+        assert!(title["options"]["shadow"].as_str().unwrap().contains("#000000/50"));
+
+        let connector = &objects[1];
+        assert_eq!(connector["shape"], "line");
+        assert_eq!(connector["options"]["connector"]["kind"], "elbow");
+        assert_eq!(connector["options"]["connector"]["cap"], "round");
+        assert_eq!(connector["options"]["connector"]["fromPptxId"], 4);
+        assert_eq!(connector["options"]["connector"]["toIdx"], 2);
+
+        let table = &objects[2];
+        assert_eq!(table["kind"], "table");
+        assert_eq!(table["options"]["style"], "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
+        assert_eq!(table["options"]["columnWidths"], json!([2.0, 2.0]));
+        assert_eq!(table["options"]["rowHeights"], json!([1.0]));
+        assert_eq!(table["cellOptions"][0][0]["fill"], "#ABCDEF");
+        assert_eq!(table["cellOptions"][0][0]["anchor"], "middle");
+        assert_eq!(table["cellOptions"][0][0]["margins"]["left"], 1.0);
+        assert_eq!(table["cellOptions"][0][0]["borders"]["left"]["width"], 2.0);
+        assert_eq!(table["cellOptions"][0][1]["anchor"], "bottom");
+    }
 }

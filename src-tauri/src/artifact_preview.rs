@@ -666,8 +666,9 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        PreviewSheet, escape_xml, ooxml_preview_annotations, preview_format, read_ooxml_sections,
-        read_preview_sections, read_zip_text, render_svg, truncate_text, validate_preview_path,
+        PreviewSheet, escape_xml, ooxml_preview_annotations, preview_artifact, preview_format,
+        read_ooxml_sections, read_preview_sections, read_zip_text, render_svg, save_artifact,
+        truncate_text, validate_preview_path,
     };
     use ruxex_artifact_engine::artifact_pdf::{PdfPageSpec, PdfTextBlock, create_pdf_bytes};
 
@@ -762,6 +763,62 @@ mod tests {
         let error = validate_preview_path(&link, &[root.as_path()]).unwrap_err();
         assert!(error.contains("regular file"));
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn preview_command_renders_an_allowed_document_and_save_enforces_destination_contract() {
+        let workspace = std::env::current_dir().unwrap();
+        let root = workspace.join(format!(
+            ".ruxex-preview-command-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("report.docx");
+        write_zip(
+            &source,
+            &[("word/document.xml", br#"<w:document><w:body><w:p><w:r><w:t>Quarterly plan</w:t></w:r></w:p></w:body></w:document>"#)],
+        );
+
+        let preview = preview_artifact(source.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(preview.format, "docx");
+        assert_eq!(preview.sheets, 1);
+        assert_eq!(preview.rows, 1);
+        assert_eq!(preview.columns, 1);
+        assert_eq!(preview.pages[0].label, "Document");
+        assert!(preview.pages[0].data_url.contains("data:image/svg+xml;base64,"));
+        assert_eq!(preview.data_url, preview.pages[0].data_url);
+
+        assert!(save_artifact(
+            source.to_string_lossy().into_owned(),
+            "relative.docx".to_string()
+        )
+        .is_err());
+        assert!(save_artifact(
+            source.to_string_lossy().into_owned(),
+            root.join("report.pdf").to_string_lossy().into_owned()
+        )
+        .is_err());
+        assert_eq!(
+            save_artifact(
+                source.to_string_lossy().into_owned(),
+                source.to_string_lossy().into_owned()
+            )
+            .unwrap(),
+            source.to_string_lossy()
+        );
+
+        let destination = root.join("copy.docx");
+        save_artifact(
+            source.to_string_lossy().into_owned(),
+            destination.to_string_lossy().into_owned(),
+        )
+        .unwrap();
+        assert_eq!(fs::read(&destination).unwrap(), fs::read(&source).unwrap());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

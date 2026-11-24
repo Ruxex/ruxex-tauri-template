@@ -130,7 +130,7 @@ pub(super) fn presentation_slide_images<R: std::io::Read + std::io::Seek>(
                 .and_then(|attributes| attributes.get("r:id"))
                 .and_then(|id| relationships.get(id))
                 .filter(|(_, target_mode)| target_mode == "External")
-                .map(|(uri, _)| json!({"uri":uri,"isExternal":true}));
+                .map(|(uri, _)| json!({"uri":ooxml::decode_entities(uri),"isExternal":true}));
             Some((
                 offset,
                 json!({"kind":"image","src":format!("data:{mime};base64,{data}"),"altText":alt_text,"hyperlink":hyperlink,"options":options}),
@@ -181,4 +181,76 @@ pub(super) fn presentation_fill_image_sources<R: std::io::Read + std::io::Seek>(
             Some((relationship_id, src))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn archive(entries: &[(&str, &[u8])]) -> zip::ZipArchive<Cursor<Vec<u8>>> {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, contents) in entries {
+            writer
+                .start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            std::io::Write::write_all(&mut writer, contents).unwrap();
+        }
+        zip::ZipArchive::new(writer.finish().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn imported_picture_preserves_geometry_crop_alt_text_and_external_link() {
+        let relationship = br#"<Relationships><Relationship Id="image" Type="image" Target="../media/photo.JPEG"/><Relationship Id="link" Type="hyperlink" Target="https://example.com/review?a=1&amp;b=2" TargetMode="External"/></Relationships>"#;
+        let image_bytes = b"jpeg fixture bytes";
+        let mut zip = archive(&[
+            ("ppt/slides/_rels/slide1.xml.rels", relationship),
+            ("ppt/media/photo.JPEG", image_bytes),
+        ]);
+        let slide = r#"<p:sld><p:pic><p:nvPicPr><p:cNvPr id="2" name="Photo" descr="Customer screenshot"><a:hlinkClick r:id="link"/></p:cNvPr></p:nvPicPr><p:blipFill><a:blip r:embed="image"/><a:srcRect l="10000" t="20000" r="30000" b="40000"/></p:blipFill><p:spPr><a:xfrm rot="90000" flipH="1" flipV="true"><a:off x="9525" y="19050"/><a:ext cx="95250" cy="47625"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd fmla="val 25000"/></a:avLst></a:prstGeom></p:spPr></p:pic></p:sld>"#;
+
+        let images = presentation_slide_images(&mut zip, "ppt/slides/slide1.xml", slide);
+        assert_eq!(images.len(), 1);
+        assert_eq!(images[0].1["kind"], "image");
+        assert_eq!(images[0].1["altText"], "Customer screenshot");
+        assert_eq!(images[0].1["hyperlink"]["uri"], "https://example.com/review?a=1&b=2");
+        assert_eq!(images[0].1["src"], format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(image_bytes)));
+        assert_eq!(images[0].1["options"]["x"], 1.0);
+        assert_eq!(images[0].1["options"]["y"], 2.0);
+        assert_eq!(images[0].1["options"]["w"], 10.0);
+        assert_eq!(images[0].1["options"]["h"], 5.0);
+        assert_eq!(images[0].1["options"]["rotation"], 1.5);
+        assert_eq!(images[0].1["options"]["flipHorizontal"], true);
+        assert_eq!(images[0].1["options"]["flipVertical"], true);
+        assert_eq!(images[0].1["options"]["geometry"], "roundRect");
+        assert_eq!(images[0].1["options"]["borderRadius"], 1.25);
+        assert_eq!(images[0].1["options"]["crop"], json!({"left":0.1,"top":0.2,"right":0.3,"bottom":0.4}));
+    }
+
+    #[test]
+    fn picture_import_skips_unreadable_relationships_and_fill_imports_only_embedded_images() {
+        let relationships_xml = br#"<Relationships><Relationship Id="local" Target="../media/fill.png"/><Relationship Id="remote" Target="https://example.com/fill.png" TargetMode="External"/><Relationship Id="unknown" Target="../media/fill.webp"/></Relationships>"#;
+        let image_bytes = b"png fixture bytes";
+        let mut zip = archive(&[
+            ("ppt/slides/_rels/slide2.xml.rels", relationships_xml),
+            ("ppt/media/fill.png", image_bytes),
+        ]);
+        let slide = r#"<p:sld><p:pic><p:blipFill><a:blip r:embed="missing"/></p:blipFill></p:pic><p:pic><p:blipFill><a:blip r:embed="unknown"/></p:blipFill></p:pic><p:sp><p:spPr><a:blipFill><a:blip r:embed="local"/></a:blipFill></p:spPr></p:sp><p:sp><p:spPr><a:blipFill><a:blip r:embed="remote"/></a:blipFill></p:spPr></p:sp></p:sld>"#;
+        let relationships = HashMap::from([
+            ("local".to_owned(), ("../media/fill.png".to_owned(), String::new())),
+            ("remote".to_owned(), ("https://example.com/fill.png".to_owned(), "External".to_owned())),
+            ("unknown".to_owned(), ("../media/fill.webp".to_owned(), String::new())),
+        ]);
+
+        assert!(presentation_slide_images(&mut zip, "ppt/slides/slide2.xml", slide).is_empty());
+        let fills = presentation_fill_image_sources(
+            &mut zip,
+            "ppt/slides/slide2.xml",
+            slide,
+            &relationships,
+        );
+        assert_eq!(fills.len(), 1);
+        assert_eq!(fills["local"], format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(image_bytes)));
+        assert!(presentation_slide_images(&mut zip, "ppt/slides/missing.xml", slide).is_empty());
+    }
 }

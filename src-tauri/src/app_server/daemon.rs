@@ -410,7 +410,8 @@ pub(super) fn terminate_process(pid: u32) -> Result<(), String> {
 mod tests {
     use super::{
         DaemonSocketProbe, canonicalize_existing_prefix, client_physical_socket_path,
-        force_terminate_process, recovered_daemon_output, stop_recovered_daemon, terminate_process,
+        force_stop_app_server_daemon, force_terminate_process, recovered_daemon_output,
+        stop_recovered_daemon, terminate_process, version_from_client,
     };
     use ruxex::desktop::daemon::{BackendKind, LifecycleStatus};
     use ruxex::desktop::utils::absolute_path::AbsolutePathBuf;
@@ -486,6 +487,37 @@ mod tests {
                 .is_err()
         );
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn version_fallback_reports_both_unavailable_socket_candidates() {
+        let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = temp_dir("version-fallback");
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
+        let error = version_from_client(
+            &crate::desktop_config::default_config(),
+            anyhow::anyhow!("managed CLI is unavailable"),
+        )
+        .await
+        .unwrap_err();
+        assert!(error.message.contains("managed CLI is unavailable"));
+        assert!(error.message.contains("physical socket probe failed"));
+        assert!(error.message.contains("failed to connect to"));
+        drop(_home_override);
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn force_stop_without_a_live_socket_or_pid_file_reports_not_running() {
+        let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = temp_dir("force-stop-idle");
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
+        let error = force_stop_app_server_daemon().await.unwrap_err();
+        assert!(error.message.contains("not running"));
+        assert!(error.message.contains("no live socket or PID file"));
+        drop(_home_override);
+        fs::remove_dir_all(home).unwrap();
     }
 
     #[cfg(unix)]

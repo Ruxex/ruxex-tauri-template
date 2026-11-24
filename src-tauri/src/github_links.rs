@@ -183,7 +183,7 @@ pub(crate) fn github_thread_links_list(
 ) -> CommandResult<Vec<GitHubObjectThreadLink>> {
     let _guard = lock(&state)?;
     let home = links_home()?;
-    validate_thread(&thread)?;
+    let thread = normalize_thread(thread)?;
     Ok(load(&home)?
         .object_thread_links
         .into_iter()
@@ -225,7 +225,7 @@ pub(crate) fn github_object_thread_link_remove(
     let _guard = lock(&state)?;
     let home = links_home()?;
     let object = normalize_object(object)?;
-    validate_thread(&thread)?;
+    let thread = normalize_thread(thread)?;
     let mut file = load(&home)?;
     let before = file.object_thread_links.len();
     file.object_thread_links
@@ -331,7 +331,7 @@ fn normalize_object_thread_link(
         .branch
         .map(|branch| required_text(&branch, "branch"))
         .transpose()?;
-    validate_thread(&link.thread)?;
+    link.thread = normalize_thread(link.thread)?;
     Ok(link)
 }
 
@@ -358,10 +358,11 @@ fn normalize_repository(mut repository: GitHubRepository) -> CommandResult<GitHu
     Ok(repository)
 }
 
-fn validate_thread(thread: &AgentThreadReference) -> CommandResult<()> {
-    required_text(&thread.app_server_connection_id, "App Server connection ID")?;
-    required_text(&thread.thread_id, "thread ID")?;
-    Ok(())
+fn normalize_thread(mut thread: AgentThreadReference) -> CommandResult<AgentThreadReference> {
+    thread.app_server_connection_id =
+        required_text(&thread.app_server_connection_id, "App Server connection ID")?;
+    thread.thread_id = required_text(&thread.thread_id, "thread ID")?;
+    Ok(thread)
 }
 
 fn normalize_absolute_path(value: &str, label: &str) -> CommandResult<String> {
@@ -483,4 +484,271 @@ fn save(home: &Path, file: &GitHubLinksFile) -> CommandResult<()> {
 
 fn invalid_data(message: impl Into<String>) -> crate::error::DesktopAppServerError {
     command_error(DesktopAppServerErrorKind::Initialization, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct TestHome(PathBuf);
+
+    impl TestHome {
+        fn new() -> Self {
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            Self(std::env::temp_dir().join(format!("ruxex-github-links-{unique}")))
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TestHome {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn repository() -> GitHubRepository {
+        GitHubRepository {
+            host: " GITHUB.COM ".to_owned(),
+            owner: "Ruxex".to_owned(),
+            name: "Template".to_owned(),
+            repository_id: Some(" 123 ".to_owned()),
+        }
+    }
+
+    fn object(kind: GitHubObjectKind, number: u64) -> GitHubObject {
+        GitHubObject {
+            repository: repository(),
+            kind,
+            number,
+            node_id: None,
+        }
+    }
+
+    #[test]
+    fn normalization_canonicalizes_hosts_and_absolute_paths_and_rejects_missing_identity() {
+        let cwd = std::env::current_dir().unwrap();
+        let binding = normalize_binding(WorkspaceRepositoryBinding {
+            workspace_root: cwd.join(".").display().to_string(),
+            repository_root: cwd.display().to_string(),
+            remote_name: " origin ".to_owned(),
+            repository: repository(),
+        })
+        .unwrap();
+        assert_eq!(binding.workspace_root, cwd.display().to_string());
+        assert_eq!(binding.repository.host, "github.com");
+        assert_eq!(binding.repository.repository_id.as_deref(), Some("123"));
+        assert_eq!(binding.remote_name, "origin");
+
+        let invalid = normalize_object(object(GitHubObjectKind::Issue, 0)).unwrap_err();
+        assert!(invalid.message.contains("must be positive"));
+        let mut missing_host = repository();
+        missing_host.host = "  ".to_owned();
+        assert!(normalize_repository(missing_host).is_err());
+        assert!(normalize_absolute_path("relative/path", "workspace root").is_err());
+    }
+
+    #[test]
+    fn object_thread_links_validate_thread_and_optional_checkout_metadata() {
+        let cwd = std::env::current_dir().unwrap();
+        let link = normalize_object_thread_link(GitHubObjectThreadLink {
+            object: object(GitHubObjectKind::PullRequest, 27),
+            thread: AgentThreadReference {
+                app_server_connection_id: " connection ".to_owned(),
+                thread_id: " thread ".to_owned(),
+            },
+            workspace_root: cwd.display().to_string(),
+            checkout_path: Some(cwd.join(".").display().to_string()),
+            branch: Some(" feature/update ".to_owned()),
+        })
+        .unwrap();
+        assert_eq!(link.thread.thread_id, "thread");
+        assert_eq!(link.branch.as_deref(), Some("feature/update"));
+        assert_eq!(link.checkout_path.as_deref(), Some(cwd.display().to_string().as_str()));
+
+        let mut invalid = link;
+        invalid.thread.thread_id.clear();
+        assert!(normalize_object_thread_link(invalid).is_err());
+    }
+
+    #[test]
+    fn repository_and_object_identity_use_stable_ids_when_present() {
+        let by_id = GitHubRepository {
+            host: "github.com".to_owned(),
+            owner: "old-name".to_owned(),
+            name: "old-repo".to_owned(),
+            repository_id: Some("123".to_owned()),
+        };
+        let renamed = GitHubRepository {
+            host: "GITHUB.COM".to_owned(),
+            owner: "new-name".to_owned(),
+            name: "new-repo".to_owned(),
+            repository_id: Some("123".to_owned()),
+        };
+        assert!(same_repository(&by_id, &renamed));
+        assert!(!same_repository(&by_id, &GitHubRepository {
+            repository_id: Some("456".to_owned()), ..renamed.clone()
+        }));
+
+        let mut issue_a = object(GitHubObjectKind::Issue, 12);
+        issue_a.node_id = Some("NODE-1".to_owned());
+        let mut issue_b = object(GitHubObjectKind::Issue, 99);
+        issue_b.node_id = Some("NODE-1".to_owned());
+        assert!(same_object(&issue_a, &issue_b));
+        issue_b.kind = GitHubObjectKind::PullRequest;
+        assert!(!same_object(&issue_a, &issue_b));
+    }
+
+    #[test]
+    fn association_store_defaults_migrates_schema_and_rejects_unknown_versions() {
+        let home = TestHome::new();
+        assert_eq!(load(home.path()).unwrap(), GitHubLinksFile::default());
+
+        fs::create_dir_all(home.path()).unwrap();
+        fs::write(links_path(home.path()), r#"{"schemaVersion":0}"#).unwrap();
+        assert_eq!(load(home.path()).unwrap().schema_version, CURRENT_SCHEMA_VERSION);
+
+        fs::write(links_path(home.path()), r#"{"schemaVersion":2}"#).unwrap();
+        assert!(load(home.path()).unwrap_err().message.contains("newer Ruxex version"));
+        fs::write(links_path(home.path()), "not json").unwrap();
+        assert!(load(home.path()).is_err());
+    }
+
+    #[test]
+    fn association_store_saves_a_complete_reopenable_document() {
+        let home = TestHome::new();
+        let file = GitHubLinksFile {
+            repository_bindings: vec![WorkspaceRepositoryBinding {
+                workspace_root: "/workspace".to_owned(),
+                repository_root: "/workspace".to_owned(),
+                remote_name: "origin".to_owned(),
+                repository: GitHubRepository {
+                    host: "github.com".to_owned(),
+                    owner: "ruxex".to_owned(),
+                    name: "template".to_owned(),
+                    repository_id: None,
+                },
+            }],
+            ..GitHubLinksFile::default()
+        };
+        save(home.path(), &file).unwrap();
+        assert_eq!(load(home.path()).unwrap(), file);
+        assert!(!home.path().join("github-links.json.tmp").exists());
+    }
+
+    #[test]
+    fn object_thread_and_pr_issue_associations_are_idempotent_and_persisted() {
+        let _env_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = TestHome::new();
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(home.path());
+        let state = GitHubLinkState::default();
+        let cwd = std::env::current_dir().unwrap();
+        let link = GitHubObjectThreadLink {
+            object: object(GitHubObjectKind::Issue, 51),
+            thread: AgentThreadReference {
+                app_server_connection_id: " connection ".to_owned(),
+                thread_id: " review-thread ".to_owned(),
+            },
+            workspace_root: cwd.display().to_string(),
+            checkout_path: None,
+            branch: Some(" feature ".to_owned()),
+        };
+        let saved = add_object_thread_link(&state, link.clone()).unwrap();
+        assert_eq!(saved.thread.thread_id, "review-thread");
+        assert_eq!(add_object_thread_link(&state, link).unwrap(), saved);
+        assert_eq!(load(home.path()).unwrap().object_thread_links, vec![saved]);
+
+        let pull_request = object(GitHubObjectKind::PullRequest, 84);
+        let issue = object(GitHubObjectKind::Issue, 51);
+        let relation = add_pull_request_issue_link_record(
+            &state,
+            pull_request.clone(),
+            issue.clone(),
+        )
+        .unwrap();
+        assert_eq!(
+            add_pull_request_issue_link_record(&state, pull_request.clone(), issue.clone()).unwrap(),
+            relation
+        );
+        let saved = load(home.path()).unwrap();
+        assert_eq!(saved.pull_request_issue_links, vec![relation]);
+        assert!(add_pull_request_issue_link_record(&state, issue, pull_request).is_err());
+
+        drop(_home_override);
+    }
+
+    #[test]
+    fn tauri_commands_filter_replace_query_and_remove_repository_links() {
+        use tauri::Manager;
+
+        let _env_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
+        let home = TestHome::new();
+        let _home_override = crate::desktop::TestRuxexHomeOverride::set(home.path());
+        let app = tauri::test::mock_builder()
+            .manage(GitHubLinkState::default())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let cwd = std::env::current_dir().unwrap();
+        let root = cwd.display().to_string();
+        github_repository_binding_save(
+            app.state(),
+            WorkspaceRepositoryBinding {
+                workspace_root: root.clone(),
+                repository_root: root.clone(),
+                remote_name: "origin".to_string(),
+                repository: repository(),
+            },
+        )
+        .unwrap();
+        let mut replacement_repo = repository();
+        replacement_repo.owner = "renamed-owner".to_string();
+        let replacement = normalize_binding(WorkspaceRepositoryBinding {
+            workspace_root: root.clone(),
+            repository_root: root.clone(),
+            remote_name: "origin".to_string(),
+            repository: replacement_repo,
+        })
+        .unwrap();
+        github_repository_binding_save(app.state(), replacement.clone()).unwrap();
+        assert_eq!(
+            github_repository_bindings_list(app.state(), Some(root.clone())).unwrap(),
+            [replacement]
+        );
+        assert!(github_repository_bindings_list(app.state(), Some("/elsewhere".to_string()))
+            .unwrap()
+            .is_empty());
+
+        let issue = object(GitHubObjectKind::Issue, 51);
+        let thread = AgentThreadReference {
+            app_server_connection_id: "desktop".to_string(),
+            thread_id: "review-thread".to_string(),
+        };
+        let link = normalize_object_thread_link(GitHubObjectThreadLink {
+            object: issue.clone(),
+            thread: thread.clone(),
+            workspace_root: root,
+            checkout_path: None,
+            branch: Some("feature/review".to_string()),
+        })
+        .unwrap();
+        github_object_thread_link_add(app.state(), link.clone()).unwrap();
+        assert_eq!(github_object_thread_links_list(app.state(), issue.clone()).unwrap(), [link.clone()]);
+        assert_eq!(github_thread_links_list(app.state(), thread.clone()).unwrap(), [link]);
+        github_object_thread_link_remove(app.state(), issue.clone(), thread).unwrap();
+        assert!(github_object_thread_links_list(app.state(), issue.clone()).unwrap().is_empty());
+
+        let pull_request = object(GitHubObjectKind::PullRequest, 84);
+        github_pull_request_issue_link_add(app.state(), pull_request.clone(), issue.clone()).unwrap();
+        assert_eq!(github_pull_request_issue_links_list(app.state(), pull_request.clone()).unwrap().len(), 1);
+        assert_eq!(github_issue_pull_request_links_list(app.state(), issue.clone()).unwrap().len(), 1);
+        assert!(github_pull_request_issue_links_list(app.state(), issue).unwrap_err().message.contains("must be a pull request"));
+        assert!(github_issue_pull_request_links_list(app.state(), pull_request).unwrap_err().message.contains("must be an Issue"));
+    }
+
 }

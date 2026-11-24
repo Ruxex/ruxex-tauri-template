@@ -199,3 +199,57 @@ pub(super) fn conditional_visual_rule(
     }
     Some(output)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn color_scales_require_matching_supported_thresholds_and_colors() {
+        let rule = r#"<cfRule><colorScale><cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/><color rgb="FF0000FF"/></colorScale></cfRule>"#;
+        let parsed = conditional_visual_rule("colorScale", rule).unwrap();
+        assert_eq!(parsed["colors"], json!(["#FF0000", "#00FF00", "#0000FF"]));
+        assert_eq!(parsed["thresholds"], json!([
+            {"type":"min"}, {"type":"percentile", "value":50.0}, {"type":"max"}
+        ]));
+
+        let mismatched = r#"<cfRule><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/><color rgb="FF0000FF"/></colorScale></cfRule>"#;
+        assert!(conditional_visual_rule("colorScale", mismatched).is_none());
+    }
+
+    #[test]
+    fn data_bars_preserve_display_options_and_reject_unknown_xml() {
+        let rule = r#"<cfRule><dataBar minLength="0" maxLength="100" showValue="0" gradient="false"><cfvo type="min"/><cfvo type="max"/><color rgb="FF638EC6"/></dataBar></cfRule>"#;
+        let parsed = conditional_visual_rule("dataBar", rule).unwrap();
+        assert_eq!(parsed["color"], json!("#638EC6"));
+        assert_eq!(parsed["showValue"], json!(false));
+        assert_eq!(parsed["gradient"], json!(false));
+        assert_eq!(parsed["thresholds"], json!([{"type":"min"}, {"type":"max"}]));
+
+        let unsupported = r#"<cfRule><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF638EC6"/><extLst><ext/></extLst><future/></dataBar></cfRule>"#;
+        assert!(conditional_visual_rule("dataBar", unsupported).is_none());
+    }
+
+    #[test]
+    fn icon_sets_map_legacy_names_and_validate_threshold_count() {
+        let legacy = r#"<cfRule><iconSet iconSet="3Stars" showValue="0" reverse="1"><cfvo type="min"/><cfvo type="percent" val="50"/><cfvo type="max"/></iconSet></cfRule>"#;
+        let parsed = conditional_visual_rule("iconSet", legacy).unwrap();
+        assert_eq!(parsed["iconType"], json!("threeStars"));
+        assert_eq!(parsed["iconOnly"], json!(true));
+        assert_eq!(parsed["reverse"], json!(true));
+        assert!(!parsed.contains_key("showValue"));
+
+        let invalid = r#"<cfRule><iconSet iconSet="4Arrows"><cfvo type="min"/><cfvo type="max"/></iconSet></cfRule>"#;
+        assert!(conditional_visual_rule("iconSet", invalid).is_none());
+        assert!(conditional_visual_rule("futureIcon", "<cfRule/>").is_none());
+    }
+
+    #[test]
+    fn thresholds_reject_out_of_range_percentages_and_false_gte() {
+        assert_eq!(conditional_threshold("<cfvo type=\"num\" val=\"2.5\"/>"), Some(json!({"type":"num", "value":2.5})));
+        assert!(conditional_threshold("<cfvo type=\"percent\" val=\"101\"/>").is_none());
+        assert!(conditional_threshold("<cfvo type=\"num\" val=\"2\" gte=\"0\"/>").is_none());
+        assert!(conditional_threshold("<cfvo type=\"future\"/>").is_none());
+        assert_eq!(xml_boolean(&std::collections::HashMap::new(), "flag", false), Some(false));
+    }
+}

@@ -246,4 +246,156 @@ fn create_token() -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-\n
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::net::TcpListener;
+
+    #[test]
+    fn generated_tokens_have_the_expected_entropy_encoding() {
+        let first = create_token();
+        let second = create_token();
+        assert_eq!(first.len(), 64);
+        assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert_ne!(first, second);
+    }
+
+    #[test]
+    fn descriptor_round_trips_and_is_private_on_unix() {
+        let path = std::env::temp_dir().join(format!("browser-use-{}.json", create_token()));
+        let descriptor = BridgeDescriptor { port: 31_415, token: create_token() };
+        write_descriptor(&path, &descriptor).unwrap();
+        let contents: BridgeDescriptor = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(contents.port, descriptor.port);
+        assert_eq!(contents.token, descriptor.token);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let _ = fs::remove_file(path);
+    }
+
+    #[tokio::test]
+    async fn call_rejects_disconnected_and_oversized_requests_before_dispatch() {
+        let state = BrowserUseState::default();
+        let error = state.call("tabs.list".to_owned(), serde_json::json!({})).await.unwrap_err();
+        assert!(error.message.contains("not connected"));
+
+        let huge_arguments = serde_json::json!({"data":"x".repeat(MAX_TOOL_REQUEST_BYTES)});
+        let error = state.call("tabs.list".to_owned(), huge_arguments).await.unwrap_err();
+        assert!(error.message.contains("size limit"));
+    }
+
+    #[tokio::test]
+    async fn framing_rejects_empty_oversized_and_malformed_messages() {
+        for (length, bytes, expected) in [
+            (0_u32, Vec::new(), "size is invalid"),
+            ((MAX_MESSAGE_BYTES + 1) as u32, Vec::new(), "size is invalid"),
+            (1_u32, vec![b'{'], "EOF while parsing"),
+        ] {
+            let (mut writer, mut reader) = tokio::io::duplex(64);
+            writer.write_u32_le(length).await.unwrap();
+            writer.write_all(&bytes).await.unwrap();
+            drop(writer);
+            let error = read_message(&mut reader).await.unwrap_err();
+            assert!(error.to_string().contains(expected), "{error}");
+        }
+    }
+
+    #[tokio::test]
+    async fn native_host_output_enforces_its_limit_before_writing_a_frame() {
+        let (mut writer, mut reader) = tokio::io::duplex(8);
+        let error = write_message(
+            &mut writer,
+            &serde_json::json!({"payload":"x".repeat(MAX_NATIVE_HOST_OUTPUT_BYTES)}),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("size limit"));
+
+        drop(writer);
+        use tokio::io::AsyncReadExt;
+        let mut bytes = [0_u8; 1];
+        assert_eq!(reader.read(&mut bytes).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn disconnected_extension_cleans_up_the_pending_request() {
+        let state = BrowserUseState::default();
+        let (sender, receiver) = mpsc::unbounded_channel();
+        *state.outgoing.lock().await = Some(sender);
+        drop(receiver);
+
+        let error = state
+            .call("tabs.get".to_owned(), serde_json::json!({"tabId":3}))
+            .await
+            .unwrap_err();
+        assert!(error.message.contains("extension disconnected"));
+        assert!(state.pending.lock().await.is_empty());
+    }
+
+    #[test]
+    fn native_host_rejects_origins_outside_the_configured_extension() {
+        assert!(run_native_messaging_host("https://example.com").unwrap_err().contains("origin is invalid"));
+        assert!(run_native_messaging_host("chrome-extension://another-extension/").unwrap_err().contains("not allowed"));
+    }
+
+    #[tokio::test]
+    async fn host_handshake_checks_extension_identity_and_shared_secret() {
+        for hello in [
+            serde_json::json!({"kind":"hello","token":"secret","extensionId":"wrong"}),
+            serde_json::json!({"kind":"hello","token":"wrong","extensionId":EXTENSION_ID}),
+            serde_json::json!({"kind":"call","token":"secret","extensionId":EXTENSION_ID}),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let (stream, _) = listener.accept().await.unwrap();
+                serve_host(stream, BrowserUseState::default(), "secret").await
+            });
+            let mut client = TcpStream::connect(address).await.unwrap();
+            write_message(&mut client, &hello).await.unwrap();
+            let error = server.await.unwrap().unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        }
+    }
+
+    #[tokio::test]
+    async fn connected_host_relays_calls_and_correlates_results_by_request_id() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let state = BrowserUseState::default();
+        let server = {
+            let state = state.clone();
+            tokio::spawn(async move {
+                let (stream, _) = listener.accept().await.unwrap();
+                serve_host(stream, state, "private-token").await
+            })
+        };
+        let mut host = TcpStream::connect(address).await.unwrap();
+        write_message(&mut host, &serde_json::json!({
+            "kind":"hello", "token":"private-token", "extensionId":EXTENSION_ID
+        })).await.unwrap();
+        assert_eq!(read_message(&mut host).await.unwrap()["kind"], "ready");
+
+        let call_state = state.clone();
+        let call = tokio::spawn(async move {
+            call_state.call("tabs.get".to_owned(), serde_json::json!({"tabId":7})).await
+        });
+        let request = read_message(&mut host).await.unwrap();
+        assert_eq!(request["kind"], "call");
+        assert_eq!(request["tool"], "tabs.get");
+        assert_eq!(request["arguments"]["tabId"], 7);
+        let request_id = request["requestId"].as_str().unwrap().to_owned();
+        write_message(&mut host, &serde_json::json!({
+            "kind":"result", "requestId":request_id, "payload":{"title":"Review"}
+        })).await.unwrap();
+        assert_eq!(call.await.unwrap().unwrap(), serde_json::json!({"title":"Review"}));
+
+        drop(host);
+        let _ = server.await;
+        assert!(state.outgoing.lock().await.is_none());
+    }
+}
