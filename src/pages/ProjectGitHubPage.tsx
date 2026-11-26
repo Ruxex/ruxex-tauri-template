@@ -13,7 +13,13 @@ import { ErrorState, LoadingState } from "@/components/base/common/AsyncState";
 import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
 import { PageContainer } from "@/components/feature/layout/PageContainer";
 import { openBrowserWindow } from "@/platform/native";
-import { githubApi, type GitHubIssueDraft, type GitHubRemoteTarget } from "@/platform/github";
+import {
+  GITHUB_LIST_PAGE_SIZE,
+  githubApi,
+  type GitHubIssueDraft,
+  type GitHubListSort,
+  type GitHubRemoteTarget,
+} from "@/platform/github";
 
 type View = "issues" | "pullRequests";
 
@@ -27,7 +33,11 @@ export function ProjectGitHubPage() {
   const [workspace, setWorkspace] = useState("");
   const [remoteKey, setRemoteKey] = useState("");
   const [view, setView] = useState<View>("issues");
+  const [issueSort, setIssueSort] = useState<GitHubListSort>("created-desc");
+  const [issuePage, setIssuePage] = useState(1);
   const [pullRequestState, setPullRequestState] = useState("open");
+  const [pullRequestSort, setPullRequestSort] = useState<GitHubListSort>("created-desc");
+  const [pullRequestPage, setPullRequestPage] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
   const createThread = useCreateThread();
@@ -45,15 +55,16 @@ export function ProjectGitHubPage() {
     retry: false,
   });
   const remotes = discovery.data?.remotes ?? [];
+  const remoteCandidates = useMemo(
+    () => remotes.flatMap((remote) => remote.targets.map((target) => ({ remoteName: remote.name, target }))),
+    [remotes],
+  );
   const selectedRemote = useMemo(() => {
-    const candidates = remotes.flatMap((remote) =>
-      remote.targets.map((target) => ({ remoteName: remote.name, target })),
-    );
-    const requested = candidates.find(
+    const requested = remoteCandidates.find(
       ({ remoteName, target }) => remoteKey === `${remoteName}:${target.host}/${target.owner}/${target.repository}`,
     );
-    return requested ?? (candidates.length === 1 ? candidates[0] : null);
-  }, [remoteKey, remotes]);
+    return requested ?? (remoteCandidates.length === 1 ? remoteCandidates[0] : null);
+  }, [remoteKey, remoteCandidates]);
   const remoteTarget = selectedRemote?.target;
   const selectedDiscovery = useQuery({
     queryKey: ["github", "discovery-selected", activeWorkspace, selectedRemote?.remoteName, remoteTarget],
@@ -66,19 +77,50 @@ export function ProjectGitHubPage() {
   });
   const activeDiscovery = selectedRemote ? selectedDiscovery.data : discovery.data;
   const issueList = useQuery({
-    queryKey: ["github", "issues", activeWorkspace, selectedRemote?.remoteName, remoteTarget, query],
+    queryKey: [
+      "github",
+      "issues",
+      activeWorkspace,
+      selectedRemote?.remoteName,
+      remoteTarget,
+      query,
+      issueSort,
+      issuePage,
+    ],
     queryFn: () => {
       if (!selectedRemote || !remoteTarget) throw new Error("Select a repository remote.");
-      return githubApi.issues(activeWorkspace, selectedRemote.remoteName, remoteTarget, query);
+      return githubApi.issues(
+        activeWorkspace,
+        selectedRemote.remoteName,
+        remoteTarget,
+        query,
+        issueSort,
+        issuePage,
+        GITHUB_LIST_PAGE_SIZE,
+      );
     },
     enabled: Boolean(activeWorkspace && selectedRemote && activeDiscovery?.state === "connected" && view === "issues"),
     retry: false,
   });
   const pullRequests = useQuery({
-    queryKey: ["github", "pull-requests", activeWorkspace, selectedRemote?.remoteName, remoteTarget, pullRequestState],
+    queryKey: [
+      "github",
+      "pull-requests",
+      activeWorkspace,
+      selectedRemote?.remoteName,
+      remoteTarget,
+      pullRequestState,
+      pullRequestSort,
+    ],
     queryFn: () => {
       if (!selectedRemote || !remoteTarget) throw new Error("Select a repository remote.");
-      return githubApi.pullRequests(activeWorkspace, selectedRemote.remoteName, remoteTarget, pullRequestState);
+      return githubApi.pullRequests(
+        activeWorkspace,
+        selectedRemote.remoteName,
+        remoteTarget,
+        pullRequestState,
+        pullRequestSort,
+      );
     },
     enabled: Boolean(
       activeWorkspace && selectedRemote && activeDiscovery?.state === "connected" && view === "pullRequests",
@@ -134,16 +176,27 @@ export function ProjectGitHubPage() {
   const stateMessage = activeDiscovery?.state ? t(`discovery.${activeDiscovery.state}`) : null;
   const discoveryError = discovery.isError ? formatErrorMessage(discovery.error) : null;
   const activeError = view === "issues" ? issueList.error : pullRequests.error;
+  const noPullRequestsMessage =
+    pullRequestState === "all"
+      ? t("noPullRequestsAll")
+      : t("noPullRequestsInState", {
+          state: t(`state.${pullRequestState}`).toLowerCase(),
+        });
+  const allPullRequests = pullRequests.data?.pullRequests ?? [];
+  const visiblePullRequests = allPullRequests.slice(
+    (pullRequestPage - 1) * GITHUB_LIST_PAGE_SIZE,
+    pullRequestPage * GITHUB_LIST_PAGE_SIZE,
+  );
+  const hasNextPullRequestPage = pullRequestPage * GITHUB_LIST_PAGE_SIZE < allPullRequests.length;
 
   return (
     <PageContainer>
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <Link className="link link-hover text-sm" to={`/projects/${encodeURIComponent(projectId)}`}>
             {project.data.project.name}
           </Link>
-          <h1 className="mt-1 text-3xl font-semibold">{t("title")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-base-content/70">{t("description")}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{t("pageTitle")}</h1>
         </div>
         <button
           className="btn btn-outline"
@@ -156,57 +209,64 @@ export function ProjectGitHubPage() {
         </button>
       </header>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <label className="form-control">
-          <span className="label-text mb-1 text-sm font-medium">{t("workspace")}</span>
-          <select
-            className="select select-bordered w-full"
-            value={activeWorkspace}
-            onChange={(event) => {
-              setWorkspace(event.target.value);
-              setRemoteKey("");
-              setSelectedIssue(null);
-            }}
-          >
-            {roots.map((root) => (
-              <option key={root.path} value={root.path}>
-                {root.path}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-control">
-          <span className="label-text mb-1 text-sm font-medium">{t("repository")}</span>
-          <select
-            className="select select-bordered w-full"
-            disabled={!remotes.length}
-            value={
-              selectedRemote
-                ? `${selectedRemote.remoteName}:${selectedRemote.target.host}/${selectedRemote.target.owner}/${selectedRemote.target.repository}`
-                : ""
-            }
-            onChange={(event) => {
-              setRemoteKey(event.target.value);
-              setSelectedIssue(null);
-            }}
-          >
-            {remotes.flatMap((remote) =>
-              remote.targets.map((target: GitHubRemoteTarget) => {
-                const key = `${remote.name}:${target.host}/${target.owner}/${target.repository}`;
-                return (
-                  <option key={key} value={key}>
-                    {target.owner}/{target.repository} · {remote.name}
+      {(roots.length > 1 || remoteCandidates.length > 1) && (
+        <div className="mt-6 flex flex-wrap items-end gap-4">
+          {roots.length > 1 && (
+            <label className="form-control min-w-64 flex-1">
+              <span className="label-text mb-2 text-sm font-medium">{t("workspace")}</span>
+              <select
+                className="select select-bordered w-full"
+                value={activeWorkspace}
+                onChange={(event) => {
+                  setWorkspace(event.target.value);
+                  setRemoteKey("");
+                  setSelectedIssue(null);
+                  setIssuePage(1);
+                  setPullRequestPage(1);
+                }}
+              >
+                {roots.map((root) => (
+                  <option key={root.path} value={root.path}>
+                    {root.path}
                   </option>
-                );
-              }),
-            )}
-          </select>
-        </label>
-      </div>
+                ))}
+              </select>
+            </label>
+          )}
+          {remoteCandidates.length > 1 && (
+            <label className="form-control min-w-64 flex-1">
+              <span className="label-text mb-2 text-sm font-medium">{t("repository")}</span>
+              <select
+                className="select select-bordered w-full"
+                value={
+                  selectedRemote
+                    ? `${selectedRemote.remoteName}:${selectedRemote.target.host}/${selectedRemote.target.owner}/${selectedRemote.target.repository}`
+                    : ""
+                }
+                onChange={(event) => {
+                  setRemoteKey(event.target.value);
+                  setSelectedIssue(null);
+                  setIssuePage(1);
+                  setPullRequestPage(1);
+                }}
+              >
+                {remoteCandidates.map(({ remoteName, target }) => {
+                  const key = `${remoteName}:${target.host}/${target.owner}/${target.repository}`;
+                  return (
+                    <option key={key} value={key}>
+                      {target.owner}/{target.repository} · {remoteName}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
 
       {!roots.length && <p className="mt-5 rounded-box bg-base-200 p-4 text-sm">{t("noWorkspaces")}</p>}
       {activeWorkspace && discovery.isLoading && (
-        <div className="mt-6">
+        <div aria-label={t("checkingRepository")} className="mt-6" role="status">
           <LoadingState />
         </div>
       )}
@@ -272,19 +332,38 @@ export function ProjectGitHubPage() {
           {view === "issues" ? (
             <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
               <section aria-label={t("issues")}>
-                <label className="input input-bordered flex items-center gap-2">
-                  <MagnifyingGlassIcon aria-hidden="true" className="size-4 opacity-60" />
-                  <span className="sr-only">{t("searchIssues")}</span>
-                  <input
-                    aria-label={t("searchIssues")}
-                    className="grow"
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    value={query}
-                  />
-                </label>
+                <div className="mb-4 flex flex-wrap items-end gap-4">
+                  <label className="form-control min-w-64 flex-1">
+                    <span className="sr-only">{t("searchIssues")}</span>
+                    <span className="input input-bordered flex items-center gap-2">
+                      <MagnifyingGlassIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+                      <input
+                        className="grow"
+                        onChange={(event) => {
+                          setQuery(event.target.value);
+                          setIssuePage(1);
+                        }}
+                        placeholder={t("searchPlaceholder")}
+                        value={query}
+                      />
+                    </span>
+                  </label>
+                  <label className="form-control w-full sm:w-48">
+                    <span className="sr-only">{t("sortBy")}</span>
+                    <select
+                      className="select select-bordered w-full"
+                      onChange={(event) => {
+                        setIssueSort(event.target.value as GitHubListSort);
+                        setIssuePage(1);
+                      }}
+                      value={issueSort}
+                    >
+                      <SortOptions t={t} />
+                    </select>
+                  </label>
+                </div>
                 {issueList.isLoading && (
-                  <div className="mt-4">
+                  <div aria-label={t("loadingIssues")} className="mt-4" role="status">
                     <LoadingState />
                   </div>
                 )}
@@ -315,9 +394,38 @@ export function ProjectGitHubPage() {
                     </li>
                   ))}
                   {!issueList.isLoading && !issueList.isError && issueList.data?.issues.length === 0 && (
-                    <li className="p-4 text-sm text-base-content/70">{t("noIssues")}</li>
+                    <li className="flex items-center justify-between gap-3 p-4 text-sm text-base-content/70">
+                      <span>{query.trim() ? t("noIssueSearchResults", { query: query.trim() }) : t("noIssues")}</span>
+                      {query.trim() && (
+                        <button
+                          className="btn btn-ghost btn-xs shrink-0"
+                          onClick={() => {
+                            setQuery("");
+                            setIssuePage(1);
+                          }}
+                          type="button"
+                        >
+                          {t("clearSearch")}
+                        </button>
+                      )}
+                    </li>
                   )}
                 </ul>
+                {(issuePage > 1 || issueList.data?.hasNextPage) && (
+                  <PaginationNav
+                    hasNextPage={issueList.data?.hasNextPage ?? false}
+                    onNext={() => {
+                      setSelectedIssue(null);
+                      setIssuePage((page) => page + 1);
+                    }}
+                    onPrevious={() => {
+                      setSelectedIssue(null);
+                      setIssuePage((page) => Math.max(1, page - 1));
+                    }}
+                    page={issuePage}
+                    t={t}
+                  />
+                )}
               </section>
               <IssueDetailPanel
                 detail={issueDetail.data}
@@ -332,20 +440,42 @@ export function ProjectGitHubPage() {
             </div>
           ) : (
             <section aria-label={t("pullRequests")} className="mt-5">
-              <label className="form-control mb-3 max-w-xs">
-                <span className="label-text mb-1 text-sm font-medium">{t("filterPullRequests")}</span>
-                <select
-                  className="select select-bordered select-sm"
-                  onChange={(event) => setPullRequestState(event.target.value)}
-                  value={pullRequestState}
-                >
-                  <option value="open">{t("state.open")}</option>
-                  <option value="closed">{t("state.closed")}</option>
-                  <option value="merged">{t("state.merged")}</option>
-                  <option value="all">{t("state.all")}</option>
-                </select>
-              </label>
-              {pullRequests.isLoading && <LoadingState />}
+              <div className="mb-4 flex flex-wrap items-end gap-4">
+                <label className="form-control w-full sm:w-56">
+                  <span className="label-text mb-2 text-sm font-medium">{t("filterPullRequests")}</span>
+                  <select
+                    className="select select-bordered w-full"
+                    onChange={(event) => {
+                      setPullRequestState(event.target.value);
+                      setPullRequestPage(1);
+                    }}
+                    value={pullRequestState}
+                  >
+                    <option value="open">{t("state.open")}</option>
+                    <option value="closed">{t("state.closed")}</option>
+                    <option value="merged">{t("state.merged")}</option>
+                    <option value="all">{t("state.all")}</option>
+                  </select>
+                </label>
+                <label className="form-control w-full sm:w-48">
+                  <span className="sr-only">{t("sortBy")}</span>
+                  <select
+                    className="select select-bordered w-full"
+                    onChange={(event) => {
+                      setPullRequestSort(event.target.value as GitHubListSort);
+                      setPullRequestPage(1);
+                    }}
+                    value={pullRequestSort}
+                  >
+                    <SortOptions t={t} />
+                  </select>
+                </label>
+              </div>
+              {pullRequests.isLoading && (
+                <div aria-label={t("loadingPullRequests")} role="status">
+                  <LoadingState />
+                </div>
+              )}
               {pullRequests.isError && (
                 <p className="text-sm text-error" role="alert">
                   {t("requestError", { error: formatErrorMessage(activeError) })}
@@ -371,7 +501,7 @@ export function ProjectGitHubPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(pullRequests.data?.pullRequests ?? []).map((pr) => (
+                    {visiblePullRequests.map((pr) => (
                       <tr key={pr.number}>
                         <td>
                           <a
@@ -412,9 +542,18 @@ export function ProjectGitHubPage() {
                   </tbody>
                 </table>
                 {!pullRequests.isLoading && !pullRequests.isError && pullRequests.data?.pullRequests.length === 0 && (
-                  <p className="p-4 text-sm text-base-content/70">{t("noPullRequests")}</p>
+                  <p className="p-4 text-sm text-base-content/70">{noPullRequestsMessage}</p>
                 )}
               </section>
+              {(pullRequestPage > 1 || hasNextPullRequestPage) && (
+                <PaginationNav
+                  hasNextPage={hasNextPullRequestPage}
+                  onNext={() => setPullRequestPage((page) => page + 1)}
+                  onPrevious={() => setPullRequestPage((page) => Math.max(1, page - 1))}
+                  page={pullRequestPage}
+                  t={t}
+                />
+              )}
             </section>
           )}
           {(startIssue.isError || createThread.isError || sendMessage.isError) && (
@@ -427,6 +566,44 @@ export function ProjectGitHubPage() {
         </>
       )}
     </PageContainer>
+  );
+}
+
+function SortOptions({ t }: { t: TFunction<"github"> }) {
+  return (
+    <>
+      <option value="created-desc">{t("sort.createdDesc")}</option>
+      <option value="created-asc">{t("sort.createdAsc")}</option>
+      <option value="updated-desc">{t("sort.updatedDesc")}</option>
+    </>
+  );
+}
+
+function PaginationNav({
+  hasNextPage,
+  onNext,
+  onPrevious,
+  page,
+  t,
+}: {
+  hasNextPage: boolean;
+  onNext: () => void;
+  onPrevious: () => void;
+  page: number;
+  t: TFunction<"github">;
+}) {
+  return (
+    <nav aria-label={t("pagination")} className="mt-3 flex items-center justify-end gap-2">
+      <button className="btn btn-outline btn-sm" disabled={page <= 1} onClick={onPrevious} type="button">
+        {t("previousPage")}
+      </button>
+      <span aria-live="polite" className="px-1 text-sm text-base-content/70">
+        {t("pageNumber", { page })}
+      </span>
+      <button className="btn btn-outline btn-sm" disabled={!hasNextPage} onClick={onNext} type="button">
+        {t("nextPage")}
+      </button>
+    </nav>
   );
 }
 
@@ -761,7 +938,7 @@ function IssueDetailPanel({
 }) {
   if (loading)
     return (
-      <div className="rounded-box bg-base-200 p-4">
+      <div aria-label={t("loadingIssue")} className="rounded-box bg-base-200 p-4" role="status">
         <LoadingState />
       </div>
     );

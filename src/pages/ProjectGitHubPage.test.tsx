@@ -38,7 +38,7 @@ vi.mock("@/app-server/hooks", () => ({
 }));
 vi.mock("@/app-server/queries", () => ({ useAppServerStatus: hooks.useAppServerStatus }));
 vi.mock("@/platform/native", () => ({ openBrowserWindow: hooks.openBrowserWindow }));
-vi.mock("@/platform/github", () => ({ githubApi: hooks.githubApi }));
+vi.mock("@/platform/github", () => ({ githubApi: hooks.githubApi, GITHUB_LIST_PAGE_SIZE: 16 }));
 
 function LocationProbe() {
   return <output data-testid="location">{useLocation().pathname}</output>;
@@ -207,6 +207,234 @@ describe("ProjectGitHubPage", () => {
     );
   });
 
+  it("uses the page heading instead of the Issue title-column label", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Issues & pull requests" })).toBeTruthy();
+  });
+
+  it("hides workspace and repository selectors for single choices", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: /Persist selected workspace/ })).toBeTruthy();
+    expect(screen.queryByLabelText("Workspace")).toBeNull();
+    expect(screen.queryByLabelText("Repository")).toBeNull();
+    await waitFor(() =>
+      expect(hooks.githubApi.issues).toHaveBeenCalledWith(
+        "/workspace",
+        "origin",
+        { host: "github.com", owner: "acme", repository: "desktop" },
+        "",
+        "created-desc",
+        1,
+        16,
+      ),
+    );
+  });
+
+  it("shows workspace and repository selectors for multiple choices", async () => {
+    const workspaceA = "/workspace/a";
+    const workspaceB = "/workspace/b";
+    const targetA = { host: "github.com", owner: "acme", repository: "desktop" };
+    const targetB = { host: "github.com", owner: "acme", repository: "upstream" };
+    hooks.useProject.mockReturnValue({
+      data: {
+        project: {
+          id: "project-1",
+          name: "Desktop",
+          roots: [{ path: workspaceA }, { path: workspaceB }],
+        },
+      },
+      isLoading: false,
+      isError: false,
+    });
+    hooks.githubApi.discover.mockImplementation(async (workspace: string, remoteName?: string) => ({
+      workspaceRoot: workspace,
+      repositoryRoot: workspace,
+      remotes:
+        workspace === workspaceB && !remoteName
+          ? [
+              { name: "origin", targets: [targetA] },
+              { name: "upstream", targets: [targetB] },
+            ]
+          : [{ name: remoteName ?? "origin", targets: [workspace === workspaceB ? targetB : targetA] }],
+      state: "connected" as const,
+      cliVersion: "2.0.0",
+    }));
+    renderPage();
+
+    const workspaceSelect = await screen.findByLabelText("Workspace");
+    fireEvent.change(workspaceSelect, { target: { value: workspaceB } });
+    const repositorySelect = await screen.findByLabelText("Repository");
+    fireEvent.change(repositorySelect, { target: { value: "upstream:github.com/acme/upstream" } });
+
+    await waitFor(() =>
+      expect(hooks.githubApi.issues).toHaveBeenCalledWith(workspaceB, "upstream", targetB, "", "created-desc", 1, 16),
+    );
+  });
+
+  it("refetches Issues with the selected sort", async () => {
+    renderPage();
+
+    const sortSelect = await screen.findByLabelText("Sort by");
+    expect(screen.getByText("Search Issues").classList.contains("sr-only")).toBe(true);
+    expect(screen.getAllByText("Sort by").every((label) => label.classList.contains("sr-only"))).toBe(true);
+    expect(screen.getByRole("option", { name: "Recently updated" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Newest" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Oldest" })).toBeTruthy();
+    fireEvent.change(sortSelect, { target: { value: "updated-desc" } });
+
+    await waitFor(() =>
+      expect(hooks.githubApi.issues).toHaveBeenCalledWith(
+        "/workspace",
+        "origin",
+        { host: "github.com", owner: "acme", repository: "desktop" },
+        "",
+        "updated-desc",
+        1,
+        16,
+      ),
+    );
+  });
+
+  it("loads Issues in 16-item pages and navigates back and forth", async () => {
+    hooks.githubApi.issues.mockImplementation((_workspace, _remote, _target, _query, _sort, page = 1, perPage = 16) =>
+      Promise.resolve({
+        repository: { host: "github.com", owner: "acme", name: "desktop" },
+        issues: Array.from({ length: perPage }, (_, index) => ({
+          number: (page - 1) * perPage + index + 1,
+          title: `Issue ${(page - 1) * perPage + index + 1}`,
+          body: "",
+          state: "OPEN",
+          htmlUrl: "https://github.com/acme/desktop/issues/1",
+          createdAt: "2026-01-01T00:00:00Z",
+          updatedAt: "2026-01-02T00:00:00Z",
+          comments: 0,
+          labels: [],
+          user: null,
+        })),
+        page,
+        perPage,
+        hasNextPage: page === 1,
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Issue 16")).toBeTruthy();
+    expect(screen.queryByText("Issue 17")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+
+    expect(await screen.findByText("Issue 17")).toBeTruthy();
+    expect(screen.queryByText("Issue 1")).toBeNull();
+    expect(hooks.githubApi.issues).toHaveBeenLastCalledWith(
+      "/workspace",
+      "origin",
+      { host: "github.com", owner: "acme", repository: "desktop" },
+      "",
+      "created-desc",
+      2,
+      16,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(await screen.findByText("Issue 1")).toBeTruthy();
+  });
+
+  it("loads pull requests with the selected sort and state", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
+    const sortLabel = await screen.findByText("Sort by");
+    expect(sortLabel.classList.contains("sr-only")).toBe(true);
+    fireEvent.change(await screen.findByLabelText("Show pull requests"), { target: { value: "closed" } });
+    fireEvent.change(await screen.findByLabelText("Sort by"), { target: { value: "created-asc" } });
+
+    await waitFor(() =>
+      expect(hooks.githubApi.pullRequests).toHaveBeenCalledWith(
+        "/workspace",
+        "origin",
+        { host: "github.com", owner: "acme", repository: "desktop" },
+        "closed",
+        "created-asc",
+      ),
+    );
+  });
+
+  it("shows 16 pull requests per page and moves to the remaining requests", async () => {
+    const pullRequest = {
+      number: 1,
+      title: "Add workspace chooser",
+      body: null,
+      state: "OPEN",
+      url: "https://github.com/acme/desktop/pull/1",
+      isDraft: false,
+      reviewDecision: null,
+      mergeable: "MERGEABLE",
+      mergeStateStatus: "CLEAN",
+      headRefName: "feature",
+      baseRefName: "main",
+      headRefOid: "abc123",
+      checksState: "none",
+    };
+    hooks.githubApi.pullRequests.mockResolvedValue({
+      repository: { host: "github.com", owner: "acme", name: "desktop" },
+      pullRequests: Array.from({ length: 17 }, (_, index) => ({
+        ...pullRequest,
+        number: index + 1,
+        title: `Pull request ${index + 1}`,
+        url: `https://github.com/acme/desktop/pull/${index + 1}`,
+      })),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
+
+    expect(await screen.findByText("Pull request 16")).toBeTruthy();
+    expect(screen.queryByText("Pull request 17")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Pull request 17")).toBeTruthy();
+    expect(screen.queryByText("Pull request 1")).toBeNull();
+  });
+
+  it("announces when the Issue list is loading", async () => {
+    hooks.githubApi.issues.mockImplementation(() => new Promise(() => {}));
+    renderPage();
+
+    expect(await screen.findByRole("status", { name: "Loading Issues" })).toBeTruthy();
+  });
+
+  it("shows a query-specific empty state and clears the Issue search", async () => {
+    hooks.githubApi.issues.mockResolvedValue({
+      repository: { host: "github.com", owner: "acme", name: "desktop" },
+      issues: [],
+      page: 1,
+      perPage: 50,
+      hasNextPage: false,
+    });
+    renderPage();
+
+    const search = await screen.findByRole("textbox", { name: "Search Issues" });
+    fireEvent.change(search, { target: { value: "missing" } });
+
+    expect(await screen.findByText("No Issues match “missing”.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+    await waitFor(() => expect(search).toHaveProperty("value", ""));
+  });
+
+  it("uses the selected pull request state in the empty message", async () => {
+    hooks.githubApi.pullRequests.mockResolvedValue({
+      repository: { host: "github.com", owner: "acme", name: "desktop" },
+      pullRequests: [],
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
+    expect(await screen.findByText("No open pull requests.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Show pull requests"), { target: { value: "closed" } });
+
+    expect(await screen.findByText("No closed pull requests.")).toBeTruthy();
+  });
+
   it("loads pull requests for the chosen state and shows review and check information", async () => {
     renderPage();
     const pullRequestsTab = await screen.findByRole("button", { name: "Pull requests" });
@@ -226,6 +454,7 @@ describe("ProjectGitHubPage", () => {
         "origin",
         { host: "github.com", owner: "acme", repository: "desktop" },
         "closed",
+        "created-desc",
       ),
     );
   });

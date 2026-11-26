@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
+export type GitHubListSort = "created-desc" | "created-asc" | "updated-desc";
+export const GITHUB_LIST_PAGE_SIZE = 16;
 export type GitHubRepository = { host: string; owner: string; name: string; repositoryId?: string | null };
 export type GitHubRemoteTarget = { host: string; owner: string; repository: string };
 export type GitHubRemote = { name: string; targets: GitHubRemoteTarget[] };
@@ -123,7 +125,15 @@ export const githubApi = {
       remoteName: remoteName ?? null,
       remoteTarget: remoteTarget ?? null,
     }),
-  issues: (workspace: string, remoteName: string, remoteTarget: GitHubRemoteTarget, query = "") =>
+  issues: (
+    workspace: string,
+    remoteName: string,
+    remoteTarget: GitHubRemoteTarget,
+    query = "",
+    sort: GitHubListSort = "created-desc",
+    page = 1,
+    perPage = GITHUB_LIST_PAGE_SIZE,
+  ) =>
     invoke<{
       repository: GitHubRepository;
       issues: GitHubIssue[];
@@ -136,8 +146,9 @@ export const githubApi = {
       remoteTarget,
       issueState: "open",
       query: query || null,
-      page: 1,
-      perPage: 50,
+      sort,
+      page,
+      perPage,
     }),
   issue: (workspace: string, remoteName: string, remoteTarget: GitHubRemoteTarget, number: number) =>
     invoke<GitHubIssueDetail>("github_issue_read", { workspace, remoteName, remoteTarget, number }),
@@ -155,12 +166,19 @@ export const githubApi = {
       number,
       projectId,
     }),
-  pullRequests: (workspace: string, remoteName: string, remoteTarget: GitHubRemoteTarget, state = "open") =>
+  pullRequests: (
+    workspace: string,
+    remoteName: string,
+    remoteTarget: GitHubRemoteTarget,
+    state = "open",
+    sort: GitHubListSort = "created-desc",
+  ) =>
     invoke<{ repository: GitHubRepository; pullRequests: GitHubPullRequest[] }>("github_pull_request_list", {
       workspace,
       remoteName,
       remoteTarget,
       state,
+      sort,
     }),
   pullRequest: (workspace: string, remoteName: string, remoteTarget: GitHubRemoteTarget, number: number) =>
     invoke<GitHubPullRequestDetail>("github_pull_request_read", { workspace, remoteName, remoteTarget, number }),

@@ -319,6 +319,18 @@ pub(crate) fn discover(
     ))
 }
 
+fn list_sort_parameters(sort: Option<&str>) -> CommandResult<(&'static str, &'static str)> {
+    match sort.unwrap_or("created-desc") {
+        "created-desc" => Ok(("created", "desc")),
+        "created-asc" => Ok(("created", "asc")),
+        "updated-desc" => Ok(("updated", "desc")),
+        _ => Err(command_error(
+            DesktopAppServerErrorKind::Initialization,
+            "sort must be created-desc, created-asc, or updated-desc",
+        )),
+    }
+}
+
 #[tauri::command]
 pub(crate) fn github_issue_list(
     workspace: String,
@@ -326,6 +338,7 @@ pub(crate) fn github_issue_list(
     remote_target: Option<RemoteTarget>,
     issue_state: Option<String>,
     query: Option<String>,
+    sort: Option<String>,
     page: Option<u32>,
     per_page: Option<u8>,
 ) -> CommandResult<GitHubIssuePage> {
@@ -340,6 +353,7 @@ pub(crate) fn github_issue_list(
     let repository = GitHubRepository::from(target.clone());
     let page_number = page.unwrap_or(1).max(1);
     let per_page = per_page.unwrap_or(30).clamp(1, 100);
+    let (sort_field, sort_direction) = list_sort_parameters(sort.as_deref())?;
     let issue_state = issue_state.unwrap_or_else(|| "open".to_string());
     if !matches!(issue_state.as_str(), "open" | "closed" | "all") {
         return Err(command_error(
@@ -372,8 +386,12 @@ pub(crate) fn github_issue_list(
             target.owner, target.repository, trimmed_query
         );
         fields.push(("q", query));
+        fields.push(("sort", sort_field.to_string()));
+        fields.push(("order", sort_direction.to_string()));
     } else {
         fields.push(("state", issue_state));
+        fields.push(("sort", sort_field.to_string()));
+        fields.push(("direction", sort_direction.to_string()));
     }
     let response = gh_api(&root, &target.host, &endpoint, &fields)?;
     let (raw_issues, total_count) = if search_mode {
@@ -389,6 +407,7 @@ pub(crate) fn github_issue_list(
             .ok_or_else(|| decode_error("GitHub Issues response was not a list"))?;
         (items.clone(), None)
     };
+    let raw_issue_count = raw_issues.len();
     let issues = raw_issues
         .into_iter()
         .filter(|issue| issue.get("pull_request").is_none())
@@ -397,7 +416,7 @@ pub(crate) fn github_issue_list(
         .map_err(|error| decode_error(format!("failed to decode GitHub Issues: {error}")))?;
     let has_next_page = total_count
         .map(|count| u64::from(page_number) * u64::from(per_page) < count)
-        .unwrap_or(issues.len() == usize::from(per_page));
+        .unwrap_or(raw_issue_count == usize::from(per_page));
     Ok(GitHubIssuePage {
         repository,
         issues,
@@ -431,6 +450,7 @@ pub(crate) fn github_pull_request_list(
     remote_name: Option<String>,
     remote_target: Option<RemoteTarget>,
     state: Option<String>,
+    sort: Option<String>,
 ) -> CommandResult<GitHubPullRequestPage> {
     let (discovery, _remote_name, target) =
         resolve_repository(&workspace, remote_name.as_deref(), remote_target.as_ref())?;
@@ -442,21 +462,27 @@ pub(crate) fn github_pull_request_list(
             "pull request state must be open, closed, merged, or all",
         ));
     }
+    let (sort_field, sort_direction) = list_sort_parameters(sort.as_deref())?;
     let repository = GitHubRepository::from(target.clone());
     let repository_ref = repository_cli_reference(&target);
-    let output = Command::new("gh")
-        .args([
-            "pr",
-            "list",
-            "--repo",
-            repository_ref.as_str(),
-            "--state",
-            state.as_str(),
-            "--limit",
-            "100",
-            "--json",
-            PULL_REQUEST_JSON_FIELDS,
-        ])
+    let mut command = Command::new("gh");
+    command.args([
+        "pr",
+        "list",
+        "--repo",
+        repository_ref.as_str(),
+        "--state",
+        state.as_str(),
+        "--limit",
+        "100",
+        "--json",
+        PULL_REQUEST_JSON_FIELDS,
+    ]);
+    if sort_field != "created" || sort_direction != "desc" {
+        let qualifier = format!("sort:{sort_field}-{sort_direction}");
+        command.args(["--search", qualifier.as_str()]);
+    }
+    let output = command
         .current_dir(repository_root(&discovery)?)
         .output()
         .map_err(|error| command_error(DesktopAppServerErrorKind::Connection, error.to_string()))?;
@@ -1468,6 +1494,15 @@ esac
     }
 
     #[test]
+    fn list_sort_maps_to_github_sort_and_direction() {
+        assert_eq!(list_sort_parameters(None).unwrap(), ("created", "desc"));
+        assert_eq!(list_sort_parameters(Some("created-desc")).unwrap(), ("created", "desc"));
+        assert_eq!(list_sort_parameters(Some("created-asc")).unwrap(), ("created", "asc"));
+        assert_eq!(list_sort_parameters(Some("updated-desc")).unwrap(), ("updated", "desc"));
+        assert!(list_sort_parameters(Some("invalid")).is_err());
+    }
+
+    #[test]
     fn parses_https_ssh_and_enterprise_remotes_and_rejects_ambiguous_paths() {
         assert_eq!(parse_remote_target("https://GitHub.com/Ruxex/template.git"), Some(target("Ruxex", "template")));
         assert_eq!(parse_remote_target("git@github.com:Ruxex/template.git"), Some(target("Ruxex", "template")));
@@ -1793,7 +1828,7 @@ esac
         assert!(remote.status.success());
 
         let page = github_issue_list(
-            repo.path().display().to_string(), None, None, None, None, Some(4), Some(200),
+            repo.path().display().to_string(), None, None, None, None, None, Some(4), Some(200),
         )
         .unwrap();
         assert_eq!(page.page, 4);
@@ -1805,7 +1840,14 @@ esac
         assert_eq!(page.issues[0].user.as_ref().unwrap().login, "alice");
 
         let search = github_issue_list(
-            repo.path().display().to_string(), None, None, Some("all".into()), Some("  login  ".into()), Some(0), Some(0),
+            repo.path().display().to_string(),
+            None,
+            None,
+            Some("all".into()),
+            Some("  login  ".into()),
+            Some("updated-desc".into()),
+            Some(0),
+            Some(0),
         )
         .unwrap();
         assert_eq!(search.page, 1);
@@ -1844,12 +1886,12 @@ esac
         assert_eq!(pull_request_object.node_id.as_deref(), Some("PR_kwDO42"));
 
         let pull_requests = github_pull_request_list(
-            repo.path().display().to_string(), None, None, Some("closed".into()),
+            repo.path().display().to_string(), None, None, Some("closed".into()), Some("created-asc".into()),
         ).unwrap();
         assert_eq!(pull_requests.pull_requests.len(), 1);
         assert_eq!(pull_requests.pull_requests[0].checks_state, "success");
         assert!(github_pull_request_list(
-            repo.path().display().to_string(), None, None, Some("draft".into()),
+            repo.path().display().to_string(), None, None, Some("draft".into()), Some("created-desc".into()),
         ).unwrap_err().message.contains("state must be"));
         let pull_request_detail = github_pull_request_read(
             repo.path().display().to_string(), None, None, 42,
@@ -1861,8 +1903,9 @@ esac
         ).unwrap_err().message.contains("must be positive"));
 
         let calls = gh.calls();
-        assert!(calls.contains("repos/acme/desktop/issues --method GET -F per_page=100 -F page=4 -F state=open"), "{calls}");
-        assert!(calls.contains("search/issues --method GET -F per_page=1 -F page=1 -F q=repo:acme/desktop is:issue login"), "{calls}");
+        assert!(calls.contains("repos/acme/desktop/issues --method GET -F per_page=100 -F page=4 -F state=open -F sort=created -F direction=desc"), "{calls}");
+        assert!(calls.contains("search/issues --method GET -F per_page=1 -F page=1 -F q=repo:acme/desktop is:issue login -F sort=updated -F order=desc"), "{calls}");
+        assert!(gh.calls().contains("pr list --repo github.com/acme/desktop --state closed --limit 100 --json number,title,body,state,url,isDraft,reviewDecision,mergeable,mergeStateStatus,headRefName,baseRefName,headRefOid,statusCheckRollup --search sort:created-asc"));
     }
 
     #[cfg(unix)]

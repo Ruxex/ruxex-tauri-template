@@ -42,10 +42,13 @@ describe("GitHub Tauri command adapters", () => {
     await githubApi.discover("/workspace", "origin", remoteTarget);
     await githubApi.issues("/workspace", "origin", remoteTarget);
     await githubApi.issues("/workspace", "origin", remoteTarget, "crash");
+    await githubApi.issues("/workspace", "origin", remoteTarget, "crash", "updated-desc");
+    await githubApi.issues("/workspace", "origin", remoteTarget, "crash", "updated-desc", 2, 16);
     await githubApi.issue("/workspace", "origin", remoteTarget, 12);
     await githubApi.startIssueThread("/workspace", "origin", remoteTarget, 12, "project-3");
     await githubApi.pullRequests("/workspace", "origin", remoteTarget);
     await githubApi.pullRequests("/workspace", "origin", remoteTarget, "closed");
+    await githubApi.pullRequests("/workspace", "origin", remoteTarget, "closed", "created-asc");
     await githubApi.pullRequest("/workspace", "origin", remoteTarget, 13);
     await githubApi.preparePullRequest("/workspace", "origin", remoteTarget);
     await githubApi.preparePullRequest("/workspace", "origin", remoteTarget, "release");
@@ -69,8 +72,9 @@ describe("GitHub Tauri command adapters", () => {
           remoteTarget,
           issueState: "open",
           query: null,
+          sort: "created-desc",
           page: 1,
-          perPage: 50,
+          perPage: 16,
         },
       ],
       [
@@ -81,8 +85,35 @@ describe("GitHub Tauri command adapters", () => {
           remoteTarget,
           issueState: "open",
           query: "crash",
+          sort: "created-desc",
           page: 1,
-          perPage: 50,
+          perPage: 16,
+        },
+      ],
+      [
+        "github_issue_list",
+        {
+          workspace: "/workspace",
+          remoteName: "origin",
+          remoteTarget,
+          issueState: "open",
+          query: "crash",
+          sort: "updated-desc",
+          page: 1,
+          perPage: 16,
+        },
+      ],
+      [
+        "github_issue_list",
+        {
+          workspace: "/workspace",
+          remoteName: "origin",
+          remoteTarget,
+          issueState: "open",
+          query: "crash",
+          sort: "updated-desc",
+          page: 2,
+          perPage: 16,
         },
       ],
       ["github_issue_read", { workspace: "/workspace", remoteName: "origin", remoteTarget, number: 12 }],
@@ -90,8 +121,18 @@ describe("GitHub Tauri command adapters", () => {
         "github_issue_thread_start",
         { workspace: "/workspace", remoteName: "origin", remoteTarget, number: 12, projectId: "project-3" },
       ],
-      ["github_pull_request_list", { workspace: "/workspace", remoteName: "origin", remoteTarget, state: "open" }],
-      ["github_pull_request_list", { workspace: "/workspace", remoteName: "origin", remoteTarget, state: "closed" }],
+      [
+        "github_pull_request_list",
+        { workspace: "/workspace", remoteName: "origin", remoteTarget, state: "open", sort: "created-desc" },
+      ],
+      [
+        "github_pull_request_list",
+        { workspace: "/workspace", remoteName: "origin", remoteTarget, state: "closed", sort: "created-desc" },
+      ],
+      [
+        "github_pull_request_list",
+        { workspace: "/workspace", remoteName: "origin", remoteTarget, state: "closed", sort: "created-asc" },
+      ],
       ["github_pull_request_read", { workspace: "/workspace", remoteName: "origin", remoteTarget, number: 13 }],
       [
         "github_pull_request_prepare",
