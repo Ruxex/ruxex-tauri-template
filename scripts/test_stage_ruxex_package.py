@@ -1,10 +1,15 @@
 import importlib.util
+import hashlib
+import io
 import json
 import os
 import shutil
+import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).with_name("stage-ruxex-package.py")
@@ -15,6 +20,191 @@ SPEC.loader.exec_module(MODULE)
 
 
 class StageRuxexPackageTest(unittest.TestCase):
+    def test_windows_x64_uses_a_supported_target_triple(self) -> None:
+        with (
+            patch.object(MODULE.sys, "platform", "win32"),
+            patch.object(MODULE.platform, "machine", return_value="AMD64"),
+        ):
+            self.assertEqual(MODULE.target_triple(), "x86_64-pc-windows-msvc")
+
+    def test_browser_tool_assets_are_pinned_for_supported_targets(self) -> None:
+        linux_assets = MODULE.browser_tool_assets_for_target("x86_64-unknown-linux-gnu")
+
+        self.assertEqual(linux_assets["agent-browser"]["asset"], "agent-browser-linux-x64")
+        self.assertEqual(
+            linux_assets["moli"]["asset"], "moli-x86_64-unknown-linux-gnu.tar.gz"
+        )
+        self.assertEqual(
+            set(MODULE.BROWSER_TOOL_ASSETS),
+            {
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu",
+                "x86_64-apple-darwin",
+                "aarch64-apple-darwin",
+                "x86_64-pc-windows-msvc",
+            },
+        )
+        for tools in MODULE.BROWSER_TOOL_ASSETS.values():
+            self.assertEqual(set(tools), {"agent-browser", "moli"})
+            for asset in tools.values():
+                self.assertEqual(len(asset["sha256"]), 64)
+        with self.assertRaisesRegex(SystemExit, "unsupported browser tools target"):
+            MODULE.browser_tool_assets_for_target("aarch64-pc-windows-msvc")
+
+    def test_extracts_windows_moli_executable_from_pinned_archive(self) -> None:
+        content = b"moli windows fixture"
+        archive_content = io.BytesIO()
+        with zipfile.ZipFile(archive_content, "w") as archive:
+            archive.writestr("moli-x86_64-pc-windows-msvc/moli.exe", content)
+        asset = {
+            "asset": "moli-x86_64-pc-windows-msvc.zip",
+            "binary": "moli.exe",
+            "archive": "zip",
+        }
+
+        self.assertEqual(
+            MODULE._extract_browser_binary(asset, archive_content.getvalue()), content
+        )
+
+    def test_stages_verified_agent_browser_and_moli_binaries(self) -> None:
+        agent_bytes = b"agent browser fixture"
+        moli_bytes = b"moli fixture"
+        moli_tar = io.BytesIO()
+        with tarfile.open(fileobj=moli_tar, mode="w:gz") as archive:
+            info = tarfile.TarInfo("moli")
+            info.size = len(moli_bytes)
+            archive.addfile(info, io.BytesIO(moli_bytes))
+        archive_bytes = moli_tar.getvalue()
+        test_assets = {
+            "x86_64-unknown-linux-gnu": {
+                "agent-browser": {
+                    "asset": "agent-browser-linux-x64",
+                    "url": "https://example.invalid/agent-browser",
+                    "sha256": hashlib.sha256(agent_bytes).hexdigest(),
+                    "archive": None,
+                    "binary": "agent-browser",
+                },
+                "moli": {
+                    "asset": "moli-x86_64-unknown-linux-gnu.tar.gz",
+                    "url": "https://example.invalid/moli",
+                    "sha256": hashlib.sha256(archive_bytes).hexdigest(),
+                    "archive": "tar.gz",
+                    "binary": "moli",
+                },
+            }
+        }
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                self.close()
+
+        def open_url(url, timeout=0):
+            self.assertEqual(timeout, 60)
+            return FakeResponse(agent_bytes if url.endswith("agent-browser") else archive_bytes)
+
+        with patch.dict(MODULE.BROWSER_TOOL_ASSETS, test_assets, clear=True):
+            binaries = MODULE.download_browser_tools(
+                "x86_64-unknown-linux-gnu", opener=open_url
+            )
+
+        self.assertEqual(binaries, {"agent-browser": agent_bytes, "moli": moli_bytes})
+
+    def test_rejects_browser_tool_checksum_mismatch(self) -> None:
+        test_assets = {
+            "x86_64-unknown-linux-gnu": {
+                "agent-browser": {
+                    "asset": "agent-browser-linux-x64",
+                    "url": "https://example.invalid/agent-browser",
+                    "sha256": "0" * 64,
+                    "archive": None,
+                    "binary": "agent-browser",
+                },
+                "moli": {
+                    "asset": "moli-x86_64-unknown-linux-gnu.tar.gz",
+                    "url": "https://example.invalid/moli",
+                    "sha256": "0" * 64,
+                    "archive": None,
+                    "binary": "moli",
+                },
+            }
+        }
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                self.close()
+
+        with patch.dict(MODULE.BROWSER_TOOL_ASSETS, test_assets, clear=True):
+            with self.assertRaisesRegex(SystemExit, "SHA-256 mismatch"):
+                MODULE.download_browser_tools(
+                    "x86_64-unknown-linux-gnu",
+                    opener=lambda *_args, **_kwargs: FakeResponse(b"untrusted"),
+                )
+
+    def test_unsupported_browser_target_does_not_replace_existing_package(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = self._runtime_inputs(root)
+            output = root / "package"
+            output.mkdir()
+            marker = output / "keep-me.txt"
+            marker.write_text("existing package", encoding="utf-8")
+            old_argv = MODULE.sys.argv
+            try:
+                MODULE.sys.argv = [
+                    str(SCRIPT),
+                    "--output",
+                    str(output),
+                    "--ruxex-bin",
+                    str(paths["ruxex"]),
+                    "--code-mode-host",
+                    str(paths["ruxex-code-mode-host"]),
+                    "--rg",
+                    str(paths["rg"]),
+                    "--artifact-tools",
+                    str(paths["ruxex-artifacts"]),
+                    "--node-runtime",
+                    str(paths["node-runtime"]),
+                    "--artifact-sdk",
+                    str(paths["artifact-sdk"]),
+                    "--artifact-runtime",
+                    str(paths["artifact-runtime"]),
+                    "--artifact-engine",
+                    str(paths["artifact-engine"]),
+                    "--bwrap",
+                    str(paths["bwrap"]),
+                    "--target",
+                    "aarch64-pc-windows-msvc",
+                ]
+                with self.assertRaisesRegex(SystemExit, "unsupported browser tools target"):
+                    MODULE.main()
+            finally:
+                MODULE.sys.argv = old_argv
+            self.assertEqual(marker.read_text(encoding="utf-8"), "existing package")
+
+    def setUp(self) -> None:
+        direct_browser_tool_tests = {
+            "test_browser_tool_assets_are_pinned_for_supported_targets",
+            "test_stages_verified_agent_browser_and_moli_binaries",
+            "test_rejects_browser_tool_checksum_mismatch",
+            "test_unsupported_browser_target_does_not_replace_existing_package",
+        }
+        if self._testMethodName not in direct_browser_tool_tests:
+            self.browser_tools_patcher = patch.object(
+                MODULE, "download_browser_tools", self._download_test_browser_tools, create=True
+            )
+            self.browser_tools_patcher.start()
+            self.addCleanup(self.browser_tools_patcher.stop)
+
+    @staticmethod
+    def _download_test_browser_tools(target: str) -> dict[str, bytes]:
+        return {name: f"{name} fixture".encode() for name in ("agent-browser", "moli")}
+
     def test_artifact_runtime_rejects_a_bundled_python_tree(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             runtime = self._artifact_resources(Path(temporary))["artifact-runtime"]
@@ -288,6 +478,8 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-path/rg",
                     "ruxex-path/ruxex-artifacts",
                     "ruxex-path/ruxex-artifacts-engine",
+                    "ruxex-path/agent-browser",
+                    "ruxex-path/moli",
                     "ruxex-resources",
                     "ruxex-resources/bwrap",
                     "ruxex-resources/node",
@@ -313,6 +505,12 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/bin/override/pdftoppm",
                     "ruxex-resources/bin/override/pdfinfo",
                     "ruxex-resources/licenses/THIRD_PARTY_NOTICES.md",
+                    "ruxex-resources/browser-tools-licenses/NOTICE.md",
+                    "ruxex-resources/browser-tools-licenses/agent-browser/LICENSE",
+                    "ruxex-resources/browser-tools-licenses/moli/LICENSE-APACHE",
+                    "ruxex-resources/browser-tools-licenses/moli/LICENSE-MIT",
+                    "ruxex-resources/browser-tools-licenses/moli/Chromium-BSD-3-Clause.txt",
+                    "ruxex-resources/browser-tools-licenses/moli/Selenium-NOTICE.txt",
                     "ruxex-resources/runtime-manifest.json",
                     "ruxex-resources/ruxex-artifact-tool",
                     "ruxex-resources/ruxex-artifact-tool/src",
@@ -321,6 +519,14 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored",
                     "ruxex-resources/vendored/skills",
                     "ruxex-resources/vendored/skills/RUNTIME.md",
+                    "ruxex-resources/vendored/skills/agent-browser",
+                    "ruxex-resources/vendored/skills/agent-browser/SKILL.md",
+                    "ruxex-resources/vendored/skills/agent-browser/agents",
+                    "ruxex-resources/vendored/skills/agent-browser/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/moli",
+                    "ruxex-resources/vendored/skills/moli/SKILL.md",
+                    "ruxex-resources/vendored/skills/moli/agents",
+                    "ruxex-resources/vendored/skills/moli/agents/ruxex.yaml",
                     "ruxex-resources/vendored/skills/documents",
                     "ruxex-resources/vendored/skills/documents/SKILL.md",
                     "ruxex-resources/vendored/skills/documents/agents",
@@ -390,6 +596,8 @@ class StageRuxexPackageTest(unittest.TestCase):
                 "the staged Presentations Skill must not contain Python helpers",
             )
             self.assertTrue(os.access(output / "bin/ruxex", os.X_OK))
+            self.assertTrue(os.access(output / "ruxex-path/agent-browser", os.X_OK))
+            self.assertTrue(os.access(output / "ruxex-path/moli", os.X_OK))
             self.assertFalse((output / "ruxex-resources/python").exists())
             MODULE.validate_package(output, "0.1.0", "x86_64-unknown-linux-gnu")
             runtime_manifest = json.loads(
@@ -509,6 +717,8 @@ class StageRuxexPackageTest(unittest.TestCase):
                 "ruxex-path/rg",
                 "ruxex-path/ruxex-artifacts",
                 "ruxex-path/ruxex-artifacts-engine",
+                "ruxex-path/agent-browser",
+                "ruxex-path/moli",
                 "ruxex-resources/bwrap",
                 "ruxex-resources/node/bin/node",
                 "ruxex-resources/node/node_modules/docx/package.json",
@@ -524,6 +734,11 @@ class StageRuxexPackageTest(unittest.TestCase):
                     for name in ("documents", "presentations", "spreadsheets", "pdf")
                     for relative in ("SKILL.md", "agents/ruxex.yaml", "ruxex-artifacts")
                 ],
+                *[
+                    f"ruxex-resources/vendored/skills/{name}/{relative}"
+                    for name in ("agent-browser", "moli")
+                    for relative in ("SKILL.md", "agents/ruxex.yaml")
+                ],
             ):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -531,6 +746,18 @@ class StageRuxexPackageTest(unittest.TestCase):
                 path.chmod(0o755)
             runtime_skills = root / "ruxex-resources/vendored/skills/RUNTIME.md"
             runtime_skills.write_text("contract", encoding="utf-8")
+            browser_licenses = root / "ruxex-resources/browser-tools-licenses"
+            for relative in (
+                "NOTICE.md",
+                "agent-browser/LICENSE",
+                "moli/LICENSE-APACHE",
+                "moli/LICENSE-MIT",
+                "moli/Chromium-BSD-3-Clause.txt",
+                "moli/Selenium-NOTICE.txt",
+            ):
+                path = browser_licenses / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("license notice", encoding="utf-8")
             requirements_skill = root / "ruxex-resources/vendored/skills/requirements-planning"
             (requirements_skill / "agents").mkdir(parents=True)
             (requirements_skill / "SKILL.md").write_text("requirements", encoding="utf-8")
@@ -538,7 +765,7 @@ class StageRuxexPackageTest(unittest.TestCase):
             runtime_assets = self._artifact_resources(root)
             runtime_fixture = runtime_assets["artifact-runtime"]
             for name in ("native", "bin", "licenses"):
-                shutil.copytree(runtime_fixture / name, root / f"ruxex-resources/{name}")
+                shutil.copytree(runtime_fixture / name, root / f"ruxex-resources/{name}", dirs_exist_ok=True)
             for name, source_key in (
                 ("node", "node-runtime"),
                 ("ruxex-artifact-tool", "artifact-sdk"),

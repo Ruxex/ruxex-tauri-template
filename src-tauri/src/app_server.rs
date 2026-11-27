@@ -46,6 +46,69 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 
 const DESKTOP_EXPERIMENTAL_API: bool = true;
 const APP_SERVER_MODE_ENV_VAR: &str = "RUXEX_APP_SERVER_MODE";
+const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["agent-browser", "moli"];
+
+fn browser_tool_path(resource_dir: &Path) -> Option<PathBuf> {
+    let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+    [
+        resource_dir.join("ruxex-package/ruxex-path"),
+        resource_dir.join("resources/ruxex-package/ruxex-path"),
+    ]
+    .into_iter()
+    .find(|path| {
+        path.join(format!("agent-browser{executable_suffix}")).is_file()
+            && path.join(format!("moli{executable_suffix}")).is_file()
+    })
+}
+
+fn prepend_browser_tool_path(existing: &std::ffi::OsStr, path: &Path) -> Option<std::ffi::OsString> {
+    let mut entries = std::env::split_paths(existing).collect::<Vec<_>>();
+    let original = entries.clone();
+    entries.retain(|entry| entry != path);
+    entries.insert(0, path.to_path_buf());
+    if entries == original {
+        return None;
+    }
+    std::env::join_paths(entries).ok()
+}
+
+fn configure_browser_tool_path(resource_dir: &Path) {
+    let Some(path) = browser_tool_path(resource_dir) else {
+        return;
+    };
+    let current = std::env::var_os("PATH").unwrap_or_default();
+    if let Some(updated) = prepend_browser_tool_path(&current, &path) {
+        unsafe { std::env::set_var("PATH", updated) };
+    }
+}
+
+fn sync_default_browser_skills(
+    packaged_skill_roots: &[PathBuf],
+    development_skill_root: &Path,
+    home: &Path,
+    allow_development_fallback: bool,
+) -> Result<(), String> {
+    for name in DEFAULT_BROWSER_SKILL_NAMES {
+        let packaged_source = packaged_skill_roots
+            .iter()
+            .map(|root| root.join(name))
+            .find(|source| {
+                source.join("SKILL.md").is_file()
+                    && source.join("agents/ruxex.yaml").is_file()
+            });
+        let development_source = development_skill_root.join(name);
+        let source = packaged_source
+            .or_else(|| {
+                (allow_development_fallback
+                    && development_source.join("SKILL.md").is_file()
+                    && development_source.join("agents/ruxex.yaml").is_file())
+                .then_some(development_source)
+            })
+            .ok_or_else(|| format!("bundled `{name}` browser Skill was not found"))?;
+        sync_vendored_skill(&source, name, home)?;
+    }
+    Ok(())
+}
 
 pub(crate) struct AppServerState {
     initialization: tauri::async_runtime::Mutex<()>,
@@ -366,6 +429,7 @@ pub(crate) async fn ensure_app_server(
             format!("failed to resolve Desktop resources: {error}"),
         )
     })?;
+    configure_browser_tool_path(&resource_dir);
     let packaged_skill_sources = [
         resource_dir.join("ruxex-package/ruxex-resources/vendored/skills"),
         resource_dir.join("resources/ruxex-package/ruxex-resources/vendored/skills"),
@@ -404,6 +468,15 @@ pub(crate) async fn ensure_app_server(
         })?;
     sync_vendored_skill(&github_skill_source, "requirements-planning", &home)
         .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
+    let development_browser_skills =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins/ruxex-browser/skills");
+    sync_default_browser_skills(
+        &packaged_skill_sources,
+        &development_browser_skills,
+        &home,
+        cfg!(debug_assertions),
+    )
+    .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     *state.vendored_skill_root.lock().await = Some(vendored_skills_root.clone());
     let user_skill_roots = state.user_skill_roots.lock().await.clone();
     let (client, status) = connect_local_endpoint(
@@ -588,9 +661,94 @@ mod tests {
         DESKTOP_EXPERIMENTAL_API, DesktopAppServerEvent, HOST_APP_SERVER_DAEMON_MODE_ARG,
         app_server_reject_server_request, app_server_request, app_server_resolve_server_request,
         clear_connection_state, create_chat_workspace_in, desktop_app_server_daemon_args,
-        parse_app_server_mode, resolve_in_process_paths,
+        parse_app_server_mode, resolve_in_process_paths, sync_default_browser_skills,
     };
     use tauri::Manager;
+
+    #[test]
+    fn default_browser_skills_sync_from_the_vendored_package_root() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-default-browser-skills-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("test clock should be after the Unix epoch")
+                .as_nanos()
+        ));
+        let packaged = root.join("package/vendored/skills");
+        let development = root.join("missing-development-skills");
+        let home = root.join("home");
+        for name in ["agent-browser", "moli"] {
+            let skill = packaged.join(name);
+            std::fs::create_dir_all(skill.join("agents")).unwrap();
+            std::fs::write(skill.join("SKILL.md"), format!("{name} skill\n")).unwrap();
+            std::fs::write(skill.join("agents/ruxex.yaml"), "interface:\n  display_name: Test\n")
+                .unwrap();
+        }
+        std::fs::create_dir_all(home.join("skills/user-skill")).unwrap();
+        std::fs::write(home.join("skills/user-skill/SKILL.md"), "user skill\n").unwrap();
+
+        sync_default_browser_skills(&[packaged], &development, &home, false)
+            .expect("both browser Skills should sync from the packaged default root");
+
+        for name in ["agent-browser", "moli"] {
+            assert_eq!(
+                std::fs::read_to_string(home.join(format!("vendored/skills/{name}/SKILL.md")))
+                    .unwrap(),
+                format!("{name} skill\n")
+            );
+        }
+        assert_eq!(
+            std::fs::read_to_string(home.join("skills/user-skill/SKILL.md")).unwrap(),
+            "user skill\n"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn browser_tool_path_is_prepended_once_without_dropping_existing_entries() {
+        let browser_tools = PathBuf::from("/app/resources/ruxex-package/ruxex-path");
+        let existing = std::env::join_paths([
+            PathBuf::from("/usr/local/bin"),
+            browser_tools.clone(),
+            PathBuf::from("/usr/bin"),
+        ])
+        .unwrap();
+
+        let updated = super::prepend_browser_tool_path(&existing, &browser_tools)
+            .expect("browser tool path should be prepended");
+        let entries = std::env::split_paths(&updated).collect::<Vec<_>>();
+
+        assert_eq!(entries.first(), Some(&browser_tools));
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[1], PathBuf::from("/usr/local/bin"));
+        assert_eq!(entries[2], PathBuf::from("/usr/bin"));
+        assert!(super::prepend_browser_tool_path(&updated, &browser_tools).is_none());
+    }
+
+    #[test]
+    fn browser_tool_path_requires_both_packaged_executables() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-browser-tool-path-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("test clock should be after the Unix epoch")
+                .as_nanos()
+        ));
+        let tools = root.join("ruxex-package/ruxex-path");
+        std::fs::create_dir_all(&tools).unwrap();
+        let suffix = if cfg!(windows) { ".exe" } else { "" };
+        for name in ["agent-browser", "moli"] {
+            std::fs::write(tools.join(format!("{name}{suffix}")), "binary").unwrap();
+        }
+
+        assert_eq!(super::browser_tool_path(&root), Some(tools.clone()));
+        std::fs::remove_file(tools.join(format!("moli{suffix}"))).unwrap();
+        assert_eq!(super::browser_tool_path(&root), None);
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[cfg(feature = "example")]
     static APP_SERVER_MODE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

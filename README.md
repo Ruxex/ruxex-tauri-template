@@ -136,6 +136,19 @@ XLSX, DOCX, PPTX, and PDF artifacts. PDF and preview inspection is handled by
 the bundled Rust engine, while the JavaScript facade remains the agent-facing
 API. The staged directory is intentionally ignored by Git.
 
+Runtime staging also downloads and SHA-256 verifies the pinned AgentBrowser
+v0.45.0 and Moli v1.1.28 release binaries. Supported targets are Linux GNU
+x86_64/ARM64, macOS x86_64/ARM64, and Windows x86_64. Linux musl and Windows
+ARM64 do not have binaries for both tools and are rejected. Their default Skills
+are copied into the app-managed vendored Skills root. AgentBrowser downloads
+Chrome for Testing the first time it is used; Moli runs its own headless browser
+without a separate Chrome install. Upstream licenses and notices are bundled at
+`ruxex-resources/browser-tools-licenses`. When the Desktop App Server starts,
+the app prepends the packaged `ruxex-path` directory to its process `PATH`, so
+the default Skills can call both bundled commands.
+When updating either tool, bump its version and every target SHA-256 together in
+`scripts/stage-ruxex-package.py`, then update the license snapshots and notice.
+
 ## App Server runtime mode
 
 The Tauri application selects its local App Server mode from the
@@ -199,6 +212,10 @@ protocol and platform adapters:
   register the Native Host, load the extension from `chrome://extensions`,
   then use its toolbar panel to connect a tab. Cross-origin navigation needs
   optional all-sites permission. See `browser-extension/README.md`.
+- AgentBrowser and Moli are also available as app-managed default Skills.
+  AgentBrowser drives a real browser through its CLI; Moli is suited to
+  headless page fetching and DOM extraction. Both binaries are pinned and
+  verified during runtime package staging.
 - Native notifications cover completed turns, pending server requests, and
   disconnects, with permission, duplicate, and focused-window suppression.
   `ruxex://thread/<id>` and `ruxex://project/<id>` deep links are normalized

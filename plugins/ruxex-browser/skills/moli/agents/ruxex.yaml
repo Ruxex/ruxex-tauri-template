@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moli"
+  short_description: "Fetch and inspect web pages with a lightweight headless browser"
+  brand_color: "#2B6CB0"

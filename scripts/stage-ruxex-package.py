@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import platform
@@ -12,7 +13,150 @@ import shutil
 import stat
 import subprocess
 import sys
-from pathlib import Path
+import tarfile
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
+
+
+AGENT_BROWSER_VERSION = "0.45.0"
+MOLI_VERSION = "1.1.28"
+
+
+def _browser_asset(
+    project: str, version: str, asset: str, digest: str, **options: str
+) -> dict[str, str]:
+    return {
+        "asset": asset,
+        "url": f"https://github.com/{project}/releases/download/v{version}/{asset}",
+        "sha256": digest,
+        **options,
+    }
+
+
+BROWSER_TOOL_ASSETS = {
+    "x86_64-unknown-linux-gnu": {
+        "agent-browser": _browser_asset(
+            "vercel-labs/agent-browser", AGENT_BROWSER_VERSION,
+            "agent-browser-linux-x64", "5eff2baaabb337ec728e4571ccfb228ad1fb6babce529fcaf7a6062fcdec6087",
+            binary="agent-browser",
+        ),
+        "moli": _browser_asset(
+            "lexmount/moli", MOLI_VERSION, "moli-x86_64-unknown-linux-gnu.tar.gz",
+            "a0d985a1066ec2fd4c456344b867675d9ed68acdf8ccab4001e0a4e9faf672c1",
+            archive="tar.gz", binary="moli",
+        ),
+    },
+    "aarch64-unknown-linux-gnu": {
+        "agent-browser": _browser_asset(
+            "vercel-labs/agent-browser", AGENT_BROWSER_VERSION,
+            "agent-browser-linux-arm64", "dcdab91ae7ce8ee3bd6a189e3e5ce41b8f713e4b07c25cb18506b984960cd224",
+            binary="agent-browser",
+        ),
+        "moli": _browser_asset(
+            "lexmount/moli", MOLI_VERSION, "moli-aarch64-unknown-linux-gnu.tar.gz",
+            "c2da93301e31851d11c7261e2aed722b63611ea7896ae6838121d112e4228e54",
+            archive="tar.gz", binary="moli",
+        ),
+    },
+    "x86_64-apple-darwin": {
+        "agent-browser": _browser_asset(
+            "vercel-labs/agent-browser", AGENT_BROWSER_VERSION,
+            "agent-browser-darwin-x64", "4696167af4c90394c1cd1da78d461f39bd074d3e0d686ac57cf67b29e28b2171",
+            binary="agent-browser",
+        ),
+        "moli": _browser_asset(
+            "lexmount/moli", MOLI_VERSION, "moli-x86_64-apple-darwin.tar.gz",
+            "3a9093ac8c565b65473a325c21a561ca695f2b18fa4cda280358faa486cb9a8b",
+            archive="tar.gz", binary="moli",
+        ),
+    },
+    "aarch64-apple-darwin": {
+        "agent-browser": _browser_asset(
+            "vercel-labs/agent-browser", AGENT_BROWSER_VERSION,
+            "agent-browser-darwin-arm64", "bdd665cddefcc61488e0ffe383d7aee33d47b7a6b5b36dc75ae10d1e827826f7",
+            binary="agent-browser",
+        ),
+        "moli": _browser_asset(
+            "lexmount/moli", MOLI_VERSION, "moli-aarch64-apple-darwin.tar.gz",
+            "0e01bc41b797316ba19c4f1b1cbb792f49e7ae03b2e58776f40edb0e62a65fdd",
+            archive="tar.gz", binary="moli",
+        ),
+    },
+    "x86_64-pc-windows-msvc": {
+        "agent-browser": _browser_asset(
+            "vercel-labs/agent-browser", AGENT_BROWSER_VERSION,
+            "agent-browser-win32-x64.exe", "191a4a04bed6fbecc0260eb0fe73f1ab3779a9595bb74e414606b4f57a0ff120",
+            binary="agent-browser.exe",
+        ),
+        "moli": _browser_asset(
+            "lexmount/moli", MOLI_VERSION, "moli-x86_64-pc-windows-msvc.zip",
+            "25d551c81edb9765035bb0db399eff3b6955ea2b05a845bba55599897db7e810",
+            archive="zip", binary="moli.exe",
+        ),
+    },
+}
+
+
+def browser_tool_assets_for_target(target: str) -> dict[str, dict[str, str]]:
+    try:
+        return BROWSER_TOOL_ASSETS[target]
+    except KeyError as error:
+        raise SystemExit(f"unsupported browser tools target: {target}") from error
+
+
+def _fetch_verified_asset(
+    asset: dict[str, str], opener=urllib.request.urlopen
+) -> bytes:
+    try:
+        with opener(asset["url"], timeout=60) as response:
+            content = response.read()
+    except (OSError, urllib.error.URLError) as error:
+        raise SystemExit(f"failed to download {asset['asset']}: {error}") from error
+    actual = hashlib.sha256(content).hexdigest()
+    if actual != asset["sha256"]:
+        raise SystemExit(f"{asset['asset']} SHA-256 mismatch: expected {asset['sha256']}, got {actual}")
+    return content
+
+
+def _extract_browser_binary(asset: dict[str, str], content: bytes) -> bytes:
+    archive_kind = asset.get("archive")
+    if archive_kind is None:
+        return content
+    try:
+        if archive_kind == "tar.gz":
+            with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
+                matches = [
+                    member for member in archive.getmembers()
+                    if member.isfile() and PurePosixPath(member.name).name == asset["binary"]
+                ]
+                if len(matches) != 1:
+                    raise SystemExit(f"{asset['asset']} must contain one {asset['binary']} binary")
+                binary = archive.extractfile(matches[0])
+                if binary is None:
+                    raise SystemExit(f"failed to read {asset['binary']} from {asset['asset']}")
+                return binary.read()
+        if archive_kind == "zip":
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                matches = [
+                    name for name in archive.namelist()
+                    if not name.endswith("/")
+                    and PurePosixPath(name).name == asset["binary"]
+                ]
+                if len(matches) != 1:
+                    raise SystemExit(f"{asset['asset']} must contain one {asset['binary']} binary")
+                return archive.read(matches[0])
+    except (tarfile.TarError, zipfile.BadZipFile, OSError) as error:
+        raise SystemExit(f"failed to extract {asset['binary']} from {asset['asset']}: {error}") from error
+    raise SystemExit(f"unsupported browser tool archive type: {archive_kind}")
+
+
+def download_browser_tools(target: str, *, opener=urllib.request.urlopen) -> dict[str, bytes]:
+    assets = browser_tool_assets_for_target(target)
+    return {
+        name: _extract_browser_binary(asset, _fetch_verified_asset(asset, opener))
+        for name, asset in assets.items()
+    }
 
 
 def target_triple() -> str:
@@ -26,6 +170,8 @@ def target_triple() -> str:
         libc = platform.libc_ver()[0]
         suffix = "unknown-linux-musl" if libc == "musl" else "unknown-linux-gnu"
         return f"{arch}-{suffix}"
+    if sys.platform == "win32" and arch == "x86_64":
+        return "x86_64-pc-windows-msvc"
     raise SystemExit(f"unsupported desktop runtime platform: {sys.platform}/{machine}")
 
 
@@ -193,12 +339,17 @@ def validate_node_runtime(root: Path, expected_version: str) -> None:
 def validate_package(
     root: Path, version: str, target: str, desktop_host: bool = False
 ) -> None:
+    browser_tool_binaries = browser_tool_assets_for_target(target)
     required = [
         "ruxex-package.json",
         "bin/ruxex-code-mode-host",
         "ruxex-path/rg",
         "ruxex-path/ruxex-artifacts",
         "ruxex-path/ruxex-artifacts-engine",
+        *[
+            f"ruxex-path/{asset['binary']}"
+            for asset in browser_tool_binaries.values()
+        ],
         "ruxex-resources/node/bin/node",
         "ruxex-resources/bin/override/soffice",
         "ruxex-resources/bin/override/pdftoppm",
@@ -213,10 +364,21 @@ def validate_package(
         "ruxex-resources/bin/override/pdftoppm",
         "ruxex-resources/bin/override/pdfinfo",
         "ruxex-resources/licenses/THIRD_PARTY_NOTICES.md",
+        "ruxex-resources/browser-tools-licenses/NOTICE.md",
+        "ruxex-resources/browser-tools-licenses/agent-browser/LICENSE",
+        "ruxex-resources/browser-tools-licenses/moli/LICENSE-APACHE",
+        "ruxex-resources/browser-tools-licenses/moli/LICENSE-MIT",
+        "ruxex-resources/browser-tools-licenses/moli/Chromium-BSD-3-Clause.txt",
+        "ruxex-resources/browser-tools-licenses/moli/Selenium-NOTICE.txt",
         "ruxex-resources/runtime-manifest.json",
         "ruxex-resources/vendored/skills/RUNTIME.md",
         "ruxex-resources/vendored/skills/requirements-planning/SKILL.md",
         "ruxex-resources/vendored/skills/requirements-planning/agents/ruxex.yaml",
+        *[
+            f"ruxex-resources/vendored/skills/{name}/{relative}"
+            for name in ("agent-browser", "moli")
+            for relative in ("SKILL.md", "agents/ruxex.yaml")
+        ],
         "ruxex-resources/ruxex-artifact-tool/src/loader.mjs",
         "ruxex-resources/ruxex-artifact-tool/src/runner.mjs",
         *[
@@ -235,6 +397,10 @@ def validate_package(
         "ruxex-path/rg",
         "ruxex-path/ruxex-artifacts",
         "ruxex-path/ruxex-artifacts-engine",
+        *[
+            f"ruxex-path/{asset['binary']}"
+            for asset in browser_tool_binaries.values()
+        ],
         "ruxex-resources/node/bin/node",
         "ruxex-resources/bin/override/soffice",
         "ruxex-resources/bin/override/pdftoppm",
@@ -297,6 +463,7 @@ def main() -> None:
         raise SystemExit("missing ruxex-artifacts: build it or pass --artifact-tools")
     if sys.platform == "linux" and args.bwrap is None:
         raise SystemExit("missing bwrap: install bubblewrap or pass --bwrap")
+    browser_tool_binaries = download_browser_tools(args.target)
     output = args.output.resolve()
     if output == Path(output.anchor):
         raise SystemExit("refusing to stage into the filesystem root")
@@ -318,6 +485,11 @@ def main() -> None:
     copy_executable(args.rg, output / "ruxex-path/rg")
     copy_executable(args.artifact_tools, output / "ruxex-path/ruxex-artifacts")
     copy_executable(args.artifact_engine, output / "ruxex-path/ruxex-artifacts-engine")
+    browser_assets = browser_tool_assets_for_target(args.target)
+    for name, content in browser_tool_binaries.items():
+        destination = output / "ruxex-path" / browser_assets[name]["binary"]
+        destination.write_bytes(content)
+        destination.chmod(destination.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     validate_artifact_runtime(args.artifact_runtime, args.target)
     runtime_manifest = json.loads(
         (args.artifact_runtime / "runtime-manifest.json").read_text(encoding="utf-8")
@@ -327,6 +499,8 @@ def main() -> None:
     copy_directory(args.artifact_sdk, output / "ruxex-resources/ruxex-artifact-tool")
     for name in ("native", "bin", "licenses"):
         copy_directory(args.artifact_runtime / name, output / f"ruxex-resources/{name}")
+    browser_tool_licenses = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/licenses"
+    copy_directory(browser_tool_licenses, output / "ruxex-resources/browser-tools-licenses")
     shutil.copy2(
         args.artifact_runtime / "runtime-manifest.json",
         output / "ruxex-resources/runtime-manifest.json",
@@ -350,6 +524,12 @@ def main() -> None:
         github_requirements_skill,
         output / "ruxex-resources/vendored/skills/requirements-planning",
     )
+    browser_skills_source = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/skills"
+    for name in ("agent-browser", "moli"):
+        copy_directory(
+            browser_skills_source / name,
+            output / f"ruxex-resources/vendored/skills/{name}",
+        )
     for name in ("documents", "presentations", "spreadsheets", "pdf"):
         copy_executable(
             args.artifact_tools,
