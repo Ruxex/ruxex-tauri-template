@@ -124,9 +124,26 @@ impl Drop for TerminalSession {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct TerminalState {
-    sessions: Mutex<HashMap<String, Arc<Mutex<TerminalSession>>>>,
+    sessions: Arc<TerminalSessions>,
+}
+
+#[derive(Default)]
+struct TerminalSessions(Mutex<HashMap<String, Arc<Mutex<TerminalSession>>>>);
+
+impl Drop for TerminalSessions {
+    fn drop(&mut self) {
+        let sessions = match self.0.get_mut() {
+            Ok(sessions) => sessions,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        for session in sessions.values() {
+            if let Ok(mut session) = session.lock() {
+                session.terminate();
+            }
+        }
+    }
 }
 
 impl TerminalState {
@@ -181,6 +198,7 @@ impl TerminalState {
             .map_err(|error| format!("Unable to read terminal output: {error}"))?;
 
         self.sessions
+            .0
             .lock()
             .map_err(|_| "Terminal state is unavailable".to_string())?
             .insert(id.clone(), session);
@@ -212,6 +230,7 @@ impl TerminalState {
     fn close(&self, session_id: &str) -> Result<(), String> {
         let session = self
             .sessions
+            .0
             .lock()
             .map_err(|_| "Terminal state is unavailable".to_string())?
             .remove(session_id);
@@ -226,25 +245,12 @@ impl TerminalState {
 
     fn session(&self, session_id: &str) -> Result<Arc<Mutex<TerminalSession>>, String> {
         self.sessions
+            .0
             .lock()
             .map_err(|_| "Terminal state is unavailable".to_string())?
             .get(session_id)
             .cloned()
             .ok_or_else(|| "Terminal session was closed".to_string())
-    }
-}
-
-impl Drop for TerminalState {
-    fn drop(&mut self) {
-        let sessions = match self.sessions.get_mut() {
-            Ok(sessions) => sessions,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        for session in sessions.values() {
-            if let Ok(mut session) = session.lock() {
-                session.terminate();
-            }
-        }
     }
 }
 
@@ -355,59 +361,77 @@ fn account_shell() -> Option<OsString> {
 }
 
 #[tauri::command]
-pub(crate) fn terminal_start(
+pub(crate) async fn terminal_start(
     state: State<'_, TerminalState>,
     cwd: Option<String>,
     cols: u16,
     rows: u16,
     on_event: Channel<TerminalEvent>,
 ) -> Result<String, String> {
-    state.start(cwd, cols, rows, on_event)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.start(cwd, cols, rows, on_event))
+        .await
+        .map_err(|error| format!("Unable to start terminal: {error}"))?
 }
 
 #[tauri::command]
-pub(crate) fn terminal_write(
+pub(crate) async fn terminal_write(
     state: State<'_, TerminalState>,
     session_id: String,
     data: String,
 ) -> Result<(), String> {
-    state.write(&session_id, &data)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.write(&session_id, &data))
+        .await
+        .map_err(|error| format!("Unable to write to terminal: {error}"))?
 }
 
 #[tauri::command]
-pub(crate) fn terminal_resize(
+pub(crate) async fn terminal_resize(
     state: State<'_, TerminalState>,
     session_id: String,
     cols: u16,
     rows: u16,
 ) -> Result<(), String> {
-    state.resize(&session_id, cols, rows)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.resize(&session_id, cols, rows))
+        .await
+        .map_err(|error| format!("Unable to resize terminal: {error}"))?
 }
 
 #[tauri::command]
-pub(crate) fn terminal_close(
+pub(crate) async fn terminal_close(
     state: State<'_, TerminalState>,
     session_id: String,
 ) -> Result<(), String> {
-    state.close(&session_id)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.close(&session_id))
+        .await
+        .map_err(|error| format!("Unable to close terminal: {error}"))?
 }
 
 #[tauri::command]
-pub(crate) fn terminal_session_timeout_read<R: Runtime>(
+pub(crate) async fn terminal_session_timeout_read<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<Option<u64>, String> {
     let path = terminal_session_preferences_path(&app)?;
-    Ok(read_terminal_idle_timeout(&path))
+    tauri::async_runtime::spawn_blocking(move || Ok(read_terminal_idle_timeout(&path)))
+        .await
+        .map_err(|error| format!("Unable to read terminal preferences: {error}"))?
 }
 
 #[tauri::command]
-pub(crate) fn terminal_session_timeout_update<R: Runtime>(
+pub(crate) async fn terminal_session_timeout_update<R: Runtime>(
     app: AppHandle<R>,
     hours: Option<u64>,
 ) -> Result<Option<u64>, String> {
     let path = terminal_session_preferences_path(&app)?;
-    write_terminal_idle_timeout(&path, hours)?;
-    Ok(hours)
+    tauri::async_runtime::spawn_blocking(move || {
+        write_terminal_idle_timeout(&path, hours)?;
+        Ok(hours)
+    })
+    .await
+    .map_err(|error| format!("Unable to update terminal preferences: {error}"))?
 }
 
 #[cfg(test)]
@@ -415,12 +439,10 @@ mod tests {
     use super::{
         TerminalEvent, TerminalState, default_terminal_idle_timeout_hours, pty_size,
         read_terminal_idle_timeout, resolve_default_shell, resolve_working_directory,
-        terminal_close, terminal_resize, terminal_start, terminal_write,
         write_terminal_idle_timeout,
     };
     use std::sync::mpsc;
     use std::time::Duration;
-    use tauri::Manager;
     use tauri::ipc::{Channel, InvokeResponseBody};
 
     #[test]
@@ -565,24 +587,18 @@ mod tests {
             }
             Ok(())
         });
-        let app = tauri::test::mock_app();
-        app.manage(TerminalState::default());
-        let state = app.state::<TerminalState>();
-        let id = terminal_start(
-            state.clone(),
+        let state = TerminalState::default();
+        let id = state.start(
             Some(std::env::temp_dir().to_string_lossy().into_owned()),
             80,
             24,
             channel,
         )
         .unwrap();
-        terminal_resize(state.clone(), id.clone(), 100, 40).unwrap();
-        terminal_write(
-            state.clone(),
-            id.clone(),
-            "printf 'coverage-marker\\n'\n".to_string(),
-        )
-        .unwrap();
+        state.resize(&id, 100, 40).unwrap();
+        state
+            .write(&id, "printf 'coverage-marker\\n'\n")
+            .unwrap();
 
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         let mut saw_marker = false;
@@ -604,7 +620,7 @@ mod tests {
             }
         }
         assert!(saw_marker, "the terminal should stream shell output");
-        terminal_close(state.clone(), id.clone()).unwrap();
-        terminal_close(state, id).unwrap();
+        state.close(&id).unwrap();
+        state.close(&id).unwrap();
     }
 }

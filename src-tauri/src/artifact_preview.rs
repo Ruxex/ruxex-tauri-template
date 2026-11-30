@@ -48,7 +48,13 @@ pub(crate) struct PreviewSheet {
 }
 
 #[tauri::command]
-pub(crate) fn preview_artifact(path: String) -> CommandResult<ArtifactPreview> {
+pub(crate) async fn preview_artifact(path: String) -> CommandResult<ArtifactPreview> {
+    tauri::async_runtime::spawn_blocking(move || preview_artifact_sync(path))
+        .await
+        .map_err(|error| artifact_worker_error("preview artifact", error))?
+}
+
+fn preview_artifact_sync(path: String) -> CommandResult<ArtifactPreview> {
     let requested = PathBuf::from(&path);
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
@@ -118,7 +124,13 @@ pub(crate) fn preview_artifact(path: String) -> CommandResult<ArtifactPreview> {
 }
 
 #[tauri::command]
-pub(crate) fn open_artifact(path: String) -> CommandResult<()> {
+pub(crate) async fn open_artifact(path: String) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || open_artifact_sync(path))
+        .await
+        .map_err(|error| artifact_worker_error("open artifact", error))?
+}
+
+fn open_artifact_sync(path: String) -> CommandResult<()> {
     let canonical = validated_artifact_path(&path)?;
     tauri_plugin_opener::open_path(canonical, None::<&str>).map_err(|error| {
         command_error(
@@ -129,7 +141,16 @@ pub(crate) fn open_artifact(path: String) -> CommandResult<()> {
 }
 
 #[tauri::command]
-pub(crate) fn save_artifact(path: String, destination: String) -> CommandResult<String> {
+pub(crate) async fn save_artifact(
+    path: String,
+    destination: String,
+) -> CommandResult<String> {
+    tauri::async_runtime::spawn_blocking(move || save_artifact_sync(path, destination))
+        .await
+        .map_err(|error| artifact_worker_error("save artifact", error))?
+}
+
+fn save_artifact_sync(path: String, destination: String) -> CommandResult<String> {
     let source = validated_artifact_path(&path)?;
     let destination = PathBuf::from(&destination);
     if !destination.is_absolute() {
@@ -180,6 +201,16 @@ pub(crate) fn save_artifact(path: String, destination: String) -> CommandResult<
         )
     })?;
     Ok(destination.to_string_lossy().into_owned())
+}
+
+fn artifact_worker_error(
+    operation: &str,
+    error: impl std::fmt::Display,
+) -> crate::error::DesktopAppServerError {
+    command_error(
+        DesktopAppServerErrorKind::Initialization,
+        format!("failed to {operation}: {error}"),
+    )
 }
 
 fn validated_artifact_path(path: &str) -> CommandResult<PathBuf> {
@@ -783,7 +814,7 @@ mod tests {
             &[("word/document.xml", br#"<w:document><w:body><w:p><w:r><w:t>Quarterly plan</w:t></w:r></w:p></w:body></w:document>"#)],
         );
 
-        let preview = preview_artifact(source.to_string_lossy().into_owned()).unwrap();
+        let preview = preview_artifact_sync(source.to_string_lossy().into_owned()).unwrap();
         assert_eq!(preview.format, "docx");
         assert_eq!(preview.sheets, 1);
         assert_eq!(preview.rows, 1);
@@ -792,18 +823,18 @@ mod tests {
         assert!(preview.pages[0].data_url.contains("data:image/svg+xml;base64,"));
         assert_eq!(preview.data_url, preview.pages[0].data_url);
 
-        assert!(save_artifact(
+        assert!(save_artifact_sync(
             source.to_string_lossy().into_owned(),
             "relative.docx".to_string()
         )
         .is_err());
-        assert!(save_artifact(
+        assert!(save_artifact_sync(
             source.to_string_lossy().into_owned(),
             root.join("report.pdf").to_string_lossy().into_owned()
         )
         .is_err());
         assert_eq!(
-            save_artifact(
+            save_artifact_sync(
                 source.to_string_lossy().into_owned(),
                 source.to_string_lossy().into_owned()
             )
@@ -812,7 +843,7 @@ mod tests {
         );
 
         let destination = root.join("copy.docx");
-        save_artifact(
+        save_artifact_sync(
             source.to_string_lossy().into_owned(),
             destination.to_string_lossy().into_owned(),
         )

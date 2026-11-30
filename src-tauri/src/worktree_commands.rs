@@ -10,24 +10,50 @@ fn worktree_error(message: impl Into<String>) -> DesktopAppServerError {
 }
 
 #[tauri::command]
-pub(crate) fn worktree_list(root: String) -> CommandResult<Vec<worktree::WorktreeRecord>> {
-    worktree::list(Path::new(&root)).map_err(worktree_error)
+pub(crate) async fn worktree_list(root: String) -> CommandResult<Vec<worktree::WorktreeRecord>> {
+    tauri::async_runtime::spawn_blocking(move || worktree_list_sync(root))
+        .await
+        .map_err(|error| worktree_error(format!("failed to run worktree listing: {error}")))?
 }
 
 #[tauri::command]
-pub(crate) fn worktree_create(
+pub(crate) async fn worktree_create(
+    request: worktree::WorktreeCreateRequest,
+) -> CommandResult<worktree::WorktreeRecord> {
+    tauri::async_runtime::spawn_blocking(move || worktree_create_sync(request))
+        .await
+        .map_err(|error| worktree_error(format!("failed to create worktree: {error}")))?
+}
+
+#[tauri::command]
+pub(crate) async fn worktree_remove(request: worktree::WorktreeRemoveRequest) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || worktree_remove_sync(request))
+        .await
+        .map_err(|error| worktree_error(format!("failed to remove worktree: {error}")))?
+}
+
+#[tauri::command]
+pub(crate) async fn worktree_open(root: String, path: String) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || worktree_open_sync(root, path))
+        .await
+        .map_err(|error| worktree_error(format!("failed to open worktree: {error}")))?
+}
+
+fn worktree_list_sync(root: String) -> CommandResult<Vec<worktree::WorktreeRecord>> {
+    worktree::list(Path::new(&root)).map_err(worktree_error)
+}
+
+fn worktree_create_sync(
     request: worktree::WorktreeCreateRequest,
 ) -> CommandResult<worktree::WorktreeRecord> {
     worktree::create(&request).map_err(worktree_error)
 }
 
-#[tauri::command]
-pub(crate) fn worktree_remove(request: worktree::WorktreeRemoveRequest) -> CommandResult<()> {
+fn worktree_remove_sync(request: worktree::WorktreeRemoveRequest) -> CommandResult<()> {
     worktree::remove(&request).map_err(worktree_error)
 }
 
-#[tauri::command]
-pub(crate) fn worktree_open(root: String, path: String) -> CommandResult<()> {
+fn worktree_open_sync(root: String, path: String) -> CommandResult<()> {
     let exists = worktree::list(Path::new(&root))
         .map_err(worktree_error)?
         .into_iter()
@@ -47,7 +73,7 @@ pub(crate) fn worktree_open(root: String, path: String) -> CommandResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{worktree_create, worktree_list, worktree_open, worktree_remove};
+    use super::{worktree_create_sync, worktree_list_sync, worktree_open_sync, worktree_remove_sync};
     use crate::worktree::{WorktreeCreateRequest, WorktreeRemoveRequest};
     use std::fs;
     use std::path::PathBuf;
@@ -88,10 +114,10 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         let root = root.display().to_string();
-        assert!(worktree_list(root.clone()).is_err());
-        assert!(worktree_open(root.clone(), "/tmp/unknown-worktree".into()).is_err());
+        assert!(worktree_list_sync(root.clone()).is_err());
+        assert!(worktree_open_sync(root.clone(), "/tmp/unknown-worktree".into()).is_err());
         assert!(
-            worktree_create(WorktreeCreateRequest {
+            worktree_create_sync(WorktreeCreateRequest {
                 root: root.clone(),
                 destination: "/tmp/new-worktree".into(),
                 branch: "test-branch".into(),
@@ -99,7 +125,7 @@ mod tests {
             .is_err()
         );
         assert!(
-            worktree_remove(WorktreeRemoveRequest {
+            worktree_remove_sync(WorktreeRemoveRequest {
                 root: root.clone(),
                 path: "/tmp/old-worktree".into(),
                 force: false,
@@ -116,7 +142,7 @@ mod tests {
         let root_text = root.display().to_string();
         let destination_text = destination.display().to_string();
 
-        let created = worktree_create(WorktreeCreateRequest {
+        let created = worktree_create_sync(WorktreeCreateRequest {
             root: root_text.clone(),
             destination: destination_text.clone(),
             branch: "feature".into(),
@@ -125,19 +151,19 @@ mod tests {
         assert_eq!(created.path, destination_text);
         assert_eq!(created.branch.as_deref(), Some("feature"));
 
-        let listed = worktree_list(root_text.clone()).unwrap();
+        let listed = worktree_list_sync(root_text.clone()).unwrap();
         assert_eq!(listed.len(), 2);
         assert!(listed.iter().any(|record| record.path == created.path));
         assert!(!created.commit.is_empty());
         assert!(created.clean);
 
-        worktree_remove(WorktreeRemoveRequest {
+        worktree_remove_sync(WorktreeRemoveRequest {
             root: root_text.clone(),
             path: created.path,
             force: false,
         })
         .unwrap();
-        assert_eq!(worktree_list(root_text).unwrap().len(), 1);
+        assert_eq!(worktree_list_sync(root_text).unwrap().len(), 1);
         fs::remove_dir_all(root).unwrap();
     }
 }

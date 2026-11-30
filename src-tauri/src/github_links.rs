@@ -113,7 +113,7 @@ impl Default for GitHubLinksFile {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_repository_bindings_list(
     state: State<'_, GitHubLinkState>,
     workspace_root: Option<String>,
@@ -132,7 +132,7 @@ pub(crate) fn github_repository_bindings_list(
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_repository_binding_save(
     state: State<'_, GitHubLinkState>,
     binding: WorkspaceRepositoryBinding,
@@ -161,7 +161,7 @@ pub(crate) fn github_repository_binding_save(
     Ok(binding)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_object_thread_links_list(
     state: State<'_, GitHubLinkState>,
     object: GitHubObject,
@@ -176,7 +176,7 @@ pub(crate) fn github_object_thread_links_list(
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_thread_links_list(
     state: State<'_, GitHubLinkState>,
     thread: AgentThreadReference,
@@ -191,7 +191,7 @@ pub(crate) fn github_thread_links_list(
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_object_thread_link_add(
     state: State<'_, GitHubLinkState>,
     link: GitHubObjectThreadLink,
@@ -216,7 +216,7 @@ pub(crate) fn add_object_thread_link(
     Ok(link)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_object_thread_link_remove(
     state: State<'_, GitHubLinkState>,
     object: GitHubObject,
@@ -236,7 +236,7 @@ pub(crate) fn github_object_thread_link_remove(
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_issue_links_list(
     state: State<'_, GitHubLinkState>,
     pull_request: GitHubObject,
@@ -254,7 +254,7 @@ pub(crate) fn github_pull_request_issue_links_list(
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_issue_pull_request_links_list(
     state: State<'_, GitHubLinkState>,
     issue: GitHubObject,
@@ -272,7 +272,7 @@ pub(crate) fn github_issue_pull_request_links_list(
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_issue_link_add(
     state: State<'_, GitHubLinkState>,
     pull_request: GitHubObject,

@@ -14,7 +14,18 @@ const MARKETPLACE_ASSET_MAX_BYTES: usize = 8 * 1024 * 1024;
 const MARKETPLACE_ASSET_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[tauri::command]
-pub(crate) fn read_local_marketplace_asset(path: String) -> CommandResult<String> {
+pub(crate) async fn read_local_marketplace_asset(path: String) -> CommandResult<String> {
+    tauri::async_runtime::spawn_blocking(move || read_local_marketplace_asset_sync(path))
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to read local marketplace asset on a blocking worker: {error}"),
+            )
+        })?
+}
+
+fn read_local_marketplace_asset_sync(path: String) -> CommandResult<String> {
     let requested = PathBuf::from(path);
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
@@ -464,14 +475,15 @@ mod tests {
         fs::create_dir_all(png.parent().unwrap()).unwrap();
         fs::write(&png, b"\x89PNG\r\n\x1a\n").unwrap();
         assert_eq!(
-            read_local_marketplace_asset(png.display().to_string()).unwrap(),
+            read_local_marketplace_asset_sync(png.display().to_string()).unwrap(),
             "data:image/png;base64,iVBORw0KGgo="
         );
 
         let outside = temp_dir("command-outside");
         let outside_png = outside.join("logo.png");
         fs::write(&outside_png, b"\x89PNG\r\n\x1a\n").unwrap();
-        let error = read_local_marketplace_asset(outside_png.display().to_string()).unwrap_err();
+        let error =
+            read_local_marketplace_asset_sync(outside_png.display().to_string()).unwrap_err();
         assert!(error.message.contains("outside an allowed root"));
 
         drop(_home_override);

@@ -8,7 +8,18 @@ use crate::platform;
 pub(crate) const MAX_VISUALIZATION_BYTES: usize = 1_048_576;
 
 #[tauri::command]
-pub(crate) fn read_visualization_file(path: String) -> CommandResult<String> {
+pub(crate) async fn read_visualization_file(path: String) -> CommandResult<String> {
+    tauri::async_runtime::spawn_blocking(move || read_visualization_file_sync(path))
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to read visualization on a blocking worker: {error}"),
+            )
+        })?
+}
+
+fn read_visualization_file_sync(path: String) -> CommandResult<String> {
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
     let user_home = dirs::home_dir().ok_or_else(|| {
@@ -216,7 +227,7 @@ mod tests {
         fs::write(&html, "<main>preview</main>").unwrap();
 
         assert_eq!(
-            read_visualization_file(html.display().to_string()).unwrap(),
+            read_visualization_file_sync(html.display().to_string()).unwrap(),
             "<main>preview</main>"
         );
 

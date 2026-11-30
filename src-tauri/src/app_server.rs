@@ -549,7 +549,18 @@ fn create_chat_workspace_in(home: &std::path::Path) -> std::io::Result<std::path
 }
 
 #[tauri::command]
-pub(crate) fn create_chat_workspace() -> CommandResult<String> {
+pub(crate) async fn create_chat_workspace() -> CommandResult<String> {
+    tauri::async_runtime::spawn_blocking(create_chat_workspace_sync)
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Lifecycle,
+                format!("failed to create chat workspace: {error}"),
+            )
+        })?
+}
+
+fn create_chat_workspace_sync() -> CommandResult<String> {
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
     let workspace = create_chat_workspace_in(&home).map_err(|error| {

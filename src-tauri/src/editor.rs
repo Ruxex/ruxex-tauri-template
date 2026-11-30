@@ -97,12 +97,34 @@ fn resolve_editor_command(configured: Option<&str>) -> Result<Vec<String>, Strin
 }
 
 #[tauri::command]
-pub(crate) fn detect_editor_command() -> Option<String> {
+pub(crate) async fn detect_editor_command() -> Option<String> {
+    tauri::async_runtime::spawn_blocking(detect_editor_command_sync)
+        .await
+        .unwrap_or_default()
+}
+
+fn detect_editor_command_sync() -> Option<String> {
     detected_editor_command().map(str::to_string)
 }
 
 #[tauri::command]
-pub(crate) fn open_workspace_in_editor(
+pub(crate) async fn open_workspace_in_editor(
+    workspace: String,
+    editor_command: Option<String>,
+) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || {
+        open_workspace_in_editor_sync(workspace, editor_command)
+    })
+    .await
+    .map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Initialization,
+            format!("failed to open workspace in editor: {error}"),
+        )
+    })?
+}
+
+fn open_workspace_in_editor_sync(
     workspace: String,
     editor_command: Option<String>,
 ) -> CommandResult<()> {
@@ -136,7 +158,9 @@ pub(crate) fn open_workspace_in_editor(
 
 #[cfg(test)]
 mod tests {
-    use super::{detect_editor_command, open_workspace_in_editor, resolve_editor_command};
+    use super::{
+        detect_editor_command_sync, open_workspace_in_editor_sync, resolve_editor_command,
+    };
     use std::fs;
     use std::path::PathBuf;
 
@@ -170,7 +194,7 @@ mod tests {
     #[test]
     fn editor_detection_matches_path_lookup() {
         assert_eq!(
-            detect_editor_command().is_some(),
+            detect_editor_command_sync().is_some(),
             resolve_editor_command(None).is_ok()
         );
     }
@@ -181,7 +205,8 @@ mod tests {
             std::env::temp_dir().join(format!("ruxex-editor-missing-{}", std::process::id()));
         let _ = fs::remove_dir_all(&missing);
         assert!(
-            open_workspace_in_editor(missing.display().to_string(), Some("true".into())).is_err()
+            open_workspace_in_editor_sync(missing.display().to_string(), Some("true".into()))
+                .is_err()
         );
     }
 
@@ -189,7 +214,7 @@ mod tests {
     #[test]
     fn launches_the_configured_editor_from_the_workspace() {
         let workspace = test_workspace("launch");
-        open_workspace_in_editor(workspace.display().to_string(), Some("/bin/true".into()))
+        open_workspace_in_editor_sync(workspace.display().to_string(), Some("/bin/true".into()))
             .unwrap();
         fs::remove_dir_all(workspace).unwrap();
     }
@@ -198,7 +223,7 @@ mod tests {
     #[test]
     fn reports_a_configured_editor_that_cannot_be_started() {
         let workspace = test_workspace("missing-editor");
-        let result = open_workspace_in_editor(
+        let result = open_workspace_in_editor_sync(
             workspace.display().to_string(),
             Some("ruxex-editor-does-not-exist".into()),
         );

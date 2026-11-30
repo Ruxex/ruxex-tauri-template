@@ -137,7 +137,18 @@ pub(crate) fn initialize_provider_home(
 }
 
 #[tauri::command]
-pub(crate) fn read_image_file(path: String) -> CommandResult<String> {
+pub(crate) async fn read_image_file(path: String) -> CommandResult<String> {
+    tauri::async_runtime::spawn_blocking(move || read_image_file_sync(path))
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to read image on a blocking worker: {error}"),
+            )
+        })?
+}
+
+fn read_image_file_sync(path: String) -> CommandResult<String> {
     let requested = PathBuf::from(&path);
     if !requested.is_absolute() {
         return Err(command_error(
@@ -214,7 +225,18 @@ fn read_image_file_from_roots(requested: &Path, roots: &[&Path]) -> CommandResul
 }
 
 #[tauri::command]
-pub(crate) fn open_browser_window(url: String) -> CommandResult<()> {
+pub(crate) async fn open_browser_window(url: String) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || open_browser_window_sync(url))
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to open browser window: {error}"),
+            )
+        })?
+}
+
+fn open_browser_window_sync(url: String) -> CommandResult<()> {
     let url = platform::validate_browser_url(&url).ok_or_else(|| {
         command_error(
             DesktopAppServerErrorKind::Initialization,
@@ -838,7 +860,7 @@ mod tests {
         fs::write(&image, b"\x89PNG\r\n\x1a\n").unwrap();
 
         assert_eq!(
-            read_image_file(image.display().to_string()).unwrap(),
+            read_image_file_sync(image.display().to_string()).unwrap(),
             "data:image/png;base64,iVBORw0KGgo="
         );
 
