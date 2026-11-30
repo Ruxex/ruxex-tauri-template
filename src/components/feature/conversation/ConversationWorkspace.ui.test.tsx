@@ -617,11 +617,13 @@ describe("ConversationWorkspace", () => {
     });
     const { ConversationWorkspace } = await import("./ConversationWorkspace");
     renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
-    expect(screen.getByText("Command")).toBeTruthy();
+    expect(screen.queryByText("Command")).toBeNull();
+    expect(screen.getByRole("img", { name: "Command" })).toBeTruthy();
     await act(async () => {
       await i18n.changeLanguage("ja");
     });
-    expect(screen.getByText("コマンド")).toBeTruthy();
+    expect(screen.queryByText("コマンド")).toBeNull();
+    expect(screen.getByRole("img", { name: "コマンド" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "コマンドが完了" })).toBeTruthy();
     expect(screen.getAllByText("echo server-output").length).toBeGreaterThan(0);
   });

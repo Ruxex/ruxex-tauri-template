@@ -15,7 +15,7 @@ export function CommandExecutionView({ command, result }: CommandExecutionViewPr
         <code data-testid="command-execution-command">{command}</code>
       </pre>
       <div
-        className="max-h-96 overflow-y-auto border-t border-base-300 bg-base-100 p-3"
+        className="max-h-96 overflow-y-auto border-t border-base-300 bg-base-100 p-3 pb-4"
         data-testid="command-execution-result"
       >
         <MarkdownContent text={result || "…"} />

@@ -57,7 +57,8 @@ describe("ActivityItem", () => {
     );
 
     expect(screen.queryByText("Command execution")).toBeNull();
-    expect(screen.getByText("Command")).toBeTruthy();
+    expect(screen.queryByText("Command")).toBeNull();
+    expect(screen.getByRole("img", { name: "Command" })).toBeTruthy();
     expect(screen.queryByText("commandExecution")).toBeNull();
   });
 
@@ -78,7 +79,7 @@ describe("ActivityItem", () => {
       />,
     );
 
-    const summary = screen.getByText("Command").closest("summary");
+    const summary = screen.getByRole("img", { name: "Command" }).closest("summary");
     const summaryCommand = summary?.querySelector("[data-testid='command-execution-summary-command']");
 
     expect(summaryCommand?.textContent).toBe(command);
@@ -101,7 +102,7 @@ describe("ActivityItem", () => {
       />,
     );
 
-    expect(screen.getByText("Command").closest("details")?.className).not.toContain("border");
+    expect(screen.getByRole("img", { name: "Command" }).closest("details")?.className).not.toContain("border");
   });
 
   it("does not repeat status or exit code in non-command activity details", () => {
@@ -193,7 +194,7 @@ describe("ActivityItem", () => {
       />,
     );
 
-    expect(screen.getByText("Command")).toBeTruthy();
+    expect(screen.queryByText("Command")).toBeNull();
     expect(screen.getAllByText("pnpm test")).toHaveLength(2);
     expect(screen.queryByText("0")).toBeNull();
     expect(screen.queryByTestId("command-execution-diagnostics")).toBeNull();
@@ -239,8 +240,8 @@ describe("ActivityItem", () => {
     expect(screen.queryByText("/workspace")).toBeNull();
     expect(screen.getByRole("img", { name: "Command completed" })).toBeTruthy();
     expect(screen.queryByText("0")).toBeNull();
-    expect(screen.getByText("Command").closest("summary")?.className).toContain("min-h-0");
-    expect(screen.getByText("Command").closest("summary")?.className).toContain("py-0.5");
+    expect(screen.getByRole("img", { name: "Command" }).closest("summary")?.className).toContain("min-h-0");
+    expect(screen.getByRole("img", { name: "Command" }).closest("summary")?.className).toContain("py-0.5");
     expect(screen.queryByTestId("command-execution-diagnostics")).toBeNull();
     expect(screen.queryByText("status", { exact: true })).toBeNull();
     expect(screen.queryByText("exit code", { exact: true })).toBeNull();

@@ -30,7 +30,7 @@ export function ActivitySummary({ item, presentation }: ActivitySummaryProps) {
       >
         <Icon aria-hidden="true" className="size-4 text-base-content/70" />
       </span>
-      <span className="shrink-0">{item.title}</span>
+      {item.title !== presentation.label && <span className="shrink-0">{item.title}</span>}
       {command && (
         <span
           className="min-w-0 flex-1 truncate font-normal text-base-content/70"
@@ -51,7 +51,9 @@ export function ActivitySummary({ item, presentation }: ActivitySummaryProps) {
           {t("running")}
         </span>
       )}
-      {!isCommandExecution && <span className="badge badge-ghost badge-sm">{presentation.typeLabel}</span>}
+      {!isCommandExecution && presentation.typeLabel !== presentation.label && (
+        <span className="badge badge-ghost badge-sm">{presentation.typeLabel}</span>
+      )}
     </summary>
   );
 }
