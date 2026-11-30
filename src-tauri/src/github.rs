@@ -331,7 +331,7 @@ fn list_sort_parameters(sort: Option<&str>) -> CommandResult<(&'static str, &'st
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_issue_list(
     workspace: String,
     remote_name: Option<String>,
@@ -426,7 +426,7 @@ pub(crate) fn github_issue_list(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_issue_read(
     workspace: String,
     remote_name: Option<String>,
@@ -444,7 +444,7 @@ pub(crate) fn github_issue_read(
     read_issue_detail(&root, target, number)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_list(
     workspace: String,
     remote_name: Option<String>,
@@ -498,7 +498,7 @@ pub(crate) fn github_pull_request_list(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_read(
     workspace: String,
     remote_name: Option<String>,
@@ -525,7 +525,7 @@ pub(crate) fn github_pull_request_read(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_prepare(
     workspace: String,
     remote_name: Option<String>,
@@ -588,7 +588,7 @@ pub(crate) fn github_pull_request_prepare(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_pull_request_create(
     links: State<'_, GitHubLinkState>,
     workspace: String,
@@ -2036,7 +2036,7 @@ fn decode_error(message: impl Into<String>) -> crate::error::DesktopAppServerErr
     command_error(DesktopAppServerErrorKind::Decode, message)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_workspace_discover(
     workspace: String,
     remote_name: Option<String>,

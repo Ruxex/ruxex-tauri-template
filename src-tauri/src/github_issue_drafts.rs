@@ -94,7 +94,7 @@ struct GitHubMilestoneRecord {
     title: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_issue_drafts_validate(
     workspace: String,
     remote_name: Option<String>,
@@ -108,7 +108,7 @@ pub(crate) fn github_issue_drafts_validate(
     validate_drafts(&target, &root, &drafts)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn github_issue_drafts_create(
     links: State<'_, GitHubLinkState>,
     workspace: String,

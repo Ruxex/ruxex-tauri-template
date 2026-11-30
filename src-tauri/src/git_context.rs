@@ -149,7 +149,7 @@ fn ensure_success(output: &Output) -> CommandResult<()> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn git_workspace_context(workspace: String) -> CommandResult<GitWorkspaceContext> {
     workspace_context(Path::new(&workspace))
 }
