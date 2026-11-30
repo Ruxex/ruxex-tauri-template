@@ -307,18 +307,18 @@ fn validate_vendored_skills(source_root: &Path) -> Result<(), String> {
 pub(crate) fn select_vendored_skills_source(
     packaged_sources: &[PathBuf],
     development_source: &Path,
-    allow_development_fallback: bool,
+    prefer_development: bool,
 ) -> Result<PathBuf, String> {
     let mut failures = Vec::new();
-    for source in packaged_sources {
-        match validate_vendored_skills(source) {
-            Ok(()) => return Ok(source.to_path_buf()),
+    if prefer_development {
+        match validate_vendored_skills(development_source) {
+            Ok(()) => return Ok(development_source.to_path_buf()),
             Err(error) => failures.push(error),
         }
     }
-    if allow_development_fallback {
-        match validate_vendored_skills(development_source) {
-            Ok(()) => return Ok(development_source.to_path_buf()),
+    for source in packaged_sources {
+        match validate_vendored_skills(source) {
+            Ok(()) => return Ok(source.to_path_buf()),
             Err(error) => failures.push(error),
         }
     }
@@ -1090,7 +1090,7 @@ mod tests {
     }
 
     #[test]
-    fn skills_source_selection_checks_packaged_order_and_development_fallback() {
+    fn skills_source_selection_prefers_development_for_debug_and_package_for_release() {
         let root = std::env::temp_dir().join(format!(
             "ruxex-vendored-selection-{}-{}",
             std::process::id(),
@@ -1108,11 +1108,11 @@ mod tests {
         assert_eq!(
             select_vendored_skills_source(&[first.clone(), second.clone()], &development, true)
                 .unwrap(),
-            second
+            development
         );
         assert_eq!(
-            select_vendored_skills_source(&[first], &development, true).unwrap(),
-            development
+            select_vendored_skills_source(&[first, second.clone()], &development, false).unwrap(),
+            second
         );
         assert!(select_vendored_skills_source(&[], &root.join("missing"), false).is_err());
         let _ = fs::remove_dir_all(root);
