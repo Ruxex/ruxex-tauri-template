@@ -405,6 +405,21 @@ pub(crate) fn sync_vendored_skill(
     Ok(destination)
 }
 
+pub(crate) fn remove_vendored_skill(home: &Path, skill_name: &str) -> Result<(), String> {
+    if skill_name.is_empty()
+        || !skill_name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    {
+        return Err("bundled Skill name contains unsupported characters".to_string());
+    }
+    let vendored = home.join("vendored");
+    reject_symlink(&vendored)?;
+    let skills = vendored.join("skills");
+    reject_symlink(&skills)?;
+    remove_path_if_exists(&skills.join(skill_name))
+}
+
 fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Result<(), String> {
     let Some(package_root) = source_root
         .ancestors()

@@ -39,14 +39,15 @@ use self::connection::{clear_connection_state, connect_local_endpoint, install_c
 use self::daemon::*;
 
 use crate::desktop::{
-    ruxex_home, select_vendored_skills_source, sync_vendored_skill, sync_vendored_skills,
+    remove_vendored_skill, ruxex_home, select_vendored_skills_source, sync_vendored_skill,
+    sync_vendored_skills,
 };
 use crate::desktop_config::DesktopConfig;
 use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 
 const DESKTOP_EXPERIMENTAL_API: bool = true;
 const APP_SERVER_MODE_ENV_VAR: &str = "RUXEX_APP_SERVER_MODE";
-const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["agent-browser", "moli"];
+const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["agent-browser", "web-browsing"];
 
 fn browser_tool_path(resource_dir: &Path) -> Option<PathBuf> {
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
@@ -111,18 +112,22 @@ fn sync_default_browser_skills(
             .ok_or_else(|| format!("bundled `{name}` browser Skill was not found"))?;
         let destination = sync_vendored_skill(&source, name, home)?;
         let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+        let binary_name = if name == "web-browsing" { "moli" } else { name };
         let packaged_binary = packaged_source
             .as_deref()
             .and_then(|skill| {
                 skill
                     .ancestors()
                     .find(|candidate| candidate.join("ruxex-package.json").is_file())
-                    .map(|root| root.join("ruxex-path").join(format!("{name}{executable_suffix}")))
+                    .map(|root| {
+                        root.join("ruxex-path")
+                            .join(format!("{binary_name}{executable_suffix}"))
+                    })
             });
         #[cfg(debug_assertions)]
         let development_binary = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../target/dependencies/browser-tools")
-            .join(format!("{name}{executable_suffix}"));
+            .join(format!("{binary_name}{executable_suffix}"));
         let binary = packaged_binary
             .filter(|path| path.is_file())
             .or_else(|| {
@@ -136,12 +141,13 @@ fn sync_default_browser_skills(
                 }
             });
         if let Some(binary) = binary {
-            let destination = destination.join(format!("{name}{executable_suffix}"));
+            let destination = destination.join(format!("{binary_name}{executable_suffix}"));
             std::fs::copy(&binary, &destination).map_err(|error| {
                 format!("failed to sync `{name}` executable to {}: {error}", destination.display())
             })?;
         }
     }
+    remove_vendored_skill(home, "moli")?;
     Ok(())
 }
 
@@ -724,7 +730,7 @@ mod tests {
         let packaged = root.join("package/vendored/skills");
         let development = root.join("missing-development-skills");
         let home = root.join("home");
-        for name in ["agent-browser", "moli"] {
+        for name in ["agent-browser", "web-browsing"] {
             let skill = packaged.join(name);
             std::fs::create_dir_all(skill.join("agents")).unwrap();
             std::fs::write(skill.join("SKILL.md"), format!("{name} skill\n")).unwrap();
@@ -737,7 +743,7 @@ mod tests {
         sync_default_browser_skills(&[packaged], &development, &home, false)
             .expect("both browser Skills should sync from the packaged default root");
 
-        for name in ["agent-browser", "moli"] {
+        for name in ["agent-browser", "web-browsing"] {
             assert_eq!(
                 std::fs::read_to_string(home.join(format!("vendored/skills/{name}/SKILL.md")))
                     .unwrap(),

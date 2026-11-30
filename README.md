@@ -143,12 +143,13 @@ x86_64/ARM64, macOS x86_64/ARM64, and Windows x86_64. Linux musl and Windows
 ARM64 do not have binaries for both tools and are rejected. Their default Skills
 are copied into the app-managed vendored Skills root. AgentBrowser needs Chrome
 for Testing installed (the development `make install` does this on supported
-targets); Moli runs its own headless browser without a separate Chrome install.
+targets); the `web-browsing` Skill uses Moli's headless browser without a
+separate Chrome install.
 Upstream licenses and notices are bundled at
 `ruxex-resources/browser-tools-licenses`. When the Desktop App Server starts,
 the app prepends the packaged `ruxex-path` directory to its process `PATH` for
-AgentBrowser. The app also places Moli beside its Skill so the Skill can invoke
-it by an absolute path derived from `SKILL.md`.
+AgentBrowser. The app also places the Moli executable beside the `web-browsing`
+Skill so it can invoke it by an absolute path derived from `SKILL.md`.
 When updating either tool, bump its version and every target SHA-256 together in
 `scripts/stage-ruxex-package.py`, then update the license snapshots and notice.
 
@@ -215,9 +216,9 @@ protocol and platform adapters:
   register the Native Host, load the extension from `chrome://extensions`,
   then use its toolbar panel to connect a tab. Cross-origin navigation needs
   optional all-sites permission. See `browser-extension/README.md`.
-- AgentBrowser and Moli are also available as app-managed default Skills.
-  AgentBrowser drives a real browser through its CLI; Moli is suited to
-  headless page fetching and DOM extraction. Both binaries are pinned and
+- The `agent-browser` and `web-browsing` Skills are available by default.
+  AgentBrowser drives a real browser through its CLI; `web-browsing` uses Moli
+  for headless page fetching and DOM extraction. Both binaries are pinned and
   verified during runtime package staging.
 - Native notifications cover completed turns, pending server requests, and
   disconnects, with permission, duplicate, and focused-window suppression.

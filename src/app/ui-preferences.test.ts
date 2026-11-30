@@ -106,7 +106,7 @@ describe("ui preferences", () => {
     expect(lightPreview.secondary).toBe("#8b5cf6");
     expect(lightPreview.accent).toBe("#14b8a6");
     expect(lightPreview.surface).toBe("#fefefe");
-    expect(lightPreview.primaryContent).toBe("#fefefe");
+    expect(lightPreview.primaryContent).toBe("#000000");
     expect(getUiThemePresetPreview(system, "dark").primary).toBe("#60a5fa");
   });
 

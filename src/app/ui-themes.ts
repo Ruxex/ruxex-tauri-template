@@ -61,6 +61,60 @@ export type UiThemePreset = {
   colors: UiThemeColors;
 };
 
+const CONTENT_COLOR_PAIRS = [
+  ["primary", "primary-content"],
+  ["secondary", "secondary-content"],
+  ["accent", "accent-content"],
+  ["neutral", "neutral-content"],
+  ["info", "info-content"],
+  ["success", "success-content"],
+  ["warning", "warning-content"],
+  ["error", "error-content"],
+] as const;
+
+function parseRgbColor(value: string): [number, number, number] | null {
+  const hex = value.trim().match(/^#([\da-f]{3}|[\da-f]{6})$/i)?.[1];
+  if (hex) {
+    const fullHex = hex.length === 3 ? [...hex].map((digit) => `${digit}${digit}`).join("") : hex;
+    return [0, 2, 4].map((index) => Number.parseInt(fullHex.slice(index, index + 2), 16)) as [number, number, number];
+  }
+
+  const rgb = value.trim().match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (rgb && (rgb[4] === undefined || Number(rgb[4]) === 1)) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  }
+  return null;
+}
+
+function getRgbColor(value: string): [number, number, number] | null {
+  const parsed = parseRgbColor(value);
+  if (parsed) return parsed;
+  if (typeof document === "undefined" || !document.body) return null;
+
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  if (!probe.style.color) return null;
+  probe.style.display = "none";
+  document.body.append(probe);
+  const computed = window.getComputedStyle(probe).color;
+  probe.remove();
+  return parseRgbColor(computed);
+}
+
+function getAccessibleContentColor(background: string): string | null {
+  const rgb = getRgbColor(background);
+  if (!rgb) return null;
+  const luminance = rgb
+    .map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((total, channel, index) => total + channel * [0.2126, 0.7152, 0.0722][index], 0);
+  const blackContrast = (luminance + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  return blackContrast >= whiteContrast ? "#000000" : "#ffffff";
+}
+
 function createThemeColors({
   base100,
   base200,
@@ -74,7 +128,6 @@ function createThemeColors({
   success,
   warning,
   error,
-  coloredContent = "#ffffff",
 }: {
   base100: string;
   base200: string;
@@ -88,29 +141,29 @@ function createThemeColors({
   success: string;
   warning: string;
   error: string;
-  coloredContent?: string;
 }): UiThemeColors {
+  const contentColor = (color: string) => getAccessibleContentColor(color) ?? "#ffffff";
   return {
     "base-100": base100,
     "base-200": base200,
     "base-300": base300,
     "base-content": baseContent,
     primary,
-    "primary-content": coloredContent,
+    "primary-content": contentColor(primary),
     secondary,
-    "secondary-content": coloredContent,
+    "secondary-content": contentColor(secondary),
     accent,
-    "accent-content": coloredContent,
+    "accent-content": contentColor(accent),
     neutral,
-    "neutral-content": coloredContent,
+    "neutral-content": contentColor(neutral),
     info,
-    "info-content": coloredContent,
+    "info-content": contentColor(info),
     success,
-    "success-content": coloredContent,
+    "success-content": contentColor(success),
     warning,
-    "warning-content": coloredContent,
+    "warning-content": contentColor(warning),
     error,
-    "error-content": coloredContent,
+    "error-content": contentColor(error),
   };
 }
 
@@ -127,7 +180,6 @@ const RUXEX_LIGHT_COLORS = createThemeColors({
   success: "#22c55e",
   warning: "#f59e0b",
   error: "#ef4444",
-  coloredContent: "#fefefe",
 });
 
 const RUXEX_DARK_COLORS = createThemeColors({
@@ -143,7 +195,6 @@ const RUXEX_DARK_COLORS = createThemeColors({
   success: "#4ade80",
   warning: "#fbbf24",
   error: "#fb7185",
-  coloredContent: "#0f172a",
 });
 
 const RUXEX_INK_MINT_COLORS = createThemeColors({
@@ -159,7 +210,6 @@ const RUXEX_INK_MINT_COLORS = createThemeColors({
   success: "#68d391",
   warning: "#f6e05e",
   error: "#fc8181",
-  coloredContent: "#13211d",
 });
 
 export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
@@ -205,7 +255,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#1a7f37",
       warning: "#9a6700",
       error: "#cf222e",
-      coloredContent: "#ffffff",
     }),
   },
   {
@@ -260,7 +309,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#a3be8c",
       warning: "#ebcb8b",
       error: "#bf616a",
-      coloredContent: "#2e3440",
     }),
   },
   {
@@ -279,7 +327,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#859900",
       warning: "#b58900",
       error: "#dc322f",
-      coloredContent: "#ffffff",
     }),
   },
   {
@@ -316,7 +363,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#9ece6a",
       warning: "#e0af68",
       error: "#f7768e",
-      coloredContent: "#1a1b26",
     }),
   },
   {
@@ -335,7 +381,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#a6e3a1",
       warning: "#f9e2af",
       error: "#f38ba8",
-      coloredContent: "#1e1e2e",
     }),
   },
   {
@@ -354,7 +399,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#b8bb26",
       warning: "#fabd2f",
       error: "#fb4934",
-      coloredContent: "#282828",
     }),
   },
   {
@@ -373,7 +417,6 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       success: "#98c379",
       warning: "#e5c07b",
       error: "#e86671",
-      coloredContent: "#282c34",
     }),
   },
 ];
@@ -433,6 +476,14 @@ export function applyUiTheme(theme: UiTheme, mode: "light" | "dark"): void {
   const preset = UI_THEME_PRESETS.find((preset) => preset.id === theme.preset) ?? UI_THEME_PRESETS[0];
   const presetColors = getUiThemePresetColors(preset, mode);
   const colors = { ...presetColors, ...(theme.colors ?? {}) };
+
+  for (const [backgroundKey, contentKey] of CONTENT_COLOR_PAIRS) {
+    const hasCustomContent = theme.colors?.[contentKey]?.trim();
+    if (!hasCustomContent && theme.colors?.[backgroundKey]?.trim()) {
+      const contentColor = getAccessibleContentColor(colors[backgroundKey] ?? "");
+      if (contentColor) colors[contentKey] = contentColor;
+    }
+  }
 
   for (const key of UI_THEME_COLOR_KEYS) {
     const value = colors[key]?.trim();

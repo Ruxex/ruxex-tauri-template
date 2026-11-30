@@ -376,9 +376,10 @@ def validate_package(
         "ruxex-resources/vendored/skills/requirements-planning/agents/ruxex.yaml",
         *[
             f"ruxex-resources/vendored/skills/{name}/{relative}"
-            for name in ("agent-browser", "moli")
+            for name in ("agent-browser", "web-browsing")
             for relative in ("SKILL.md", "agents/ruxex.yaml")
         ],
+        "ruxex-resources/vendored/skills/web-browsing/observe.js",
         "ruxex-resources/ruxex-artifact-tool/src/loader.mjs",
         "ruxex-resources/ruxex-artifact-tool/src/runner.mjs",
         *[
@@ -574,7 +575,7 @@ def main() -> None:
         output / "ruxex-resources/vendored/skills/requirements-planning",
     )
     browser_skills_source = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/skills"
-    for name in ("agent-browser", "moli"):
+    for name in ("agent-browser", "web-browsing"):
         copy_directory(
             browser_skills_source / name,
             output / f"ruxex-resources/vendored/skills/{name}",

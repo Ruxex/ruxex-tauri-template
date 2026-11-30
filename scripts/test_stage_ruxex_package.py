@@ -523,10 +523,11 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/agent-browser/SKILL.md",
                     "ruxex-resources/vendored/skills/agent-browser/agents",
                     "ruxex-resources/vendored/skills/agent-browser/agents/ruxex.yaml",
-                    "ruxex-resources/vendored/skills/moli",
-                    "ruxex-resources/vendored/skills/moli/SKILL.md",
-                    "ruxex-resources/vendored/skills/moli/agents",
-                    "ruxex-resources/vendored/skills/moli/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/web-browsing",
+                    "ruxex-resources/vendored/skills/web-browsing/SKILL.md",
+                    "ruxex-resources/vendored/skills/web-browsing/agents",
+                    "ruxex-resources/vendored/skills/web-browsing/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/web-browsing/observe.js",
                     "ruxex-resources/vendored/skills/documents",
                     "ruxex-resources/vendored/skills/documents/SKILL.md",
                     "ruxex-resources/vendored/skills/documents/agents",
@@ -736,9 +737,10 @@ class StageRuxexPackageTest(unittest.TestCase):
                 ],
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"
-                    for name in ("agent-browser", "moli")
+                    for name in ("agent-browser", "web-browsing")
                     for relative in ("SKILL.md", "agents/ruxex.yaml")
                 ],
+                "ruxex-resources/vendored/skills/web-browsing/observe.js",
             ):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)

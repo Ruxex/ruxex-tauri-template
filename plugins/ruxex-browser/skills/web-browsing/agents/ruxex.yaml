@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Browsing"
+  short_description: "Research websites and automate browser interactions"
+  brand_color: "#2B6CB0"
