@@ -50,13 +50,16 @@ const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["agent-browser", "moli"];
 
 fn browser_tool_path(resource_dir: &Path) -> Option<PathBuf> {
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
-    [
+    let mut candidates = vec![
         resource_dir.join("ruxex-package/ruxex-path"),
         resource_dir.join("resources/ruxex-package/ruxex-path"),
-    ]
-    .into_iter()
-    .find(|path| {
-        path.join(format!("agent-browser{executable_suffix}")).is_file()
+    ];
+    #[cfg(debug_assertions)]
+    candidates
+        .push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/dependencies/browser-tools"));
+    candidates.into_iter().find(|path| {
+        path.join(format!("agent-browser{executable_suffix}"))
+            .is_file()
             && path.join(format!("moli{executable_suffix}")).is_file()
     })
 }
@@ -98,6 +101,7 @@ fn sync_default_browser_skills(
             });
         let development_source = development_skill_root.join(name);
         let source = packaged_source
+            .clone()
             .or_else(|| {
                 (allow_development_fallback
                     && development_source.join("SKILL.md").is_file()
@@ -105,7 +109,38 @@ fn sync_default_browser_skills(
                 .then_some(development_source)
             })
             .ok_or_else(|| format!("bundled `{name}` browser Skill was not found"))?;
-        sync_vendored_skill(&source, name, home)?;
+        let destination = sync_vendored_skill(&source, name, home)?;
+        let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+        let packaged_binary = packaged_source
+            .as_deref()
+            .and_then(|skill| {
+                skill
+                    .ancestors()
+                    .find(|candidate| candidate.join("ruxex-package.json").is_file())
+                    .map(|root| root.join("ruxex-path").join(format!("{name}{executable_suffix}")))
+            });
+        #[cfg(debug_assertions)]
+        let development_binary = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../target/dependencies/browser-tools")
+            .join(format!("{name}{executable_suffix}"));
+        let binary = packaged_binary
+            .filter(|path| path.is_file())
+            .or_else(|| {
+                #[cfg(debug_assertions)]
+                {
+                    development_binary.is_file().then_some(development_binary)
+                }
+                #[cfg(not(debug_assertions))]
+                {
+                    None
+                }
+            });
+        if let Some(binary) = binary {
+            let destination = destination.join(format!("{name}{executable_suffix}"));
+            std::fs::copy(&binary, &destination).map_err(|error| {
+                format!("failed to sync `{name}` executable to {}: {error}", destination.display())
+            })?;
+        }
     }
     Ok(())
 }

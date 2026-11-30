@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
@@ -51,6 +51,27 @@ impl RuntimePaths {
         Ok(paths)
     }
 
+    #[cfg(debug_assertions)]
+    fn new_development(project_root: &Path) -> Result<Self, String> {
+        let paths = Self {
+            resource_root: project_root.join("target/dependencies/development-artifact-runtime"),
+            node: PathBuf::from("node"),
+            node_modules: project_root.join("node_modules"),
+            bin_dir: project_root.join("target/dependencies/native-bin"),
+            native_root: project_root.join("target/dependencies/native"),
+            sdk: project_root.join("artifact-tool"),
+        };
+        for (label, path) in [
+            ("Node.js packages", &paths.node_modules),
+            ("artifact SDK", &paths.sdk),
+        ] {
+            if !path.is_dir() {
+                return Err(format!("development {label} are missing: {}", path.display()));
+            }
+        }
+        Ok(paths)
+    }
+
     fn add_environment(&self, command: &mut Command) {
         command
             .env("RUXEX_RUNTIME_ROOT", &self.resource_root)
@@ -69,21 +90,52 @@ fn run_builder(args: &[OsString]) -> ExitCode {
             "ruxex-artifacts run requires a builder path",
         );
     };
-    let Some(root) = package_root() else {
-        return print_error(
-            "missing_runtime_resource",
-            "the bundled artifact runtime package could not be located",
-        );
-    };
-
-    let runtime = match RuntimePaths::new(root.clone()) {
-        Ok(runtime) => runtime,
-        Err(error) => return print_error("missing_runtime_resource", error),
+    let (runtime, runner, engine) = if let Some(root) = package_root() {
+        let runtime = match RuntimePaths::new(root.clone()) {
+            Ok(runtime) => runtime,
+            Err(error) => return print_error("missing_runtime_resource", error),
+        };
+        let runner = root.join("ruxex-resources/ruxex-artifact-tool/src/runner.mjs");
+        let engine = root.join("ruxex-path/ruxex-artifacts-engine");
+        (runtime, runner, engine)
+    } else {
+        #[cfg(debug_assertions)]
+        {
+            let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+            let runtime = match RuntimePaths::new_development(&project_root) {
+                Ok(runtime) => runtime,
+                Err(error) => return print_error("missing_runtime_resource", error),
+            };
+            let runner = project_root.join("artifact-tool/src/runner.mjs");
+            let executable = match std::env::current_exe() {
+                Ok(executable) => executable,
+                Err(error) => return print_error("missing_runtime_resource", error.to_string()),
+            };
+            let Some(skill_dir) = executable.parent() else {
+                return print_error(
+                    "missing_runtime_resource",
+                    "the development artifact Skill directory could not be located",
+                );
+            };
+            let Some(skills_dir) = skill_dir.parent() else {
+                return print_error(
+                    "missing_runtime_resource",
+                    "the development artifact Skills directory could not be located",
+                );
+            };
+            let engine = skills_dir.join("ruxex-path/ruxex-artifacts-engine");
+            (runtime, runner, engine)
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            return print_error(
+                "missing_runtime_resource",
+                "the bundled artifact runtime package could not be located",
+            );
+        }
     };
     let sdk = &runtime.sdk;
     let loader = sdk.join("src/loader.mjs");
-    let runner = root.join("ruxex-resources/ruxex-artifact-tool/src/runner.mjs");
-    let engine = root.join("ruxex-path/ruxex-artifacts-engine");
     for (label, path) in [
         ("artifact SDK loader", &loader),
         ("artifact SDK", &runner),

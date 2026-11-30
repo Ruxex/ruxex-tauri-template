@@ -388,6 +388,8 @@ fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Resu
         .ancestors()
         .find(|candidate| candidate.join("ruxex-package.json").is_file())
     else {
+        #[cfg(debug_assertions)]
+        sync_development_artifact_tools(skills_dir)?;
         return Ok(());
     };
 
@@ -457,6 +459,36 @@ fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Resu
     reject_symlink(&engine_destination)?;
     fs::copy(engine_source, &engine_destination)
         .map_err(|error| format!("failed to sync artifact runtime engine: {error}"))?;
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
+    let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+    let target_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug");
+    let cli_source = target_dir.join(format!("ruxex-artifacts{executable_suffix}"));
+    let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    if !cli_source.is_file() || !engine_source.is_file() {
+        return Ok(());
+    }
+
+    for name in VENDORED_SKILL_NAMES {
+        let destination = skills_dir.join(name).join(format!("ruxex-artifacts{executable_suffix}"));
+        reject_symlink(&destination)?;
+        fs::copy(&cli_source, &destination).map_err(|error| {
+            format!("failed to sync development artifact launcher to {}: {error}", destination.display())
+        })?;
+    }
+
+    let path_dir = skills_dir.join("ruxex-path");
+    reject_symlink(&path_dir)?;
+    fs::create_dir_all(&path_dir)
+        .map_err(|error| format!("failed to create development artifact command directory: {error}"))?;
+    let engine_destination = path_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    reject_symlink(&engine_destination)?;
+    fs::copy(&engine_source, &engine_destination).map_err(|error| {
+        format!("failed to sync development artifact engine to {}: {error}", engine_destination.display())
+    })?;
     Ok(())
 }
 

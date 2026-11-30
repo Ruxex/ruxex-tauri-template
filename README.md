@@ -146,8 +146,9 @@ for Testing installed (the development `make install` does this on supported
 targets); Moli runs its own headless browser without a separate Chrome install.
 Upstream licenses and notices are bundled at
 `ruxex-resources/browser-tools-licenses`. When the Desktop App Server starts,
-the app prepends the packaged `ruxex-path` directory to its process `PATH`, so
-the default Skills can call both bundled commands.
+the app prepends the packaged `ruxex-path` directory to its process `PATH` for
+AgentBrowser. The app also places Moli beside its Skill so the Skill can invoke
+it by an absolute path derived from `SKILL.md`.
 When updating either tool, bump its version and every target SHA-256 together in
 `scripts/stage-ruxex-package.py`, then update the license snapshots and notice.
 
