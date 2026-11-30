@@ -15,7 +15,7 @@ endif
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
-	@printf '%s\n' '  make install            依存関係をインストール'
+	@printf '%s\n' '  make install            アプリとテストの依存関係を取得'
 	@printf '%s\n' '  make dev                Vite開発サーバーを起動'
 	@printf '%s\n' '  make mock-app-server    モックApp Server付きでViteを起動'
 	@printf '%s\n' '  make test               テストを実行'
@@ -62,6 +62,10 @@ help:
 
 install:
 	pnpm install --frozen-lockfile
+	uv sync --project plugins/ruxex-artifacts/tests --locked
+	cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+	./scripts/run-with-rusty-v8.sh --download-only
+	python3 scripts/stage-ruxex-package.py --download-browser-tools --output target/dependencies/browser-tools
 
 dev:
 	pnpm dev

@@ -94,6 +94,7 @@ activity details so the UI remains inspectable without guessing their meaning.
 
 - Rust and Cargo from the Ruxex toolchain
 - Node.js and pnpm
+- `uv` 0.13.5 for the locked artifact Python test dependencies
 - Tauri's platform prerequisites
 - Python 3 for runtime-package staging tests
 
@@ -140,9 +141,10 @@ Runtime staging also downloads and SHA-256 verifies the pinned AgentBrowser
 v0.45.0 and Moli v1.1.28 release binaries. Supported targets are Linux GNU
 x86_64/ARM64, macOS x86_64/ARM64, and Windows x86_64. Linux musl and Windows
 ARM64 do not have binaries for both tools and are rejected. Their default Skills
-are copied into the app-managed vendored Skills root. AgentBrowser downloads
-Chrome for Testing the first time it is used; Moli runs its own headless browser
-without a separate Chrome install. Upstream licenses and notices are bundled at
+are copied into the app-managed vendored Skills root. AgentBrowser needs Chrome
+for Testing installed (the development `make install` does this on supported
+targets); Moli runs its own headless browser without a separate Chrome install.
+Upstream licenses and notices are bundled at
 `ruxex-resources/browser-tools-licenses`. When the Desktop App Server starts,
 the app prepends the packaged `ruxex-path` directory to its process `PATH`, so
 the default Skills can call both bundled commands.
@@ -250,6 +252,19 @@ make rust-test
 make build
 make run
 ```
+
+`make install` installs the locked frontend and Python test dependencies,
+fetches the locked Rust dependencies for the Tauri app, downloads the
+sandbox-enabled Rusty V8 archive and bindings used by the bundled code-mode
+host, and downloads the verified platform builds of `agent-browser` and Moli
+under `target/dependencies/browser-tools`. On supported platforms it also runs
+`agent-browser install` to download Chrome for Testing. Rusty V8 is used by the
+separate code-mode host, not by the Tauri app's own Cargo dependency graph.
+Native OS packages required by Tauri or Chrome (such as WebKit/GTK on Linux)
+must be installed through the platform's package manager. Linux ARM64 has no
+Chrome for Testing download from Agent Browser; use system Chromium there. The
+Windows Tauri app install skips Rusty V8 because the separate code-mode host's
+sandboxed V8 build does not publish a Windows artifact.
 
 ブラウザ上でモックApp Serverに接続したUI全体を確認する場合は、次を実行します。
 

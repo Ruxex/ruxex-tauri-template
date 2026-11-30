@@ -434,24 +434,73 @@ def discover_tool(name: str) -> Path | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--download-browser-tools",
+        action="store_true",
+        help="download verified browser tool binaries without staging a runtime package",
+    )
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--ruxex-bin", type=Path)
     parser.add_argument(
         "--desktop-host",
         action="store_true",
         help="stage resources for a desktop host that embeds the Ruxex runtime",
     )
-    parser.add_argument("--code-mode-host", type=Path, required=True)
+    parser.add_argument("--code-mode-host", type=Path)
     parser.add_argument("--rg", type=Path, default=discover_tool("rg"))
     parser.add_argument("--artifact-tools", type=Path, default=discover_tool("ruxex-artifacts"))
-    parser.add_argument("--node-runtime", type=Path, required=True)
-    parser.add_argument("--artifact-sdk", type=Path, required=True)
-    parser.add_argument("--artifact-runtime", type=Path, required=True)
-    parser.add_argument("--artifact-engine", type=Path, required=True)
+    parser.add_argument("--node-runtime", type=Path)
+    parser.add_argument("--artifact-sdk", type=Path)
+    parser.add_argument("--artifact-runtime", type=Path)
+    parser.add_argument("--artifact-engine", type=Path)
     parser.add_argument("--bwrap", type=Path, default=discover_tool("bwrap"))
     parser.add_argument("--version", default="0.1.0")
     parser.add_argument("--target", default=target_triple())
     args = parser.parse_args()
+
+    if args.output is None:
+        parser.error("--output is required")
+
+    if args.download_browser_tools:
+        output = args.output.resolve()
+        if output == Path(output.anchor):
+            raise SystemExit("refusing to download browser tools into the filesystem root")
+        output.mkdir(parents=True, exist_ok=True)
+        assets = browser_tool_assets_for_target(args.target)
+        for name, content in download_browser_tools(args.target).items():
+            destination = output / assets[name]["binary"]
+            destination.write_bytes(content)
+            destination.chmod(
+                destination.stat().st_mode
+                | stat.S_IXUSR
+                | stat.S_IXGRP
+                | stat.S_IXOTH
+            )
+        if args.target == "aarch64-unknown-linux-gnu":
+            print(
+                "Skipping Chrome for Testing: agent-browser does not support "
+                "Linux ARM64 Chrome downloads."
+            )
+        else:
+            try:
+                subprocess.run(
+                    [str(output / assets["agent-browser"]["binary"]), "install"],
+                    check=True,
+                )
+            except subprocess.CalledProcessError as error:
+                raise SystemExit(f"failed to install Chrome for Testing: {error}") from error
+        print(output)
+        return
+
+    for option in (
+        "code-mode-host",
+        "node-runtime",
+        "artifact-sdk",
+        "artifact-runtime",
+        "artifact-engine",
+    ):
+        if getattr(args, option.replace("-", "_")) is None:
+            parser.error(f"--{option} is required when staging a runtime package")
 
     if not args.desktop_host and args.ruxex_bin is None:
         raise SystemExit("missing --ruxex-bin (or use --desktop-host)")
