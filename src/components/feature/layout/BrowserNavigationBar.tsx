@@ -11,6 +11,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 type Breadcrumb = {
   label: string;
   to?: string;
+  clampLength?: boolean;
 };
 
 function breadcrumbsForPath(
@@ -64,11 +65,14 @@ function breadcrumbsForPath(
           label: projectTitle,
           to: `/projects/${encodeURIComponent(chatProjectId)}`,
         },
-        { label: chatTitle },
+        { label: chatTitle, clampLength: true },
       ];
     }
 
-    return [{ label: i18n.t("navigation:chats"), to: "/chats" }, { label: chatTitle }];
+    return [
+      { label: i18n.t("navigation:chats"), to: "/chats" },
+      { label: chatTitle, clampLength: true },
+    ];
   }
 
   if (pathname.startsWith("/projects/")) {
@@ -185,7 +189,11 @@ export function BrowserNavigationBar({
                   {breadcrumb.label}
                 </Link>
               ) : (
-                <span aria-current="page" className="truncate">
+                <span
+                  aria-current="page"
+                  className={`truncate ${breadcrumb.clampLength ? "max-w-[36em]" : ""}`}
+                  title={breadcrumb.clampLength ? breadcrumb.label : undefined}
+                >
                   {breadcrumb.label}
                 </span>
               )}

@@ -250,7 +250,7 @@ export function ConversationMinimap({ items, timelineRef }: ConversationMinimapP
               role="tooltip"
               style={{ top: hoverPosition.top, left: hoverPosition.left }}
             >
-              <span className="block leading-relaxed">
+              <span className="block break-words leading-relaxed">
                 {previewText(userItems.find((item) => item.id === hoveredId)?.text ?? "")}
               </span>
             </span>,

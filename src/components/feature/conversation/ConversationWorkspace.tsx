@@ -1,4 +1,4 @@
-import { openPath } from "@tauri-apps/plugin-opener";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -379,7 +379,7 @@ export function ConversationWorkspace({
         onOpenWorkspace={
           workspacePath
             ? () => {
-                void openPath(workspacePath).catch((error) => {
+                void revealItemInDir(workspacePath).catch((error) => {
                   console.error("Unable to open workspace in file manager.", error);
                 });
               }
