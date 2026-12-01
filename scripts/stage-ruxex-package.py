@@ -477,6 +477,7 @@ def main() -> None:
                 | stat.S_IXGRP
                 | stat.S_IXOTH
             )
+        agent_browser = (output / assets["agent-browser"]["binary"]).resolve()
         if args.target == "aarch64-unknown-linux-gnu":
             print(
                 "Skipping Chrome for Testing: agent-browser does not support "
@@ -484,12 +485,20 @@ def main() -> None:
             )
         else:
             try:
+                if sys.platform == "darwin" and args.target.endswith("-apple-darwin"):
+                    subprocess.run(
+                        ["codesign", "--force", "--sign", "-", str(agent_browser)],
+                        check=True,
+                    )
                 subprocess.run(
-                    [str(output / assets["agent-browser"]["binary"]), "install"],
+                    [str(agent_browser), "install"],
                     check=True,
                 )
             except subprocess.CalledProcessError as error:
-                raise SystemExit(f"failed to install Chrome for Testing: {error}") from error
+                action = "sign or install Chrome for Testing"
+                raise SystemExit(f"failed to {action}: {error}") from error
+            except OSError as error:
+                raise SystemExit(f"failed to prepare AgentBrowser: {error}") from error
         print(output)
         return
 
