@@ -178,6 +178,11 @@ function upsertStructuredItem(
   activityAt: number,
   completed = false,
 ): EventState {
+  const outputPreview = (
+    params.item as v2.ThreadItem & {
+      toolOutputPreview?: { text: string; truncated: boolean };
+    }
+  ).toolOutputPreview;
   return updateThread(
     state,
     params.threadId,
@@ -218,7 +223,13 @@ function upsertStructuredItem(
               threadId: params.threadId,
               turnId: params.turnId,
               type: params.item.type,
-              text: completed && params.item.type === "agentMessage" ? params.item.text : "",
+              text:
+                completed && params.item.type === "agentMessage"
+                  ? params.item.text
+                  : completed && outputPreview
+                    ? outputPreview.text
+                    : "",
+              ...(outputPreview ? { toolOutputState: undefined } : {}),
               raw: params.item,
             },
           ],
@@ -231,6 +242,7 @@ function upsertStructuredItem(
         raw: params.item,
         type: params.item.type,
         ...(completed && params.item.type === "agentMessage" ? { text: params.item.text } : {}),
+        ...(completed && outputPreview ? { text: outputPreview.text, toolOutputState: undefined } : {}),
       };
       return { ...thread, items };
     },

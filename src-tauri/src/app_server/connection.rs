@@ -1,5 +1,21 @@
 use super::*;
+use std::collections::HashMap;
 use std::path::Path;
+
+use super::tool_output::{BoundedOutput, OutputPreview, bounded_preview};
+
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+struct ToolOutputKey {
+    thread_id: String,
+    turn_id: String,
+    item_id: String,
+    item_type: String,
+}
+
+enum ToolOutputUpdate {
+    Delta(String),
+    Snapshot(OutputPreview),
+}
 
 pub(super) async fn install_connection(
     app: &AppHandle,
@@ -20,32 +36,54 @@ pub(super) async fn install_connection(
     *state.shutdown.lock().await = Some(shutdown_tx);
     let event_app = app.clone();
     tauri::async_runtime::spawn(async move {
+        let mut tool_outputs = HashMap::<ToolOutputKey, BoundedOutput>::new();
         loop {
             tokio::select! {
                 _ = shutdown_rx.recv() => break,
                 event = client.next_event() => {
                     let Some(event) = event else { break };
-                    let payload = match event {
-                        AppServerEvent::Lagged { skipped } => DesktopAppServerEvent::Lagged { skipped },
+                    let (payload, log_payload) = match event {
+                        AppServerEvent::Lagged { skipped } => {
+                            let payload = DesktopAppServerEvent::Lagged { skipped };
+                            (payload.clone(), payload)
+                        }
                         AppServerEvent::ServerNotification(notification) => {
+                            if notification.to_string() == "item/commandExecution/outputDelta" {
+                                continue;
+                            }
                             match serde_json::to_value(notification) {
-                                Ok(notification) => DesktopAppServerEvent::ServerNotification(notification),
-                                Err(error) => DesktopAppServerEvent::Disconnected {
-                                    message: format!("failed to serialize server notification: {error}"),
-                                },
+                                Ok(mut notification) => {
+                                    let log_payload = DesktopAppServerEvent::ServerNotification(notification.clone());
+                                    let payload = project_notification_for_ui(&mut notification, &mut tool_outputs);
+                                    (payload, log_payload)
+                                }
+                                Err(error) => {
+                                    let payload = DesktopAppServerEvent::Disconnected {
+                                        message: format!("failed to serialize server notification: {error}"),
+                                    };
+                                    (payload.clone(), payload)
+                                }
                             }
                         }
                         AppServerEvent::ServerRequest(request) => match serde_json::to_value(request) {
-                            Ok(request) => DesktopAppServerEvent::ServerRequest(request),
-                            Err(error) => DesktopAppServerEvent::Disconnected {
-                                message: format!("failed to serialize server request: {error}"),
-                            },
+                            Ok(request) => {
+                                let payload = DesktopAppServerEvent::ServerRequest(request);
+                                (payload.clone(), payload)
+                            }
+                            Err(error) => {
+                                let payload = DesktopAppServerEvent::Disconnected {
+                                    message: format!("failed to serialize server request: {error}"),
+                                };
+                                (payload.clone(), payload)
+                            }
                         },
                         AppServerEvent::Disconnected { message } => {
-                            DesktopAppServerEvent::Disconnected { message }
+                            tool_outputs.clear();
+                            let payload = DesktopAppServerEvent::Disconnected { message };
+                            (payload.clone(), payload)
                         }
                     };
-                    log_app_server_io(AppServerLogDirection::FromAppServer, &payload);
+                    log_app_server_io(AppServerLogDirection::FromAppServer, &log_payload);
                     if event_app.emit("app-server-event", payload).is_err() {
                         break;
                     }
@@ -56,6 +94,110 @@ pub(super) async fn install_connection(
     });
 
     Ok(status)
+}
+
+fn project_notification_for_ui(
+    notification: &mut Value,
+    outputs: &mut HashMap<ToolOutputKey, BoundedOutput>,
+) -> DesktopAppServerEvent {
+    let method = notification
+        .get("method")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let params = notification.get_mut("params");
+
+    if let Some(params) = params {
+        if method == "turn/diff/updated" {
+            if let Some(diff) = params.get("diff").and_then(Value::as_str) {
+                params["diff"] = Value::String(bounded_preview(diff).text);
+            }
+        }
+        if let Some((key, update)) = take_output_delta(&method, params, outputs) {
+            return match update {
+                ToolOutputUpdate::Delta(delta) => DesktopAppServerEvent::ToolOutputDelta {
+                    thread_id: key.thread_id,
+                    turn_id: key.turn_id,
+                    item_id: key.item_id,
+                    item_type: key.item_type,
+                    delta,
+                },
+                ToolOutputUpdate::Snapshot(preview) => DesktopAppServerEvent::ToolOutputSnapshot {
+                    thread_id: key.thread_id,
+                    turn_id: key.turn_id,
+                    item_id: key.item_id,
+                    item_type: key.item_type,
+                    head: preview.head,
+                    tail: preview.tail,
+                    truncated: preview.truncated,
+                },
+            };
+        }
+
+        if method == "item/completed" {
+            if let Some(item) = params.get("item") {
+                let item_id = item.get("id").and_then(Value::as_str);
+                let thread_id = params.get("threadId").and_then(Value::as_str);
+                let turn_id = params.get("turnId").and_then(Value::as_str);
+                if let (Some(thread_id), Some(turn_id), Some(item_id)) =
+                    (thread_id, turn_id, item_id)
+                {
+                    outputs.retain(|key, _| {
+                        key.thread_id != thread_id
+                            || key.turn_id != turn_id
+                            || key.item_id != item_id
+                    });
+                }
+            }
+        } else if method == "turn/completed" {
+            let thread_id = params.get("threadId").and_then(Value::as_str);
+            let turn_id = params
+                .get("turn")
+                .and_then(|turn| turn.get("id"))
+                .and_then(Value::as_str);
+            if let (Some(thread_id), Some(turn_id)) = (thread_id, turn_id) {
+                outputs.retain(|key, _| key.thread_id != thread_id || key.turn_id != turn_id);
+            }
+        }
+    }
+
+    super::tool_output::project_tool_outputs(notification);
+    DesktopAppServerEvent::ServerNotification(notification.clone())
+}
+
+fn take_output_delta(
+    method: &str,
+    params: &Value,
+    outputs: &mut HashMap<ToolOutputKey, BoundedOutput>,
+) -> Option<(ToolOutputKey, ToolOutputUpdate)> {
+    let (item_type, text) = match method {
+        "item/fileChange/outputDelta" => ("fileChange", params.get("delta")?.as_str()?.to_owned()),
+        "item/mcpToolCall/progress" => ("mcpToolCall", params.get("message")?.as_str()?.to_owned()),
+        "item/fileChange/patchUpdated" => {
+            let changes = params.get("changes")?;
+            ("fileChange", serde_json::to_string(changes).ok()?)
+        }
+        _ => return None,
+    };
+    let key = ToolOutputKey {
+        thread_id: params.get("threadId")?.as_str()?.to_owned(),
+        turn_id: params.get("turnId")?.as_str()?.to_owned(),
+        item_id: params.get("itemId")?.as_str()?.to_owned(),
+        item_type: item_type.to_owned(),
+    };
+    let output = outputs.entry(key.clone()).or_default();
+    if method == "item/fileChange/patchUpdated" {
+        *output = BoundedOutput::default();
+    }
+    let force_snapshot = method == "item/fileChange/patchUpdated";
+    let oversized_delta = text.chars().count() > 300;
+    output.push(&text);
+    let update = if force_snapshot || oversized_delta {
+        ToolOutputUpdate::Snapshot(output.preview())
+    } else {
+        ToolOutputUpdate::Delta(text)
+    };
+    Some((key, update))
 }
 
 pub(super) async fn clear_connection_state(state: &AppServerState) {
@@ -329,7 +471,11 @@ mod tests {
             error.kind,
             crate::error::DesktopAppServerErrorKind::Lifecycle
         ));
-        assert!(error.message.contains("failed to start"), "{}", error.message);
+        assert!(
+            error.message.contains("failed to start"),
+            "{}",
+            error.message
+        );
         drop(_home_override);
         std::fs::remove_dir_all(home).unwrap();
     }

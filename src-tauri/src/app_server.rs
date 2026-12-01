@@ -20,7 +20,7 @@ use ruxex::desktop::{
     },
     daemon::{HOST_APP_SERVER_DAEMON_MODE_ARG, LifecycleCommand, LifecycleOutput, LifecycleStatus},
     protocol::{
-        ClientRequest, ClientResponse, ConfigWarningNotification, JSONRPCErrorError, RequestId,
+        ClientRequest, ConfigWarningNotification, JSONRPCErrorError, RequestId,
         Result as JsonRpcResult,
     },
 };
@@ -34,6 +34,7 @@ use crate::scheduler_app_server::{AppServerLogDirection, log_app_server_io};
 mod connection;
 mod daemon;
 mod daemon_host;
+mod tool_output;
 pub use daemon_host::run_host_app_server_daemon_with_config;
 use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
 use self::daemon::*;
@@ -279,6 +280,30 @@ impl AppServerDaemonAction {
 enum DesktopAppServerEvent {
     Lagged { skipped: usize },
     ServerNotification(Value),
+    ToolOutputDelta {
+        #[serde(rename = "threadId")]
+        thread_id: String,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[serde(rename = "itemId")]
+        item_id: String,
+        #[serde(rename = "itemType")]
+        item_type: String,
+        delta: String,
+    },
+    ToolOutputSnapshot {
+        #[serde(rename = "threadId")]
+        thread_id: String,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[serde(rename = "itemId")]
+        item_id: String,
+        #[serde(rename = "itemType")]
+        item_type: String,
+        head: String,
+        tail: String,
+        truncated: bool,
+    },
     ServerRequest(Value),
     Disconnected { message: String },
 }
@@ -582,7 +607,7 @@ fn create_chat_workspace_sync() -> CommandResult<String> {
 pub(crate) async fn app_server_request(
     state: State<'_, AppServerState>,
     request: ClientRequest,
-) -> CommandResult<ClientResponse> {
+) -> CommandResult<Value> {
     let request_handle = request_handle(&state).await?;
     let method = request.method_name();
     let request_id = request.id().clone();
@@ -639,18 +664,16 @@ pub(crate) async fn app_server_request(
         *state.user_skill_roots.lock().await = user_roots;
     }
 
-    let response = serde_json::json!({
+    let mut response = serde_json::json!({
         "method": method,
         "id": request_id,
         "response": result,
     });
     log_app_server_io(AppServerLogDirection::FromAppServer, &response);
-    serde_json::from_value(response).map_err(|error| {
-        command_error(
-            DesktopAppServerErrorKind::Decode,
-            format!("{method} response decode error: {error}"),
-        )
-    })
+    if let Some(response_value) = response.get_mut("response") {
+        tool_output::project_tool_outputs(response_value);
+    }
+    Ok(response)
 }
 
 #[tauri::command]

@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { i18n } from "@/app/i18n";
 import type { LiveConversationItem, ThreadExecutionState } from "@/app-server/event-reducer";
 import type { v2 } from "@/protocol";
+import { renderToolOutput } from "@/app-server/tool-output-preview";
 import { liveActivityTitle, normalizeThreadItem } from "./conversation-item-normalizer";
 export { normalizeThreadItem } from "./conversation-item-normalizer";
 
@@ -94,9 +95,10 @@ function liveItemToViewItem(
   assistantName = i18n.t("conversation:assistant"),
   translate: TFunction = i18n.getFixedT(null, "conversation"),
 ): ConversationViewItem {
+  const liveToolOutput = item.toolOutputState ? renderToolOutput(item.toolOutputState) : item.text;
   if (item.raw) {
     const normalized = normalizeThreadItem(item.turnId, item.raw, assistantName, translate);
-    const viewItem = item.text ? { ...normalized, text: item.text } : normalized;
+    const viewItem = liveToolOutput ? { ...normalized, text: liveToolOutput } : normalized;
     return normalizeLiveActivityStatus(viewItem, liveStatus);
   }
 
@@ -108,7 +110,7 @@ function liveItemToViewItem(
       type: item.type,
       category: "message",
       title: assistantName,
-      text: item.text,
+      text: liveToolOutput,
     };
   }
 
@@ -118,7 +120,7 @@ function liveItemToViewItem(
     type: item.type,
     category: "activity",
     title: liveActivityTitle(item.type, translate),
-    text: item.text,
+    text: liveToolOutput,
     metadata: { status: activityStatusForLiveStatus(liveStatus) },
   };
 }

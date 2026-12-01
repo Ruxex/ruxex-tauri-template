@@ -2,7 +2,8 @@ import type { RequestId, ServerRequest, v2 } from "@/protocol";
 
 import type { AppServerEvent } from "./events";
 import { reduceNotification } from "./event-notification-reducer";
-import { requestKey } from "./event-thread-state";
+import { requestKey, updateThread } from "./event-thread-state";
+import { appendToolOutput, type BoundedToolOutput } from "./tool-output-preview";
 
 export type LiveConversationItem = {
   id: string;
@@ -10,6 +11,7 @@ export type LiveConversationItem = {
   turnId: string;
   type: v2.ThreadItem["type"];
   text: string;
+  toolOutputState?: BoundedToolOutput;
   raw?: v2.ThreadItem;
 };
 
@@ -145,6 +147,46 @@ export function reduceAppServerEvent(state: EventState, event: AppServerEvent, a
         },
       },
     };
+  }
+
+  if (event.type === "toolOutputDelta" || event.type === "toolOutputSnapshot") {
+    const snapshot = event.data;
+    const updateState = (current: BoundedToolOutput | undefined): BoundedToolOutput =>
+      event.type === "toolOutputDelta"
+        ? appendToolOutput(current, event.data.delta)
+        : { head: event.data.head, tail: event.data.tail, truncated: event.data.truncated };
+    return updateThread(
+      { ...nextState, resynchronizing: false },
+      snapshot.threadId,
+      (thread) => {
+        const index = thread.items.findIndex((item) => item.id === snapshot.itemId && item.turnId === snapshot.turnId);
+        const liveItem: LiveConversationItem = {
+          id: snapshot.itemId,
+          threadId: snapshot.threadId,
+          turnId: snapshot.turnId,
+          type: snapshot.itemType,
+          text: "",
+          toolOutputState: updateState(undefined),
+        };
+        if (index === -1) {
+          return {
+            ...thread,
+            activeTurnId: thread.activeTurnId ?? snapshot.turnId,
+            status: "running",
+            items: [...thread.items, liveItem],
+          };
+        }
+        const items = [...thread.items];
+        items[index] = { ...items[index], toolOutputState: updateState(items[index].toolOutputState) };
+        return {
+          ...thread,
+          activeTurnId: thread.activeTurnId ?? snapshot.turnId,
+          status: "running",
+          items,
+        };
+      },
+      activityAt,
+    );
   }
 
   return reduceNotification({ ...nextState, resynchronizing: false }, event.data, activityAt);

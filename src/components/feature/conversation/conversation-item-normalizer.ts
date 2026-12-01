@@ -9,6 +9,12 @@ export function normalizeThreadItem(
   assistantName?: string,
   t: TFunction = i18n.getFixedT(null, "conversation"),
 ): ConversationViewItem {
+  const projectedItem = item as v2.ThreadItem & {
+    toolOutputPreview?: { text: string; truncated: boolean };
+    toolOutputFileCount?: number;
+    toolOutputArtifact?: { artifactPath: string; artifactFormat: string };
+  };
+  const toolOutputPreview = projectedItem.toolOutputPreview;
   switch (item.type) {
     case "userMessage": {
       const text = item.content
@@ -54,7 +60,7 @@ export function normalizeThreadItem(
           turnId,
           item.type,
           t("command"),
-          item.aggregatedOutput || item.command,
+          toolOutputPreview?.text || item.aggregatedOutput || item.command,
           compactMetadata({
             command: item.command,
             cwd: item.cwd,
@@ -62,7 +68,12 @@ export function normalizeThreadItem(
             exitCode: item.exitCode,
           }),
         ),
-        ...findArtifactOutput(item.aggregatedOutput),
+        ...(projectedItem.toolOutputArtifact
+          ? {
+              artifactPath: projectedItem.toolOutputArtifact.artifactPath,
+              artifactFormat: projectedItem.toolOutputArtifact.artifactFormat,
+            }
+          : findArtifactOutput(item.aggregatedOutput)),
       };
     case "fileChange":
       return messageActivity(
@@ -70,10 +81,14 @@ export function normalizeThreadItem(
         turnId,
         item.type,
         t("changes"),
-        item.changes.length > 0
-          ? item.changes.map((change) => JSON.stringify(change)).join("\n")
-          : t("noFileChangesRecorded"),
-        compactMetadata({ status: item.status, files: item.changes.length }),
+        toolOutputPreview?.text ||
+          (item.changes.length > 0
+            ? item.changes.map((change) => JSON.stringify(change)).join("\n")
+            : t("noFileChangesRecorded")),
+        compactMetadata({
+          status: item.status,
+          files: projectedItem.toolOutputFileCount ?? item.changes.length,
+        }),
       );
     case "mcpToolCall":
       return messageActivity(
@@ -81,7 +96,12 @@ export function normalizeThreadItem(
         turnId,
         item.type,
         t("mcpToolTitle", { server: item.server, tool: item.tool }),
-        item.error ? JSON.stringify(item.error) : item.result ? JSON.stringify(item.result) : t("toolCallCompleted"),
+        toolOutputPreview?.text ||
+          (item.error
+            ? JSON.stringify(item.error)
+            : item.result
+              ? JSON.stringify(item.result)
+              : t("toolCallCompleted")),
         compactMetadata({
           server: item.server,
           tool: item.tool,
@@ -99,7 +119,7 @@ export function normalizeThreadItem(
           turnId,
           item.type,
           t("toolName", { tool: item.tool }),
-          safeJson(item.arguments),
+          toolOutputPreview?.text || safeJson(item.arguments),
           compactMetadata({
             namespace: item.namespace,
             status: item.status,
@@ -110,6 +130,15 @@ export function normalizeThreadItem(
         ...(browserUrl ? { browserUrl } : {}),
       };
     }
+    case "functionCallOutput":
+      if (toolOutputPreview) {
+        return messageActivity(item.id, turnId, item.type, item.name, toolOutputPreview.text);
+      }
+      return messageActivity(item.id, turnId, item.type, item.name, safeJson(item.output));
+    case "webSearch":
+      return messageActivity(item.id, turnId, item.type, t("activity"), toolOutputPreview?.text || safeJson(item));
+    case "imageGeneration":
+      return messageActivity(item.id, turnId, item.type, t("activity"), toolOutputPreview?.text || safeJson(item));
     case "imageView":
       return {
         ...messageActivity(item.id, turnId, item.type, t("screenshot"), item.path),
