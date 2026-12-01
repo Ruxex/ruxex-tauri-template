@@ -511,10 +511,7 @@ pub(crate) async fn prepare_app_server(
         cfg!(debug_assertions),
     )
     .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
-    if configured_app_server_mode().map_err(|error| {
-        command_error(DesktopAppServerErrorKind::Initialization, error)
-    })? != AppServerMode::Daemon
-    {
+    if configured_app_server_mode()? != AppServerMode::Daemon {
         return Err(command_error(
             DesktopAppServerErrorKind::Initialization,
             "Desktop requires the AppServer daemon mode",

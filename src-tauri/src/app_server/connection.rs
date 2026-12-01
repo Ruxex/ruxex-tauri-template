@@ -1,6 +1,5 @@
 use super::*;
 use std::collections::HashMap;
-use std::path::Path;
 
 use super::tool_output::{BoundedOutput, OutputPreview, bounded_preview};
 
