@@ -182,6 +182,7 @@ release:
 		echo 'Usage: make release CODE_MODE_HOST=<ruxex-code-mode-host>' >&2; \
 		exit 2; \
 	fi
+	pnpm install --frozen-lockfile
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
 	python3 scripts/prepare_artifact_runtime.py --output target/artifact-runtime

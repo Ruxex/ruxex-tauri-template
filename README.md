@@ -298,7 +298,10 @@ The existing Tauri configuration expects the staged package at
 `src-tauri/resources/ruxex-package` before creating a distributable build.
 Use `make release` to download the target-native artifact runtime, build the
 artifact helper binaries, stage the runtime package, and create the Tauri
-release bundle in that order. Provide the platform-matching code-mode host.
+release bundle in that order. It runs `pnpm install --frozen-lockfile` first;
+the artifact runtime then deploys the artifact tool's production dependency
+graph, including transitive and platform-specific optional packages, into its
+own `node_modules`. Provide the platform-matching code-mode host.
 The App Server is embedded in the Tauri executable, so a separate
 Ruxex CLI executable is not required:
 

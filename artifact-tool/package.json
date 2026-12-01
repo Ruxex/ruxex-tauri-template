@@ -6,6 +6,14 @@
   "exports": {
     ".": "./src/index.mjs"
   },
+  "dependencies": {
+    "docx": "9.15.3",
+    "jsonpath-plus": "10.4.0",
+    "jszip": "3.10.2",
+    "pdf-lib": "1.17.1",
+    "pptxgenjs": "4.0.1",
+    "sharp": "0.34.5"
+  },
   "scripts": {
     "test:document-writer": "node --test --test-name-pattern='^Document ' tests/document-presentation.test.mjs"
   }

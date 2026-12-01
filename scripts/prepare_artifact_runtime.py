@@ -26,7 +26,6 @@ NODE = {
     "x86_64-apple-darwin": ("darwin-x64.tar.gz", "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7"),
     "aarch64-apple-darwin": ("darwin-arm64.tar.gz", "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd"),
 }
-PACKAGES = ("docx", "pptxgenjs", "jszip", "sharp", "pdf-lib", "jsonpath-plus")
 CACHE = ROOT / "target/dependencies/artifact-runtime"
 
 
@@ -60,10 +59,19 @@ def file_hash(path: Path) -> str:
 
 def tree_hash(root: Path) -> str:
     digest = hashlib.sha256()
-    for path in sorted((p for p in root.rglob("*") if p.is_file()), key=lambda p: p.relative_to(root).as_posix()):
+    for path in sorted(
+        (p for p in root.rglob("*") if p.is_file() or p.is_symlink()),
+        key=lambda p: p.relative_to(root).as_posix(),
+    ):
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(b"\0")
-        digest.update(stat.S_IMODE(path.stat().st_mode).to_bytes(2, "big"))
+        mode = path.lstat().st_mode
+        digest.update(stat.S_IMODE(mode).to_bytes(2, "big"))
+        if path.is_symlink():
+            digest.update(b"symlink\0")
+            digest.update(os.readlink(path).encode())
+            digest.update(b"\0")
+            continue
         digest.update(bytes.fromhex(file_hash(path)))
         digest.update(b"\0")
     return digest.hexdigest()
@@ -80,6 +88,38 @@ def command_version(command: list[str]) -> str:
 
 def report_progress(step: int, total: int, description: str) -> None:
     print(f"[{step}/{total}] {description}", flush=True)
+
+
+def deploy_artifact_node_modules(cache: Path, destination: Path) -> None:
+    deployment = cache / "artifact-tool-deploy"
+    if deployment.exists():
+        shutil.rmtree(deployment)
+    try:
+        run(
+            [
+                "pnpm",
+                "--filter",
+                "@ruxex/artifact-tool",
+                "--prod",
+                "deploy",
+                "--offline",
+                "--frozen-lockfile",
+                str(deployment),
+            ],
+            cwd=ROOT,
+        )
+        deployed_modules = deployment / "node_modules"
+        if not deployed_modules.is_dir():
+            raise RuntimeError("pnpm deploy did not create artifact-tool/node_modules")
+        shutil.copytree(
+            deployed_modules,
+            destination,
+            symlinks=True,
+            dirs_exist_ok=True,
+        )
+    finally:
+        if deployment.exists():
+            shutil.rmtree(deployment)
 
 
 def copy_linux_dependencies(binaries: tuple[Path, ...], destination: Path) -> None:
@@ -198,20 +238,13 @@ def download_node(cache: Path, target: str, native: Path) -> Path:
     binary.chmod(binary.stat().st_mode | 0o111)
     node_modules = node_root / "node_modules"
     node_modules.mkdir()
-    source_root = ROOT / "node_modules"
-    for package in PACKAGES:
-        source = source_root / package
-        if not source.exists():
-            raise RuntimeError("required package is not installed: " + str(source))
-        shutil.copytree(source, node_modules / package, symlinks=False)
+    deploy_artifact_node_modules(cache, node_modules)
     license_root = native / "licenses/node-modules"
-    for package in PACKAGES:
-        source = node_modules / package
-        for item in source.rglob("*"):
-            if item.is_file() and re.fullmatch(r"(?i)(license|copying|notice|patents)(\..*)?", item.name):
-                target_path = license_root / package / item.relative_to(source)
-                target_path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(item, target_path)
+    for item in node_modules.rglob("*"):
+        if item.is_file() and re.fullmatch(r"(?i)(license|copying|notice|patents)(\..*)?", item.name):
+            target_path = license_root / item.relative_to(node_modules)
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, target_path)
     return node_root
 
 
@@ -409,7 +442,7 @@ def prepare(cache: Path, output: Path) -> Path:
     if staged.exists():
         shutil.rmtree(staged)
     staged.mkdir(parents=True)
-    shutil.copytree(node_root, staged / "node")
+    shutil.copytree(node_root, staged / "node", symlinks=True)
     shutil.copytree(ROOT / "artifact-tool", staged / "ruxex-artifact-tool")
     for name in ("native", "bin", "licenses"):
         shutil.copytree(assembled / name, staged / name)

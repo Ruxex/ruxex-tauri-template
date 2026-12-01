@@ -188,22 +188,30 @@ def copy_executable(source: Path, destination: Path) -> None:
     destination.chmod(destination.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-def copy_directory(source: Path, destination: Path) -> None:
+def copy_directory(
+    source: Path, destination: Path, *, preserve_symlinks: bool = False
+) -> None:
     if not source.is_dir():
         raise SystemExit(f"missing directory: {source}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, destination)
+    shutil.copytree(source, destination, symlinks=preserve_symlinks)
 
 
 def directory_sha256(root: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted(
-        (item for item in root.rglob("*") if item.is_file()),
+        (item for item in root.rglob("*") if item.is_file() or item.is_symlink()),
         key=lambda item: item.relative_to(root).as_posix(),
     ):
         digest.update(path.relative_to(root).as_posix().encode("utf-8"))
         digest.update(b"\0")
-        digest.update(stat.S_IMODE(path.stat().st_mode).to_bytes(2, "big"))
+        mode = path.lstat().st_mode
+        digest.update(stat.S_IMODE(mode).to_bytes(2, "big"))
+        if path.is_symlink():
+            digest.update(b"symlink\0")
+            digest.update(os.readlink(path).encode("utf-8"))
+            digest.update(b"\0")
+            continue
         file_digest = hashlib.sha256()
         with path.open("rb") as source:
             for chunk in iter(lambda: source.read(1024 * 1024), b""):
@@ -574,7 +582,11 @@ def main() -> None:
         (args.artifact_runtime / "runtime-manifest.json").read_text(encoding="utf-8")
     )
     validate_node_runtime(args.node_runtime, runtime_manifest["nodeVersion"])
-    copy_directory(args.node_runtime, output / "ruxex-resources/node")
+    copy_directory(
+        args.node_runtime,
+        output / "ruxex-resources/node",
+        preserve_symlinks=True,
+    )
     copy_directory(args.artifact_sdk, output / "ruxex-resources/ruxex-artifact-tool")
     for name in ("native", "bin", "licenses"):
         copy_directory(args.artifact_runtime / name, output / f"ruxex-resources/{name}")

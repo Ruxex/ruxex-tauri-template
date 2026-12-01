@@ -1,3 +1,8 @@
+packages:
+  - artifact-tool
+
+injectWorkspacePackages: true
+
 allowBuilds:
   '@swc/core': true
   edgedriver: false
