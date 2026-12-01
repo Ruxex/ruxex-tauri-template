@@ -1,12 +1,8 @@
 import json
-import os
 import re
-import struct
 import subprocess
-import sys
 import tempfile
 import unittest
-import zlib
 import zipfile
 from pathlib import Path
 
@@ -30,7 +26,6 @@ HELPERS = {
     "native_chart_title_gate.py": "native-chart-title-gate",
     "native_quantitative_chart_gate.py": "native-quantitative-chart-gate",
     "native_table_arithmetic_gate.py": "native-table-arithmetic-gate",
-    "render_slides.py": "render-slides",
     "make_contact_sheet.py": "make-contact-sheet",
 }
 
@@ -310,52 +305,6 @@ class PresentationSkillToolsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(output.is_file())
         self.assertEqual(json.loads(result.stdout)["imageCount"], 1)
-
-    def test_pptx_renderer_refuses_to_search_host_path_for_tools(self) -> None:
-        result = self._run("render_slides.py", "--input", str(self.source), "--output-dir", str(self.directory / "rendered"))
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("packaged native runtime could not be located", result.stderr)
-
-    def test_pptx_renderer_uses_packaged_tool_paths_and_writes_page_images(self) -> None:
-        runtime_root = self.directory / "ruxex-resources"
-        bin_dir = runtime_root / "bin/override"
-        bin_dir.mkdir(parents=True)
-        soffice = bin_dir / "soffice"
-        soffice.write_text(
-            f"#!{sys.executable}\n"
-            "import pathlib, sys\n"
-            "args = sys.argv[1:]\n"
-            "out = pathlib.Path(args[args.index('--outdir') + 1])\n"
-            "source = pathlib.Path(args[-1])\n"
-            "(out / (source.stem + '.pdf')).write_bytes(b'%PDF-mock')\n",
-        )
-        pdftoppm = bin_dir / "pdftoppm"
-        pdftoppm.write_text(
-            f"#!{sys.executable}\n"
-            "import pathlib, struct, sys, zlib\n"
-            "def chunk(kind, data):\n"
-            "    return struct.pack('!I', len(data)) + kind + data + struct.pack('!I', zlib.crc32(kind + data) & 0xffffffff)\n"
-            "def png(path):\n"
-            "    raw = b'\\x00\\xff\\xff\\xff'\n"
-            "    data = b'\\x89PNG\\r\\n\\x1a\\n' + chunk(b'IHDR', struct.pack('!2I5B', 1, 1, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')\n"
-            "    pathlib.Path(path).write_bytes(data)\n"
-            "prefix = pathlib.Path(sys.argv[-1])\n"
-            "png(str(prefix) + '-1.png')\n"
-            "png(str(prefix) + '-2.png')\n",
-        )
-        soffice.chmod(0o755)
-        pdftoppm.chmod(0o755)
-        env = os.environ.copy()
-        env["RUXEX_RUNTIME_ROOT"] = str(runtime_root)
-        env["RUXEX_RUNTIME_BIN_DIR"] = str(bin_dir)
-        output = self.directory / "rendered"
-        result = self._run("render_slides.py", "--input", str(self.source), "--output-dir", str(output), env=env)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        report = json.loads(result.stdout)
-        self.assertEqual(report["slideCount"], 2)
-        self.assertTrue((output / "slide-001.png").is_file())
-        self.assertTrue((output / "slide-002.png").is_file())
-
 
 if __name__ == "__main__":
     unittest.main()

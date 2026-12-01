@@ -787,7 +787,7 @@ pub(crate) async fn request_handle(
 #[cfg(test)]
 mod tests {
     use std::ffi::OsString;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use ruxex::arg0::Arg0DispatchPaths;
     use serde_json::json;
@@ -863,7 +863,7 @@ mod tests {
     }
 
     #[test]
-    fn browser_tool_path_requires_both_packaged_executables() {
+    fn browser_tool_path_checks_the_development_fallback_after_incomplete_package_tools() {
         let root = std::env::temp_dir().join(format!(
             "ruxex-browser-tool-path-{}-{}",
             std::process::id(),
@@ -881,7 +881,16 @@ mod tests {
 
         assert_eq!(super::browser_tool_path(&root), Some(tools.clone()));
         std::fs::remove_file(tools.join(format!("moli{suffix}"))).unwrap();
-        assert_eq!(super::browser_tool_path(&root), None);
+        let development_tools =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/dependencies/browser-tools");
+        let fallback_is_available = cfg!(debug_assertions)
+            && ["agent-browser", "moli"].into_iter().all(|name| {
+                development_tools
+                    .join(format!("{name}{suffix}"))
+                    .is_file()
+            });
+        let expected = fallback_is_available.then_some(development_tools);
+        assert_eq!(super::browser_tool_path(&root), expected);
 
         std::fs::remove_dir_all(root).unwrap();
     }

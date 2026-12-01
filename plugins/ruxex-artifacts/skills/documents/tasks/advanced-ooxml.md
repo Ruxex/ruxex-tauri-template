@@ -26,7 +26,7 @@ the Ruxex model does not expose.
 | XLSX-to-DOCX table import | Spreadsheet reader values can feed the DOCX table builder; formulas and spreadsheet formatting/features do not round-trip. |
 | Full style synchronization | Not implemented; template application merges common numbering and remaps imported-style numbering IDs, but does not fully reconcile content-specific style references or cross-document dependencies. |
 
-The local renderer helper uses bundled LibreOffice and Poppler; it does not
+The local renderer helper uses embedded BetterOffice; it does not
 install dependencies or call a hosted service. It may differ from Microsoft
 Word. See [Render and verify](render-verify.md).
 

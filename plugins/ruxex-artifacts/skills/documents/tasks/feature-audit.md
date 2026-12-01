@@ -55,7 +55,7 @@ explicit operations. An existing watermark is retained; adding appends another.
 This writes a separate DOCX, refuses existing outputs, and changes only the
 selected header XML payload. Other ZIP entry payloads, metadata, order, and
 archive comment are retained; the ZIP container is rebuilt. VML text rendering
-varies between Word and LibreOffice. Audit the result and render every page to
+varies between Word and BetterOffice. Audit the result and render every page to
 verify appearance and coverage.
 
 To remove detected VML text watermarks or editing protection from a separate

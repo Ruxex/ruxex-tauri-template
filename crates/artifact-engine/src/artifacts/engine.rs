@@ -11,6 +11,9 @@ struct EngineRequest {
     operation: String,
     input_path: Option<String>,
     output_path: Option<String>,
+    output_dir: Option<String>,
+    scale: Option<f32>,
+    dpi: Option<u32>,
 }
 
 pub fn run_engine_stdio() -> std::process::ExitCode {
@@ -68,6 +71,20 @@ fn process_request(request_json: &str) -> Result<Value, ArtifactError> {
             .as_deref()
             .ok_or_else(|| ArtifactError::new("invalid_request", "validate requires input_path"))
             .and_then(ruxex_artifact_xlsx::validate_xlsx),
+        "xlsx_render" => match (
+            request.input_path.as_deref(),
+            request.output_path.as_deref(),
+        ) {
+            (Some(input), Some(output)) => ruxex_artifact_xlsx::render_xlsx(
+                input,
+                output,
+                request.scale.unwrap_or(1.0),
+            ),
+            _ => Err(ArtifactError::new(
+                "invalid_request",
+                "xlsx_render requires input_path and output_path",
+            )),
+        },
         "pdf_create" => match (
             request.input_path.as_deref(),
             request.output_path.as_deref(),
@@ -83,6 +100,15 @@ fn process_request(request_json: &str) -> Result<Value, ArtifactError> {
             .as_deref()
             .ok_or_else(|| ArtifactError::new("invalid_request", "pdf_read requires input_path"))
             .and_then(pdf::read_pdf),
+        "pdf_render" => match (request.input_path.as_deref(), request.output_dir.as_deref()) {
+            (Some(input), Some(output_dir)) => {
+                pdf::render_pdf(input, output_dir, request.dpi.unwrap_or(144))
+            }
+            _ => Err(ArtifactError::new(
+                "invalid_request",
+                "pdf_render requires input_path and output_dir",
+            )),
+        },
         "pdf_validate" => request
             .input_path
             .as_deref()
@@ -157,6 +183,7 @@ mod tests {
             json!({"version": 1, "operation": "validate"}),
             json!({"version": 1, "operation": "pdf_create"}),
             json!({"version": 1, "operation": "pdf_read"}),
+            json!({"version": 1, "operation": "pdf_render"}),
             json!({"version": 1, "operation": "pdf_validate"}),
             json!({"version": 1, "operation": "docx_read"}),
             json!({"version": 1, "operation": "pptx_read"}),
@@ -240,6 +267,41 @@ mod tests {
                 .iter()
                 .any(|text| text == "Engine report")
         );
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn renders_pdf_pages_to_pngs_with_the_embedded_renderer() {
+        let directory = temp_dir("pdf-render");
+        let input_path = directory.join("input.json");
+        let pdf_path = directory.join("report.pdf");
+        let output_dir = directory.join("rendered");
+        fs::create_dir(&output_dir).unwrap();
+        fs::write(
+            &input_path,
+            r#"{"pages":[{"width":200,"height":200,"blocks":[{"text":"Four Seasons 日本の四季","x":32,"y":150,"size":18}]},{"width":200,"height":200,"blocks":[{"text":"Second page","x":32,"y":150,"size":18}]}]}"#,
+        )
+        .unwrap();
+        process_request(
+            &json!({"version":1,"operation":"pdf_create","input_path":input_path,"output_path":pdf_path})
+                .to_string(),
+        )
+        .unwrap();
+
+        let rendered = process_request(
+            &json!({"version":1,"operation":"pdf_render","input_path":pdf_path,"output_dir":output_dir,"dpi":72})
+                .to_string(),
+        )
+        .unwrap();
+
+        assert_eq!(rendered["pages"].as_array().unwrap().len(), 2);
+        for path in rendered["pages"].as_array().unwrap() {
+            let bytes = fs::read(path.as_str().unwrap()).unwrap();
+            assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+            let image = image::load_from_memory(&bytes).unwrap().to_rgba8();
+            assert_eq!(image.dimensions(), (200, 200));
+            assert!(image.pixels().any(|pixel| pixel.0[..3] != [255, 255, 255]));
+        }
         fs::remove_dir_all(directory).unwrap();
     }
 

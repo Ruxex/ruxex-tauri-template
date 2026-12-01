@@ -1,5 +1,7 @@
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+#[cfg(debug_assertions)]
+use std::path::Path;
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
@@ -16,8 +18,6 @@ struct RuntimePaths {
     resource_root: PathBuf,
     node: PathBuf,
     node_modules: PathBuf,
-    bin_dir: PathBuf,
-    native_root: PathBuf,
     sdk: PathBuf,
 }
 
@@ -27,16 +27,12 @@ impl RuntimePaths {
         let paths = Self {
             node: resource_root.join("node/bin/node"),
             node_modules: resource_root.join("node/node_modules"),
-            bin_dir: resource_root.join("bin/override"),
-            native_root: resource_root.join("native"),
             sdk: resource_root.join("ruxex-artifact-tool"),
             resource_root,
         };
         for (label, path) in [
             ("Node.js", &paths.node),
             ("Node.js packages", &paths.node_modules),
-            ("native binary directory", &paths.bin_dir),
-            ("native runtime", &paths.native_root),
             ("artifact SDK", &paths.sdk),
         ] {
             let valid = if label == "Node.js" {
@@ -57,8 +53,6 @@ impl RuntimePaths {
             resource_root: project_root.join("target/dependencies/development-artifact-runtime"),
             node: PathBuf::from("node"),
             node_modules: project_root.join("node_modules"),
-            bin_dir: project_root.join("target/dependencies/native-bin"),
-            native_root: project_root.join("target/dependencies/native"),
             sdk: project_root.join("artifact-tool"),
         };
         for (label, path) in [
@@ -80,8 +74,6 @@ impl RuntimePaths {
             .env("RUXEX_RUNTIME_ROOT", &self.resource_root)
             .env("RUXEX_RUNTIME_NODE", &self.node)
             .env("RUXEX_RUNTIME_NODE_MODULES", &self.node_modules)
-            .env("RUXEX_RUNTIME_BIN_DIR", &self.bin_dir)
-            .env("RUXEX_RUNTIME_NATIVE_ROOT", &self.native_root)
             .env_remove("RUXEX_RUNTIME_PYTHON");
     }
 }
@@ -222,8 +214,6 @@ mod tests {
         for relative in [
             "node/bin/node",
             "node/node_modules/.keep",
-            "bin/override/.keep",
-            "native/.keep",
             "ruxex-artifact-tool/.keep",
         ] {
             let path = resources.join(relative);
@@ -235,11 +225,9 @@ mod tests {
     }
 
     #[test]
-    fn resolves_native_assets_without_a_python_runtime() {
+    fn resolves_javascript_assets_without_a_python_runtime() {
         let root = runtime_root();
-        let runtime = RuntimePaths::new(root.clone()).unwrap();
-        assert_eq!(runtime.bin_dir, root.join("ruxex-resources/bin/override"));
-        assert_eq!(runtime.native_root, root.join("ruxex-resources/native"));
+        RuntimePaths::new(root.clone()).unwrap();
         let _ = fs::remove_dir_all(root);
     }
 

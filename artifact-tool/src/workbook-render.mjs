@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
 import sharp from "sharp";
 
 import { ArtifactToolError, parseRange } from "./a1-range.mjs";
+import { runEngine } from "./engine-client.mjs";
 import { exportWorkbookXlsx, Workbook } from "./workbook.mjs";
 
 function columnLabel(index) {
@@ -16,19 +16,6 @@ function columnLabel(index) {
     value = Math.floor((value - 1) / 26);
   }
   return label;
-}
-
-function run(binary, args, label) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
-    let output = "";
-    child.stdout.on("data", (chunk) => { output += chunk.toString(); });
-    child.stderr.on("data", (chunk) => { output += chunk.toString(); });
-    child.on("error", (error) => reject(new ArtifactToolError("render_runtime_error", `${label} could not start: ${error.message}`)));
-    child.on("close", (code) => code === 0
-      ? resolve(output)
-      : reject(new ArtifactToolError("render_runtime_error", `${label} exited with status ${code}: ${output.slice(-4000)}`)));
-  });
 }
 
 function cellReference(row, column) {
@@ -152,31 +139,19 @@ export async function renderWorkbook(workbook, options = {}) {
   if (options.autoCrop !== undefined && options.autoCrop !== "all") {
     throw new ArtifactToolError("invalid_render_options", "autoCrop must be all when specified");
   }
-  const binaryDirectory = process.env.RUXEX_RUNTIME_BIN_DIR;
-  if (!binaryDirectory) {
-    throw new ArtifactToolError("missing_runtime_resource", "RUXEX_RUNTIME_BIN_DIR is not configured for local workbook rendering");
-  }
-  const office = join(binaryDirectory, "soffice");
-  const pdfToPpm = join(binaryDirectory, "pdftoppm");
-  const officeStats = await stat(office).catch(() => null);
-  const rendererStats = await stat(pdfToPpm).catch(() => null);
-  if (!officeStats?.isFile() || !rendererStats?.isFile()) {
-    throw new ArtifactToolError("missing_runtime_resource", "bundled LibreOffice and Poppler renderers are required");
-  }
-
   const directory = await mkdtemp(join(tmpdir(), "ruxex-spreadsheet-render-"));
   const inputPath = join(directory, "preview.xlsx");
-  const pdfPath = join(directory, "preview.pdf");
-  const imagePrefix = join(directory, "preview");
-  const imagePath = `${imagePrefix}.png`;
+  const imagePath = join(directory, "preview.png");
   try {
     const selected = new Workbook([sheetInput(sheet, bounds)]);
     await exportWorkbookXlsx(selected, inputPath, { printAreaRange: bounds ? printAreaRange : undefined });
-    const pdfFormat = options.autoCrop === "all"
-      ? 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}'
-      : "pdf";
-    await run(office, ["--headless", `-env:UserInstallation=file://${join(directory, "profile")}`, "--convert-to", pdfFormat, "--outdir", directory, inputPath], "LibreOffice");
-    await run(pdfToPpm, ["-singlefile", "-png", "-r", String(Math.round(96 * scale)), "-f", "1", "-l", "1", pdfPath, imagePrefix], "Poppler");
+    await runEngine({
+      version: 1,
+      operation: "xlsx_render",
+      input_path: inputPath,
+      output_path: imagePath,
+      scale,
+    });
     const rawImage = await readFile(imagePath);
     const image = printAreaRange
       ? await sharp(rawImage).trim({ background: "#ffffff", threshold: 10 }).png().toBuffer()

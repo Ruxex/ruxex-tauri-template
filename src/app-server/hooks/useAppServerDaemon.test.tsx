@@ -11,10 +11,12 @@ import { appServerQueryKeys } from "@/app-server/query-keys";
 
 const controlAppServerDaemon = vi.hoisted(() => vi.fn());
 const ensureAppServer = vi.hoisted(() => vi.fn());
+const prepareAppServer = vi.hoisted(() => vi.fn());
+const configureAppServer = vi.hoisted(() => vi.fn());
 const startAppServerEventStore = vi.hoisted(() => vi.fn());
 
 vi.mock("@/app-server/daemon-api", () => ({ controlAppServerDaemon }));
-vi.mock("@/app-server/api", () => ({ ensureAppServer }));
+vi.mock("@/app-server/api", () => ({ ensureAppServer, prepareAppServer, configureAppServer }));
 vi.mock("@/app-server/event-store", () => ({ startAppServerEventStore }));
 vi.mock("@/app-server/runtime", () => ({
   isDesktopRuntime: true,
@@ -70,6 +72,9 @@ describe("useAppServerDaemon", () => {
   beforeEach(async () => {
     controlAppServerDaemon.mockReset().mockResolvedValue(runningDaemon);
     ensureAppServer.mockReset().mockResolvedValue(connectedStatus);
+    prepareAppServer.mockReset().mockResolvedValue(undefined);
+    configureAppServer.mockReset().mockResolvedValue(undefined);
+    startAppServerEventStore.mockReset().mockResolvedValue(undefined);
     ({ useAppServerDaemon } = await import("./useAppServerDaemon"));
   });
 

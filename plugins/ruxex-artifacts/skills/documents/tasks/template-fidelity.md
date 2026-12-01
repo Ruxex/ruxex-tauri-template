@@ -56,8 +56,8 @@ nodes and retain its paragraph/run properties and other children.
 
 For fields whose cached values cannot be reliably refreshed locally, preserve
 the instructions and set `w:updateFields` in settings through a targeted patch.
-Record that Word must refresh them. Avoid a LibreOffice save solely to refresh
-fields when it would rewrite preserve-only package parts.
+Record that Word must refresh them. Avoid a full office-suite save solely to
+refresh fields when it would rewrite preserve-only package parts.
 
 ## Verify structural and visual fidelity
 

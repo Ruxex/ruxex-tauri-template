@@ -9,7 +9,7 @@ handoff, not an editable deck.
 Export an editable PPTX with `PresentationFile.exportPptx(presentation)` and
 save it to an absolute path. The API also exports layout JSON and the Ruxex
 presentation proto format. Use [rendering review](rendering-review.md) to
-render the actual exported PPTX with the packaged LibreOffice and Poppler tools.
+render the actual exported PPTX with the embedded BetterOffice Rust renderer.
 
 Neither model previews nor the packaged Office-compatible renderer establish
 pixel identity with Microsoft PowerPoint. Do not claim that a deck was checked

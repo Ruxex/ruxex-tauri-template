@@ -230,14 +230,20 @@ def validate_tree_hash(root: Path, expected: object, label: str) -> None:
 
 
 def validate_artifact_runtime(
-    root: Path, target: str, *, require_bundled_inputs: bool = False
+    root: Path, target: str, *, require_bundled_inputs: bool = True
 ) -> None:
     if (root / "python").exists():
         raise SystemExit("artifact runtime must not contain a Python runtime")
     required_files = (
-        "bin/override/soffice",
-        "bin/override/pdftoppm",
-        "bin/override/pdfinfo",
+        "node/bin/node",
+        "node/node_modules/docx/package.json",
+        "node/node_modules/pptxgenjs/package.json",
+        "node/node_modules/jszip/package.json",
+        "node/node_modules/sharp/package.json",
+        "node/node_modules/pdf-lib/package.json",
+        "node/node_modules/jsonpath-plus/package.json",
+        "ruxex-artifact-tool/src/loader.mjs",
+        "ruxex-artifact-tool/src/runner.mjs",
         "licenses/THIRD_PARTY_NOTICES.md",
         "runtime-manifest.json",
     )
@@ -249,19 +255,15 @@ def validate_artifact_runtime(
         manifest = json.loads((root / "runtime-manifest.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise SystemExit(f"invalid artifact runtime manifest: {error}") from error
-    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != 2:
+    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != 3:
         raise SystemExit("artifact runtime manifest has an unsupported schema")
     if any(key in manifest for key in ("pythonVersion", "pythonPackages", "uvVersion")):
         raise SystemExit("artifact runtime manifest must not describe Python")
-    manifest_executables = manifest.get("executables")
     manifest_inputs = manifest.get("inputs")
-    if (
-        isinstance(manifest_executables, dict) and "python" in manifest_executables
-    ) or (
-        isinstance(manifest_inputs, dict)
-        and any(key.startswith("python") for key in manifest_inputs)
-    ):
+    if isinstance(manifest_inputs, dict) and any(key.startswith("python") for key in manifest_inputs):
         raise SystemExit("artifact runtime manifest must not describe Python")
+    if any(key in manifest for key in ("native", "nativeSource", "executables", "bundledInputs")):
+        raise SystemExit("artifact runtime manifest must not describe native renderers")
     if manifest.get("target") != target:
         raise SystemExit(
             f"artifact runtime target {manifest.get('target')!r} does not match {target!r}"
@@ -269,79 +271,17 @@ def validate_artifact_runtime(
     for key in ("nodeVersion",):
         if not isinstance(manifest.get(key), str) or not manifest[key].strip():
             raise SystemExit(f"artifact runtime manifest is missing {key}")
-    native = manifest.get("native")
-    if not isinstance(native, dict) or any(
-        not isinstance(native.get(key), str) or not native[key].strip()
-        for key in ("libreofficeVersion", "popplerVersion")
-    ):
-        raise SystemExit("artifact runtime manifest is missing native tool versions")
-    native_source = manifest.get("nativeSource")
-    if not isinstance(native_source, dict) or any(
-        native_source.get(key) != value
-        for key, value in (
-            ("target", target),
-            ("libreofficeVersion", native["libreofficeVersion"]),
-            ("popplerVersion", native["popplerVersion"]),
-        )
-    ):
-        raise SystemExit("artifact runtime source manifest does not match the assembled runtime")
-    executables = manifest.get("executables")
-    expected_executables = {
-        "soffice": None,
-        "pdfinfo": None,
-        "pdftoppm": None,
-    }
-    if not isinstance(executables, dict) or any(
-        not isinstance(executables.get(name), str)
-        or (relative is not None and executables[name] != relative)
-        or (relative is None and not executables[name].startswith("native/"))
-        for name, relative in expected_executables.items()
-    ):
-        raise SystemExit("artifact runtime manifest has unexpected executable paths")
-    for name, relative in executables.items():
-        if name not in expected_executables:
-            continue
-        executable_path = Path(relative)
-        if executable_path.is_absolute() or ".." in executable_path.parts:
-            raise SystemExit(f"artifact runtime executable path escapes the bundle: {relative}")
-        executable = root / executable_path
-        if not executable.is_file() or not executable.stat().st_mode & stat.S_IXUSR:
-            raise SystemExit(f"artifact runtime executable is missing or not executable: {relative}")
     if manifest.get("licenseNotices") != "licenses/THIRD_PARTY_NOTICES.md":
         raise SystemExit("artifact runtime manifest is missing its third-party notice path")
     inputs = manifest.get("inputs")
     if not isinstance(inputs, dict):
         raise SystemExit("artifact runtime manifest is missing input hashes")
     for key, relative, label in (
-        ("libreOfficeRuntimeSha256", "native/libreoffice", "LibreOffice runtime"),
-        ("popplerRuntimeSha256", "native/poppler", "Poppler runtime"),
-        ("overrideRuntimeSha256", "bin/override", "native tool wrappers"),
+        ("nodeRuntimeSha256", "node", "Node.js runtime"),
+        ("artifactSdkSha256", "ruxex-artifact-tool", "artifact SDK"),
         ("licenseRuntimeSha256", "licenses", "runtime licenses"),
     ):
         validate_tree_hash(root / relative, inputs.get(key), label)
-    if require_bundled_inputs:
-        bundled_inputs = manifest.get("bundledInputs")
-        if not isinstance(bundled_inputs, dict):
-            raise SystemExit("artifact runtime manifest is missing bundled input hashes")
-        for key, relative, label in (
-            ("nodeRuntimeSha256", "node", "Node.js runtime"),
-            ("artifactSdkSha256", "ruxex-artifact-tool", "artifact SDK"),
-        ):
-            validate_tree_hash(root / relative, bundled_inputs.get(key), label)
-
-
-def validate_node_runtime(root: Path, expected_version: str) -> None:
-    node = root / "bin/node"
-    if not node.is_file() or not node.stat().st_mode & stat.S_IXUSR:
-        raise SystemExit(f"bundled Node.js executable is missing or not executable: {node}")
-    try:
-        result = subprocess.run([str(node), "--version"], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"bundled Node.js executable could not be verified: {error}") from error
-    if result.stdout.strip().removeprefix("v") != expected_version:
-        raise SystemExit(
-            f"bundled Node.js version {result.stdout.strip()!r} does not match runtime manifest {expected_version!r}"
-        )
 
 
 def validate_package(
@@ -359,18 +299,12 @@ def validate_package(
             for asset in browser_tool_binaries.values()
         ],
         "ruxex-resources/node/bin/node",
-        "ruxex-resources/bin/override/soffice",
-        "ruxex-resources/bin/override/pdftoppm",
-        "ruxex-resources/bin/override/pdfinfo",
         "ruxex-resources/node/node_modules/docx/package.json",
         "ruxex-resources/node/node_modules/pptxgenjs/package.json",
         "ruxex-resources/node/node_modules/jszip/package.json",
         "ruxex-resources/node/node_modules/sharp/package.json",
         "ruxex-resources/node/node_modules/pdf-lib/package.json",
         "ruxex-resources/node/node_modules/jsonpath-plus/package.json",
-        "ruxex-resources/bin/override/soffice",
-        "ruxex-resources/bin/override/pdftoppm",
-        "ruxex-resources/bin/override/pdfinfo",
         "ruxex-resources/licenses/THIRD_PARTY_NOTICES.md",
         "ruxex-resources/browser-tools-licenses/NOTICE.md",
         "ruxex-resources/browser-tools-licenses/agent-browser/LICENSE",
@@ -411,9 +345,6 @@ def validate_package(
             for asset in browser_tool_binaries.values()
         ],
         "ruxex-resources/node/bin/node",
-        "ruxex-resources/bin/override/soffice",
-        "ruxex-resources/bin/override/pdftoppm",
-        "ruxex-resources/bin/override/pdfinfo",
         *[
             f"ruxex-resources/vendored/skills/{name}/ruxex-artifacts"
             for name in ("documents", "presentations", "spreadsheets", "pdf")
@@ -477,8 +408,6 @@ def main() -> None:
     parser.add_argument("--code-mode-host", type=Path)
     parser.add_argument("--rg", type=Path, default=discover_tool("rg"))
     parser.add_argument("--artifact-tools", type=Path, default=discover_tool("ruxex-artifacts"))
-    parser.add_argument("--node-runtime", type=Path)
-    parser.add_argument("--artifact-sdk", type=Path)
     parser.add_argument("--artifact-runtime", type=Path)
     parser.add_argument("--artifact-engine", type=Path)
     parser.add_argument("--bwrap", type=Path, default=discover_tool("bwrap"))
@@ -531,8 +460,6 @@ def main() -> None:
 
     for option in (
         "code-mode-host",
-        "node-runtime",
-        "artifact-sdk",
         "artifact-runtime",
         "artifact-engine",
     ):
@@ -577,19 +504,9 @@ def main() -> None:
         destination.write_bytes(content)
         destination.chmod(destination.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     sign_release_browser_tools(output, args.target)
-    validate_artifact_runtime(args.artifact_runtime, args.target)
-    runtime_manifest = json.loads(
-        (args.artifact_runtime / "runtime-manifest.json").read_text(encoding="utf-8")
-    )
-    validate_node_runtime(args.node_runtime, runtime_manifest["nodeVersion"])
-    copy_directory(
-        args.node_runtime,
-        output / "ruxex-resources/node",
-        preserve_symlinks=True,
-    )
-    copy_directory(args.artifact_sdk, output / "ruxex-resources/ruxex-artifact-tool")
-    for name in ("native", "bin", "licenses"):
-        copy_directory(args.artifact_runtime / name, output / f"ruxex-resources/{name}")
+    validate_artifact_runtime(args.artifact_runtime, args.target, require_bundled_inputs=True)
+    for name in ("node", "ruxex-artifact-tool", "licenses"):
+        copy_directory(args.artifact_runtime / name, output / f"ruxex-resources/{name}", preserve_symlinks=True)
     browser_tool_licenses = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/licenses"
     copy_directory(browser_tool_licenses, output / "ruxex-resources/browser-tools-licenses")
     shutil.copy2(
@@ -597,14 +514,6 @@ def main() -> None:
         output / "ruxex-resources/runtime-manifest.json",
     )
     runtime_manifest_path = output / "ruxex-resources/runtime-manifest.json"
-    runtime_manifest = json.loads(runtime_manifest_path.read_text(encoding="utf-8"))
-    runtime_manifest["bundledInputs"] = {
-        "nodeRuntimeSha256": directory_sha256(output / "ruxex-resources/node"),
-        "artifactSdkSha256": directory_sha256(output / "ruxex-resources/ruxex-artifact-tool"),
-    }
-    runtime_manifest_path.write_text(
-        json.dumps(runtime_manifest, indent=2) + "\n", encoding="utf-8"
-    )
     source_skills = Path(__file__).resolve().parents[1] / "plugins/ruxex-artifacts/skills"
     copy_directory(source_skills, output / "ruxex-resources/vendored/skills")
     github_requirements_skill = (

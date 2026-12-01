@@ -8,8 +8,8 @@ description: Read, create, inspect AcroForms, fill supported fields, validate, a
 Use the bundled `ruxex-artifacts` helper and `@ruxex/artifact-tool` for local
 PDF work. Use the absolute path to this `SKILL.md` to locate the helper beside
 the Skill; invoke the helper by its full path. Use the bundled JavaScript
-runtime and native Poppler tools. Do not install packages, use host `PATH`
-fallbacks, or send PDF content to a cloud service.
+runtime and embedded Rust PDF renderer. Do not install packages, use host
+renderer tools, or send PDF content to a cloud service.
 
 ## Read and review a PDF
 
@@ -143,7 +143,7 @@ if (verification.hasAcroForm || verification.widgetCount !== 0) {
 - Signed PDFs cannot be modified. Flattening is also refused when the document
   contains a signature field.
 - Existing output files are not overwritten. Rendering requires an absolute
-  empty output directory and the packaged Poppler runtime.
+  empty output directory. Encrypted PDFs are not supported by the renderer.
 - The source PDF is preserved. Never flatten or overwrite a signed PDF.
 
 ## Final checks

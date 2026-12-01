@@ -49,6 +49,12 @@ describe("desktop app-server flow", () => {
       if (command === "create_chat_workspace") {
         return Promise.resolve("/home/test/.ruxex/workspaces/chat-1");
       }
+      if (command === "prepare_app_server" || command === "configure_app_server") {
+        return Promise.resolve(undefined);
+      }
+      if (command === "ensure_app_server") {
+        return Promise.resolve({ socketPath: "/tmp/test.sock", appServerVersion: "test" });
+      }
       return server.invoke(command, args as never);
     });
     listen.mockReset();

@@ -2,7 +2,7 @@
 
 Use the Ruxex model preview when checking supported editable objects during
 authoring. Use the `render-slides` helper after export to review the actual PPTX
-package through the bundled LibreOffice and Poppler renderers.
+package through the embedded BetterOffice Rust renderer.
 
 ```sh
 "/absolute/path/to/skill/ruxex-artifacts" pptx helper render-slides \

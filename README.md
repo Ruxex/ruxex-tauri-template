@@ -127,8 +127,8 @@ input.
 Stage those files with `scripts/stage-ruxex-package.py`, passing the paths to
 the built Ruxex executable and code-mode host plus `rg` and, on Linux,
 `bwrap`. Pass `--artifact-tools` when the helper is not discoverable on
-`PATH`, and pass `--node-runtime`, `--artifact-sdk`, and `--artifact-engine`
-for the JS facade resources. The stage script places a launcher beside each
+`PATH`, and pass `--artifact-runtime` and `--artifact-engine` for the artifact
+resources. The stage script places a launcher beside each
 artifact Skill. The desktop syncs the shared runtime resources beside the
 vendored Skill directories, so Skills invoke their launcher by absolute path.
 The bundled Node runtime must contain the `docx` and `pptxgenjs`
@@ -231,9 +231,9 @@ protocol and platform adapters:
   repository-root, branch, and dirty-removal checks. Dirty removal requires
   an explicit force action.
 
-The local artifact workflow supports bundled, native previews for XLSX, DOCX,
+The local artifact workflow supports bundled previews for XLSX, DOCX,
 PPTX, and PDF output. The viewer is bounded, paged, loss-aware, and does not
-require Office, LibreOffice, Python, or a cloud service. It can open the source
+require an installed Office application, Python, or a cloud service. It can open the source
 file and save a copy through an explicit OS destination chooser. Signed
 Linux/macOS release artifacts remain outside this template's scope.
 
@@ -257,15 +257,13 @@ make run
 
 `make install` installs the locked frontend and Python test dependencies,
 fetches the locked Rust dependencies for the Tauri app, downloads and assembles
-the architecture-matched Node, LibreOffice, and Poppler runtimes under
-`target/dependencies/artifact-runtime` and
-`target/development-artifact-runtime`. Node comes from the official Node.js
-distribution and is SHA-256 checked. Linux uses APT packages; macOS uses
-Homebrew packages. Debug app startup syncs the complete runtime tree beside
+the architecture-matched Node runtime under `target/dependencies/artifact-runtime`
+and `target/development-artifact-runtime`. Node comes from the official Node.js
+distribution and is SHA-256 checked. Debug app startup syncs the complete runtime tree beside
 the vendored Skills. The same download process is used by `make release`, so
 runtime paths and versions do not need to be supplied as environment
-variables. Linux requires the package indexes and `apt-get`, `apt-cache`,
-`dpkg-deb`, and `ldd`; macOS requires Homebrew. The setup also downloads the
+variables. Linux installer bundles require their platform package tools; macOS
+bundling uses the system packaging tools. The setup also downloads the
 sandbox-enabled Rusty V8 archive and bindings used by the bundled code-mode
 host, and the verified platform builds of `agent-browser` and Moli under
 `target/dependencies/browser-tools`. On supported platforms it also runs
@@ -275,9 +273,9 @@ Native OS packages required by Tauri or Chrome (such as WebKit/GTK on Linux)
 must be installed through the platform's package manager. Linux ARM64 has no
 Chrome for Testing download from Agent Browser; use system Chromium there. The
 Windows Tauri app install skips Rusty V8 because the separate code-mode host's
-sandboxed V8 build does not publish a Windows artifact. The Ruxex Artifacts
-native runtime downloader currently supports Linux GNU x86_64/ARM64 and macOS
-Intel/Apple Silicon.
+sandboxed V8 build does not publish a Windows artifact. The artifact runtime
+downloader currently supports Linux GNU x86_64/ARM64 and macOS Intel/Apple
+Silicon.
 
 ブラウザ上でモックApp Serverに接続したUI全体を確認する場合は、次を実行します。
 
@@ -296,17 +294,20 @@ and `make run` starts the Tauri development application.
 
 The existing Tauri configuration expects the staged package at
 `src-tauri/resources/ruxex-package` before creating a distributable build.
-Use `make release` to download the target-native artifact runtime, build the
-artifact helper binaries, stage the runtime package, and create the Tauri
-release bundle in that order. It runs `pnpm install --frozen-lockfile` first;
+Use `make release` to build the pinned Ruxex code-mode host, download the
+target-native artifact runtime, build the artifact helper binaries, stage the
+runtime package, and create the Tauri release bundle in that order. The host
+is built from the Ruxex revision already pinned by `src-tauri/Cargo.lock`, using
+Ruxex's `just build` recipe and its Rusty V8 setup. It runs
+`pnpm install --frozen-lockfile` first;
 the artifact runtime then deploys the artifact tool's production dependency
 graph, including transitive and platform-specific optional packages, into its
-own `node_modules`. Provide the platform-matching code-mode host.
+own `node_modules`.
 The App Server is embedded in the Tauri executable, so a separate
 Ruxex CLI executable is not required:
 
 ```sh
-make release CODE_MODE_HOST=/path/to/ruxex-code-mode-host
+make release
 ```
 
 `rg` and `ruxex-artifacts` are discovered or built by the release target; the

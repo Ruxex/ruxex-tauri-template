@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, truncate, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts } from "pdf-lib";
@@ -209,50 +209,49 @@ async function fullFormFixture() {
   return Buffer.from(await document.save());
 }
 
-test("PdfDocument renders every page using the bundled Poppler executable", async () => {
+test("PdfDocument renders every page through the embedded Rust PDF renderer", async () => {
   const directory = await mkdtemp(join(tmpdir(), "ruxex-pdf-render-"));
   const input = join(directory, "source.pdf");
   const outputDir = join(directory, "rendered");
-  const runtimeRoot = join(directory, "runtime");
-  const runtimeBin = join(runtimeRoot, "bin", "override");
-  const pdftoppm = join(runtimeBin, "pdftoppm");
+  const engine = join(directory, "mock-engine");
   const tinyPng = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
     "base64",
   );
-  await mkdir(runtimeBin, { recursive: true });
-  await writeFile(join(runtimeRoot, "runtime-manifest.json"), "{}");
   const source = await PDFDocument.create();
   for (let page = 0; page < 5; page += 1) source.addPage([200, 200]);
   await writeFile(input, await source.save());
-  await writeFile(pdftoppm, [
-    "#!/bin/sh",
-    "count=1",
-    "previous=",
-    "for arg in \"$@\"; do",
-    "  if [ \"$previous\" = -l ]; then count=$arg; fi",
-    "  previous=$arg",
-    "done",
-    "for last; do :; done",
-    `for page in $(seq 1 "$count"); do printf '%s' '${tinyPng.toString("base64")}' | base64 -d > "$last-$page.png"; done`,
+  await writeFile(engine, [
+    "#!/usr/bin/env node",
+    "let request = '';",
+    "for await (const chunk of process.stdin) request += chunk;",
+    "const message = JSON.parse(request);",
+    "if (message.operation === 'pdf_read') {",
+    "  console.log(JSON.stringify({ok:true, valid:true, pages:5, text:[]}));",
+    "} else {",
+    "  const fs = await import('node:fs/promises');",
+    `  const png = Buffer.from('${tinyPng.toString("base64")}', 'base64');`,
+    "  const pages = [];",
+    "  for (let index = 1; index <= 5; index += 1) {",
+    "    const path = `${message.output_dir}/page-${index}.png`;",
+    "    await fs.writeFile(path, png); pages.push(path);",
+    "  }",
+    "  console.log(JSON.stringify({ok:true, pages, dpi:message.dpi, outputDir:message.output_dir, bytes:png.length*5}));",
+    "}",
     "",
   ].join("\n"));
-  await chmod(pdftoppm, 0o755);
+  await chmod(engine, 0o755);
 
-  const previousBin = process.env.RUXEX_RUNTIME_BIN_DIR;
-  const previousRoot = process.env.RUXEX_RUNTIME_ROOT;
-  process.env.RUXEX_RUNTIME_BIN_DIR = runtimeBin;
-  process.env.RUXEX_RUNTIME_ROOT = runtimeRoot;
+  const previousEngine = process.env.RUXEX_ARTIFACT_ENGINE;
+  process.env.RUXEX_ARTIFACT_ENGINE = engine;
   try {
     const result = await (await PdfDocument.load(input)).render({ outputDir, dpi: 144 });
     assert.equal(result.dpi, 144);
     assert.equal(result.pages.length, 5);
     assert.equal((await readFile(result.pages[0])).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   } finally {
-    if (previousBin === undefined) delete process.env.RUXEX_RUNTIME_BIN_DIR;
-    else process.env.RUXEX_RUNTIME_BIN_DIR = previousBin;
-    if (previousRoot === undefined) delete process.env.RUXEX_RUNTIME_ROOT;
-    else process.env.RUXEX_RUNTIME_ROOT = previousRoot;
+    if (previousEngine === undefined) delete process.env.RUXEX_ARTIFACT_ENGINE;
+    else process.env.RUXEX_ARTIFACT_ENGINE = previousEngine;
   }
 });
 
@@ -263,24 +262,12 @@ test("PdfDocument rendering validates DPI and refuses a non-empty output directo
   await writeFile(input, await formFixture());
   await mkdir(outputDir);
   await writeFile(join(outputDir, "keep.png"), "keep");
-  const runtimeRoot = join(directory, "runtime");
-  const runtimeBin = join(runtimeRoot, "bin", "override");
-  await mkdir(runtimeBin, { recursive: true });
-  await writeFile(join(runtimeRoot, "runtime-manifest.json"), "{}");
-  await writeFile(join(runtimeBin, "pdftoppm"), "");
   const pdf = await PdfDocument.load(input);
-  const previousBin = process.env.RUXEX_RUNTIME_BIN_DIR;
-  const previousRoot = process.env.RUXEX_RUNTIME_ROOT;
-  process.env.RUXEX_RUNTIME_BIN_DIR = runtimeBin;
-  process.env.RUXEX_RUNTIME_ROOT = runtimeRoot;
   try {
     await assert.rejects(pdf.render({ outputDir, dpi: 10 }), /DPI|dpi/);
     await assert.rejects(pdf.render({ outputDir }), /empty|already contains/i);
     assert.equal(await readFile(join(outputDir, "keep.png"), "utf8"), "keep");
   } finally {
-    if (previousBin === undefined) delete process.env.RUXEX_RUNTIME_BIN_DIR;
-    else process.env.RUXEX_RUNTIME_BIN_DIR = previousBin;
-    if (previousRoot === undefined) delete process.env.RUXEX_RUNTIME_ROOT;
-    else process.env.RUXEX_RUNTIME_ROOT = previousRoot;
+    await rm(directory, { recursive: true, force: true });
   }
 });

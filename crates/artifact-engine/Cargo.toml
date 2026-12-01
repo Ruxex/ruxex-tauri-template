@@ -20,6 +20,7 @@ ruxex-artifact-pptx = { path = "../artifact-pptx" }
 ruxex-artifact-xlsx = { path = "../artifact-xlsx" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+hayro = "=0.9.0"
 lopdf = "0.47.0"
 pdf-writer = "0.15.0"
 serde = { version = "1", features = ["derive"] }

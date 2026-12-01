@@ -22,6 +22,31 @@ fn parses_supported_worksheet_auto_filter_lists_and_custom_conditions() {
 }
 
 #[test]
+fn renders_workbooks_with_betteroffice_to_png_without_office_runtime() {
+    let input = temp_path("betteroffice-render.json");
+    let workbook = temp_path("betteroffice-render.xlsx");
+    let png = temp_path("betteroffice-render.png");
+    write_json(
+        &input,
+        &json!({"sheets":[{"name":"Preview","rows":[["Season","Value"],["春",12],["夏",18]]}]}),
+    );
+    create_xlsx(input.to_str().unwrap(), workbook.to_str().unwrap()).unwrap();
+
+    let result = render_xlsx(workbook.to_str().unwrap(), png.to_str().unwrap(), 1.0).unwrap();
+
+    let rendered = fs::read(&png).unwrap();
+    assert!(rendered.starts_with(b"\x89PNG\r\n\x1a\n"));
+    assert!(result["width"].as_u64().unwrap() > 0);
+    assert!(result["height"].as_u64().unwrap() > 0);
+    assert_eq!(
+        render_xlsx(workbook.to_str().unwrap(), png.to_str().unwrap(), 3.0)
+            .unwrap_err()
+            .code,
+        "invalid_render_options"
+    );
+}
+
+#[test]
 fn writes_worksheet_autofilter_ranges_list_and_custom_conditions() {
     let input = temp_path("worksheet-autofilter.json");
     let output = temp_path("worksheet-autofilter.xlsx");

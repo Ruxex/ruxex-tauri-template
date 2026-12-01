@@ -446,8 +446,6 @@ fn install_or_update_vendored_artifact_runtime(
     }
     for path in [
         resources_source.join("node"),
-        resources_source.join("native"),
-        resources_source.join("bin"),
         resources_source.join("licenses"),
         resources_source.join("ruxex-artifact-tool"),
     ] {
@@ -475,7 +473,7 @@ fn install_or_update_vendored_artifact_runtime(
     remove_path_if_exists(&resources_destination)?;
     fs::create_dir_all(&resources_destination)
         .map_err(|error| format!("failed to create artifact runtime resources: {error}"))?;
-    for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+    for name in ["node", "licenses", "ruxex-artifact-tool"] {
         copy_directory_tree(
             &resources_source.join(name),
             &resources_destination.join(name),
@@ -568,7 +566,7 @@ fn install_or_update_development_artifact_tools_at(
         .join("runtime-manifest.json")
         .is_file()
     {
-        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+        for name in ["node", "licenses", "ruxex-artifact-tool"] {
             if !development_resources.join(name).is_dir() {
                 return Err(format!(
                     "development artifact runtime asset is missing: {}",
@@ -580,7 +578,7 @@ fn install_or_update_development_artifact_tools_at(
         fs::create_dir_all(&resources_destination).map_err(|error| {
             format!("failed to create development artifact runtime resources: {error}")
         })?;
-        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+        for name in ["node", "licenses", "ruxex-artifact-tool"] {
             copy_directory_tree(
                 &development_resources.join(name),
                 &resources_destination.join(name),
@@ -634,13 +632,13 @@ fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, S
         .map_err(|error| format!("failed to read artifact runtime manifest: {error}"))?;
     let manifest: serde_json::Value = serde_json::from_slice(&source_manifest)
         .map_err(|error| format!("failed to parse artifact runtime manifest: {error}"))?;
+    if manifest.get("schemaVersion").and_then(serde_json::Value::as_u64) != Some(3) {
+        return Ok(false);
+    }
     for (manifest_path, relative) in [
-        ("inputs/libreOfficeRuntimeSha256", "native/libreoffice"),
-        ("inputs/popplerRuntimeSha256", "native/poppler"),
-        ("inputs/overrideRuntimeSha256", "bin/override"),
+        ("inputs/nodeRuntimeSha256", "node"),
+        ("inputs/artifactSdkSha256", "ruxex-artifact-tool"),
         ("inputs/licenseRuntimeSha256", "licenses"),
-        ("bundledInputs/nodeRuntimeSha256", "node"),
-        ("bundledInputs/artifactSdkSha256", "ruxex-artifact-tool"),
     ] {
         let Some(expected) = manifest
             .pointer(&format!("/{manifest_path}"))
@@ -665,30 +663,8 @@ fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, S
             return Ok(false);
         }
     }
-    for name in ["soffice", "pdfinfo", "pdftoppm"] {
-        let Some(relative) = manifest
-            .get("executables")
-            .and_then(|executables| executables.get(name))
-            .and_then(serde_json::Value::as_str)
-        else {
-            return Ok(false);
-        };
-        let path = Path::new(relative);
-        if path.is_absolute()
-            || path
-                .components()
-                .any(|component| matches!(component, std::path::Component::ParentDir))
-            || !destination.join(path).is_file()
-        {
-            return Ok(false);
-        }
-        let wrapper = match name {
-            "soffice" | "pdfinfo" | "pdftoppm" => Some(format!("bin/override/{name}")),
-            _ => None,
-        };
-        if wrapper.is_some_and(|relative| !destination.join(relative).is_file()) {
-            return Ok(false);
-        }
+    if destination.join("native").exists() || destination.join("bin/override").exists() {
+        return Ok(false);
     }
     Ok(true)
 }
@@ -889,12 +865,11 @@ mod tests {
 
     fn write_artifact_runtime_fixture(resources: &Path) {
         for relative in [
-            "native/libreoffice/program/soffice",
-            "native/poppler/bin/pdftoppm",
-            "native/poppler/bin/pdfinfo",
-            "bin/override/soffice",
-            "bin/override/pdftoppm",
-            "bin/override/pdfinfo",
+            "node/bin/node",
+            "node/node_modules/pptxgenjs/package.json",
+            "node/node_modules/docx/package.json",
+            "ruxex-artifact-tool/src/loader.mjs",
+            "ruxex-artifact-tool/src/runner.mjs",
             "licenses/THIRD_PARTY_NOTICES.md",
         ] {
             let path = resources.join(relative);
@@ -902,24 +877,13 @@ mod tests {
             fs::write(path, "runtime fixture").unwrap();
         }
         let manifest = serde_json::json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "target": "x86_64-unknown-linux-gnu",
             "nodeVersion": "24.22.1",
-            "native": {"libreofficeVersion": "test", "popplerVersion": "test"},
-            "executables": {
-                "soffice": "native/libreoffice/program/soffice",
-                "pdfinfo": "native/poppler/bin/pdfinfo",
-                "pdftoppm": "native/poppler/bin/pdftoppm"
-            },
             "inputs": {
-                "libreOfficeRuntimeSha256": hash_artifact_runtime_tree(&resources.join("native/libreoffice")).unwrap(),
-                "popplerRuntimeSha256": hash_artifact_runtime_tree(&resources.join("native/poppler")).unwrap(),
-                "overrideRuntimeSha256": hash_artifact_runtime_tree(&resources.join("bin/override")).unwrap(),
-                "licenseRuntimeSha256": hash_artifact_runtime_tree(&resources.join("licenses")).unwrap()
-            },
-            "bundledInputs": {
                 "nodeRuntimeSha256": hash_artifact_runtime_tree(&resources.join("node")).unwrap(),
-                "artifactSdkSha256": hash_artifact_runtime_tree(&resources.join("ruxex-artifact-tool")).unwrap()
+                "artifactSdkSha256": hash_artifact_runtime_tree(&resources.join("ruxex-artifact-tool")).unwrap(),
+                "licenseRuntimeSha256": hash_artifact_runtime_tree(&resources.join("licenses")).unwrap()
             }
         });
         fs::write(
@@ -1121,7 +1085,7 @@ mod tests {
 
         assert_eq!(
             fs::read_to_string(staged.join("ruxex-resources/node/bin/node")).unwrap(),
-            "runtime"
+            "runtime fixture"
         );
         assert!(!staged.join("ruxex-resources/python").exists());
         assert_eq!(
@@ -1173,7 +1137,7 @@ mod tests {
         assert!(!stale_python.exists());
         assert_eq!(
             fs::read_to_string(staged.join("ruxex-resources/node/bin/node")).unwrap(),
-            "runtime"
+            "runtime fixture"
         );
         let _ = fs::remove_dir_all(root);
     }
@@ -1234,7 +1198,7 @@ mod tests {
             fs::write(path, "tool").unwrap();
         }
         write_artifact_runtime_fixture(&development_resources);
-        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+        for name in ["node", "licenses", "ruxex-artifact-tool"] {
             super::copy_directory_tree(
                 &development_resources.join(name),
                 &skills.join(format!("ruxex-resources/{name}")),

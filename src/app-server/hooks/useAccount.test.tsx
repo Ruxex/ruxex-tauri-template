@@ -6,12 +6,21 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ensureAppServer = vi.hoisted(() => vi.fn());
+const prepareAppServer = vi.hoisted(() => vi.fn());
+const configureAppServer = vi.hoisted(() => vi.fn());
+const startAppServerEventStore = vi.hoisted(() => vi.fn());
 const requestAppServerMethod = vi.hoisted(() => vi.fn());
 const appServerStatus = vi.hoisted(() => ({
   data: { appServerVersion: "test" } as { appServerVersion: string } | undefined,
 }));
 
-vi.mock("@/app-server/api", () => ({ ensureAppServer, requestAppServerMethod }));
+vi.mock("@/app-server/api", () => ({
+  ensureAppServer,
+  prepareAppServer,
+  configureAppServer,
+  requestAppServerMethod,
+}));
+vi.mock("@/app-server/event-store", () => ({ startAppServerEventStore }));
 vi.mock("@/app-server/queries", () => ({
   useAppServerStatus: () => appServerStatus,
 }));
@@ -30,6 +39,9 @@ describe("account hooks", () => {
   beforeEach(() => {
     appServerStatus.data = { appServerVersion: "test" };
     ensureAppServer.mockReset();
+    prepareAppServer.mockReset().mockResolvedValue(undefined);
+    configureAppServer.mockReset().mockResolvedValue(undefined);
+    startAppServerEventStore.mockReset().mockResolvedValue(undefined);
     requestAppServerMethod.mockReset();
     ensureAppServer.mockResolvedValue({ socketPath: "/tmp/test.sock" });
     requestAppServerMethod.mockResolvedValue({ response: { ok: true } });

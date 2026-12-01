@@ -1,12 +1,9 @@
-from contextlib import redirect_stdout
 import importlib.util
-import io
+import json
 from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-
 
 SCRIPT = Path(__file__).with_name("prepare_artifact_runtime.py")
 SPEC = importlib.util.spec_from_file_location("prepare_artifact_runtime", SCRIPT)
@@ -16,55 +13,47 @@ SPEC.loader.exec_module(MODULE)
 
 
 class PrepareArtifactRuntimeTest(unittest.TestCase):
-    def test_command_version_reads_stderr(self):
-        with patch.object(
-            MODULE.subprocess,
-            "run",
-            return_value=SimpleNamespace(
-                returncode=0, stdout="", stderr="pdfinfo version 25.01.0\n"
-            ),
-        ):
-            self.assertEqual(MODULE.command_version(["pdfinfo", "-v"]), "25.01.0")
-
-    def test_prepare_reports_each_overall_step(self):
+    def test_stages_runtime_without_looking_up_or_acquiring_native_renderers(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             cache = root / "cache"
             node = cache / "node"
-            (node / "node_modules").mkdir(parents=True)
-            (node / "node_modules/.keep").write_text("test", encoding="utf-8")
-            output = root / "resources/ruxex-resources"
-
-            def assemble(args):
-                for directory in ("native", "bin", "licenses"):
-                    target = args.output / directory
-                    target.mkdir(parents=True)
-                    (target / ".keep").write_text("test", encoding="utf-8")
-                manifest = args.output / "runtime-manifest.json"
-                manifest.write_text("{}", encoding="utf-8")
-                return manifest
+            (node / "bin").mkdir(parents=True)
+            binary = node / "bin/node"
+            binary.write_text("#!/bin/sh\necho v24.22.3\n", encoding="utf-8")
+            binary.chmod(0o755)
+            (node / "node_modules/docx").mkdir(parents=True)
+            (node / "node_modules/docx/package.json").write_text("{}", encoding="utf-8")
+            (node / "node_modules/pptxgenjs").mkdir(parents=True)
+            (node / "node_modules/pptxgenjs/package.json").write_text("{}", encoding="utf-8")
+            (node / "node_modules/pdf-lib").mkdir(parents=True)
+            (node / "node_modules/pdf-lib/package.json").write_text("{}", encoding="utf-8")
+            (node / "licenses/node").mkdir(parents=True)
+            (node / "licenses/node/LICENSE").write_text("Node license", encoding="utf-8")
+            output = root / "runtime"
 
             with (
-                patch.object(
-                    MODULE.BUILDER,
-                    "target_triple",
-                    return_value="x86_64-unknown-linux-gnu",
-                ),
-                patch.object(MODULE, "download_node", return_value=node),
-                patch.object(MODULE, "linux_native", return_value=("office", "poppler")),
-                patch.object(MODULE, "make_native_notices"),
-                patch.object(MODULE.BUILDER, "assemble", side_effect=assemble),
-                patch.object(MODULE, "tree_hash", return_value="test-hash"),
+                patch.object(MODULE.BUILDER, "target_triple", return_value="x86_64-unknown-linux-gnu"),
+                patch.object(MODULE, "valid_node_cache", return_value=True),
+                patch.object(MODULE, "download_node", side_effect=AssertionError("cache should be reused")) as download,
+                patch.object(MODULE.shutil, "which", side_effect=AssertionError("must not inspect host renderer tools")),
+                patch.object(MODULE.STAGER, "validate_artifact_runtime", return_value=None),
             ):
-                output_log = io.StringIO()
-                with redirect_stdout(output_log):
-                    MODULE.prepare(cache, output)
+                result = MODULE.prepare(cache, output)
 
-        steps = [line for line in output_log.getvalue().splitlines() if line.startswith("[")]
-        self.assertEqual(
-            [line.split("]", 1)[0] for line in steps],
-            [f"[{step}/6" for step in range(1, 7)],
-        )
+            self.assertEqual(result, output)
+            download.assert_not_called()
+            manifest = json.loads((output / "runtime-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["schemaVersion"], 3)
+            self.assertNotIn("native", manifest)
+            self.assertNotIn("executables", manifest)
+            self.assertFalse((output / "native").exists())
+            self.assertFalse((output / "bin/override").exists())
+            self.assertTrue((output / "node/bin/node").is_file())
+            self.assertTrue((output / "ruxex-artifact-tool/src/runner.mjs").is_file())
+
+    def test_reuses_an_intact_renderer_free_runtime(self):
+        self.assertEqual(MODULE.BUILDER.RUNTIME_SCHEMA_VERSION, 3)
 
 
 if __name__ == "__main__":

@@ -109,7 +109,7 @@ package-test:
 	$(MAKE) artifact-runtime-test
 
 artifact-runtime-test:
-	python3 -m unittest scripts.test_build_artifact_runtime scripts.test_stage_ruxex_package scripts.test_ci_native_artifact_runtime scripts.test_ci_bundled_artifact_runtime -v
+	python3 -m unittest scripts.test_build_artifact_runtime scripts.test_prepare_artifact_runtime scripts.test_stage_ruxex_package -v
 	node --test artifact-tool/tests/loader.test.mjs
 	uv run --project plugins/ruxex-artifacts/tests --locked python -m unittest discover -s plugins/ruxex-artifacts/tests -p '*_test.py' -v
 
@@ -178,27 +178,19 @@ build:
 	pnpm build
 
 release:
-	@if [ -z "$(CODE_MODE_HOST)" ]; then \
-		echo 'Usage: make release CODE_MODE_HOST=<ruxex-code-mode-host>' >&2; \
-		exit 2; \
-	fi
 	pnpm install --frozen-lockfile
+	python3 scripts/build_code_mode_host.py --output target/dependencies/ruxex-code-mode-host
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
 	python3 scripts/prepare_artifact_runtime.py --output target/artifact-runtime
-	python3 scripts/ci_test_native_artifact_runtime.py \
-		--output target/artifact-runtime --validate-existing-runtime
 	python3 scripts/stage-ruxex-package.py \
 		--output src-tauri/resources/ruxex-package \
 		--desktop-host \
-		--code-mode-host "$(CODE_MODE_HOST)" \
-		--node-runtime target/dependencies/artifact-runtime/node \
-		--artifact-sdk artifact-tool \
+		--code-mode-host target/dependencies/ruxex-code-mode-host \
 		--artifact-runtime target/artifact-runtime \
 		--artifact-tools target/release/ruxex-artifacts \
 		--artifact-engine target/release/ruxex-artifacts-engine
 	RUXEX_RUNTIME_ROOT="$(CURDIR)/src-tauri/resources/ruxex-package/ruxex-resources" \
-	RUXEX_RUNTIME_BIN_DIR="$(CURDIR)/src-tauri/resources/ruxex-package/ruxex-resources/bin/override" \
 		$(MAKE) rust-test-docx-render-integration
 	pnpm tauri build
 

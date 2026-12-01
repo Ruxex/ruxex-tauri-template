@@ -78,6 +78,7 @@ fn write_minimal_docx(path: &Path) {
 fn run_helper(args: &[&str]) -> Value {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ruxex-artifacts"));
     command.args(args);
+    command.env("RUXEX_RUNTIME_ROOT", "");
     if let Some(path) = std::env::var_os("RUXEX_TEST_PATH") {
         command.env("PATH", path);
     }
@@ -92,14 +93,7 @@ fn run_helper(args: &[&str]) -> Value {
 }
 
 #[test]
-fn bundled_office_and_poppler_render_and_compare_a_real_docx() {
-    if std::env::var_os("RUXEX_RUNTIME_ROOT").is_none()
-        || std::env::var_os("RUXEX_RUNTIME_BIN_DIR").is_none()
-    {
-        eprintln!("skipping managed-runtime integration: bundled runtime is not configured");
-        return;
-    }
-
+fn betteroffice_renders_and_compares_a_real_docx_without_native_office_tools() {
     let temporary = TempDir::new();
     let source = temporary.path().join("report.docx");
     write_minimal_docx(&source);
@@ -115,7 +109,6 @@ fn bundled_office_and_poppler_render_and_compare_a_real_docx() {
         pages_dir.to_str().expect("UTF-8 output path"),
         "--dpi",
         "72",
-        "--keep-pdf",
         "--json",
     ]);
     let pages = rendered["pages"].as_array().expect("rendered page list");
@@ -123,9 +116,6 @@ fn bundled_office_and_poppler_render_and_compare_a_real_docx() {
     let page_path = pages[0].as_str().expect("page path");
     let (width, height) = image::image_dimensions(page_path).expect("valid rendered PNG");
     assert!(width > 0 && height > 0);
-    let pdf_path = pages_dir.join("report.pdf");
-    assert!(fs::metadata(pdf_path).expect("rendered PDF exists").len() > 0);
-
     let comparison_dir = temporary.path().join("comparison");
     let comparison = run_helper(&[
         "docx",

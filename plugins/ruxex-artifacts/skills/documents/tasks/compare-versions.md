@@ -14,7 +14,7 @@ rendered page images. The source files are read-only.
 The output directory must be empty. It receives `comparison.json`, a unified `text.diff`, both
 sets of page PNGs, and one difference PNG per page present in both versions.
 No existing output is overwritten. The JSON records page counts, whether extracted paragraph text changed, and
-mean absolute pixel differences. The helper uses the local LibreOffice/Poppler
+mean absolute pixel differences. The helper uses the embedded BetterOffice
 renderer and the Rust `image` crate for pixel differences.
 
 This is a visual and plain-text comparison, not a semantic OOXML diff. It does

@@ -14,8 +14,8 @@ its full path; do not rely on command lookup through `PATH`. Read the shared
 
 Run JavaScript builders with `ruxex-artifacts run`. Use `ruxex-artifacts pptx
 helper` for local presentation inspection, quality gates, and Office preview
-rendering. Helpers return JSON; rendering uses only packaged LibreOffice and
-Poppler tools.
+rendering. Helpers return JSON; slide rendering uses the embedded BetterOffice Rust
+renderer.
 
 ## Choose the workflow
 
@@ -98,7 +98,7 @@ Read-only operations leave the supplied deck unchanged.
 - `prepare-template-starter-deck` creates a separate copy with slide-owned
   content cleared while retaining placeholders by default. It never edits the
   source deck.
-- `render-slides` renders the exported PPTX with the packaged office tools;
+- `render-slides` renders the exported PPTX with the embedded renderer;
   `make-contact-sheet` combines rendered images for deck-level review. Pass
   each image with a repeated `--image` flag.
 - `inspect-package-integrity` checks package entries and internal

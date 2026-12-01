@@ -81,9 +81,9 @@ class ArtifactSkillContractTest(unittest.TestCase):
         contract = runtime_contract.read_text(encoding="utf-8").lower()
         for phrase in (
             "`node/`",
-            "`native/`",
+            "`ruxex-artifact-tool/`",
             "does not bundle cpython or python packages",
-            "do not fall back to host tools",
+            "require system office applications",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, contract)
@@ -144,13 +144,9 @@ class ArtifactSkillContractTest(unittest.TestCase):
 
     def test_release_docx_render_integration_uses_rust_test_target(self) -> None:
         makefile = (ROOT.parent.parent / "Makefile").read_text(encoding="utf-8")
-        runtime_ci = (
-            ROOT.parent.parent / "scripts/ci_test_native_artifact_runtime.py"
-        ).read_text(encoding="utf-8")
         self.assertIn("rust-test-docx-render-integration:", makefile)
-        self.assertIn("rust-test-docx-render-integration", runtime_ci)
+        self.assertIn("$(MAKE) rust-test-docx-render-integration", makefile)
         self.assertNotIn("docx_render_integration_test.py", makefile)
-        self.assertNotIn("docx_render_integration_test.py", runtime_ci)
 
     def test_presentation_skill_covers_codex_quality_workflow_without_hosted_routes(self) -> None:
         skill = (SKILLS_ROOT / "presentations" / "SKILL.md").read_text(

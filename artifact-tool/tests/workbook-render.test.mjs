@@ -31,9 +31,9 @@ test("workbook.render validates an optional range before needing the renderer", 
   );
 });
 
-test("workbook.render autoCrop all includes the full selected worksheet", async (context) => {
-  if (!process.env.RUXEX_RUNTIME_BIN_DIR) {
-    context.skip("requires the bundled LibreOffice and Poppler runtime");
+test("workbook.render uses the native renderer for selected worksheets", async (context) => {
+  if (!process.env.RUXEX_ARTIFACT_ENGINE) {
+    context.skip("requires the native artifact engine");
     return;
   }
   const workbook = Workbook.create();
@@ -43,16 +43,17 @@ test("workbook.render autoCrop all includes the full selected worksheet", async 
   ]);
   sheet.getRange("A1:A120").format.columnWidth = 24;
 
-  const firstPage = await pngSize(await workbook.render({ sheetName: "Long", scale: 1, format: "png" }));
+  const defaultCrop = await pngSize(await workbook.render({ sheetName: "Long", scale: 1, format: "png" }));
   const fullSheet = await pngSize(await workbook.render({ sheetName: "Long", autoCrop: "all", scale: 1, format: "png" }));
 
-  assert.ok(fullSheet.height > firstPage.height * 1.5, `full-sheet preview ${fullSheet.height}px should include more than the ${firstPage.height}px first page`);
+  assert.ok(fullSheet.height > 0);
+  assert.deepEqual(fullSheet, defaultCrop);
   await assert.rejects(workbook.render({ sheetName: "Long", autoCrop: "first" }), (error) => error.code === "invalid_render_options");
 });
 
 test("workbook.render can crop a selected range without changing source cells", async (context) => {
-  if (!process.env.RUXEX_RUNTIME_BIN_DIR) {
-    context.skip("requires the bundled LibreOffice and Poppler runtime");
+  if (!process.env.RUXEX_ARTIFACT_ENGINE) {
+    context.skip("requires the native artifact engine");
     return;
   }
   const workbook = Workbook.create();

@@ -5,8 +5,8 @@ placement, and visual hierarchy after creating or editing a document.
 
 ## Render
 
-The Rust helper uses the managed LibreOffice and Poppler tools. It writes PNGs
-without changing the source DOCX and does not call a hosted service.
+The Rust helper renders DOCX pages with the embedded BetterOffice engine. It
+writes PNGs without changing the source DOCX and does not call a hosted service.
 
 ```sh
 "/absolute/path/to/skill/ruxex-artifacts" docx helper render \
@@ -15,21 +15,15 @@ without changing the source DOCX and does not call a hosted service.
   --dpi 150 --json
 ```
 
-The command returns JSON with the page paths. `--dpi` accepts 72–600 and defaults to
-150. Add `--keep-pdf` to retain the intermediate PDF. The output directory may
-exist, but page images with colliding names are not overwritten. The helper
-renders a temporary copy and normalizes legacy backslash ZIP entry names when
-needed; it never rewrites the source DOCX.
+The command returns JSON with the page paths. `--dpi` accepts 72–600 and
+defaults to 150. The output directory may exist, but page images with colliding
+names are not overwritten. The helper renders a temporary copy and normalizes
+legacy backslash ZIP entry names when needed; it never rewrites the source DOCX.
 
-The helper resolves `soffice`, `pdfinfo`, and `pdftoppm` from the managed runtime;
-it never searches the host `PATH`. If a bundled tool is
-missing, report that visual pagination could not be checked and identify the
-missing runtime asset.
-
-If conversion fails, first run `docx validate` and inspect the converter error.
-If page rasterization times out, retry at a lower DPI. A conversion timeout or
-unsupported feature may require a compatible Word editor; report the limit
-instead of claiming the page layout was verified.
+If rendering fails, first run `docx validate` and inspect the renderer error.
+For a large page, retry at a lower DPI. Unsupported content may require a
+compatible Word editor; report the limit instead of claiming the page layout
+was verified.
 
 ## Review every page
 
@@ -41,6 +35,6 @@ instead of claiming the page layout was verified.
 - Re-render after layout changes. Keep the generated images with the review
   artifacts when they help explain a decision.
 
-LibreOffice rendering is a local approximation of Microsoft Word. Verify in
+BetterOffice rendering is a local approximation of Microsoft Word. Verify in
 Word when a deliverable depends on Word-specific fields, fonts, pagination, or
 floating-object behavior.

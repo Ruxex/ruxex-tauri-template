@@ -6,9 +6,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
-use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const HELPERS: &[&str] = &[
     "inspect-template",
@@ -1194,231 +1192,40 @@ fn render_slides(flags: &[(String, Option<String>)]) -> Result<Value, ArtifactEr
     let source = input(required(flags, "input")?)?;
     let out = PathBuf::from(required(flags, "output-dir")?);
     if !out.is_absolute() {
-        return Err(ArtifactError::new(
-            "invalid_arguments",
-            "--output-dir must be absolute",
-        ));
+        return Err(ArtifactError::new("invalid_arguments", "--output-dir must be absolute"));
     }
-    let dpi = value(flags, "dpi")
-        .unwrap_or("144")
-        .parse::<u32>()
+    let dpi = value(flags, "dpi").unwrap_or("144").parse::<u32>()
         .map_err(|_| ArtifactError::new("invalid_arguments", "--dpi must be an integer"))?;
     if !(36..=600).contains(&dpi) {
-        return Err(ArtifactError::new(
-            "invalid_arguments",
-            "--dpi must be between 36 and 600",
-        ));
-    }
-    let (root, bin) = native_runtime_paths()?;
-    if !root.is_absolute() || bin != root.join("bin/override") {
-        return Err(ArtifactError::new(
-            "runtime_invalid",
-            "RUXEX_RUNTIME_BIN_DIR does not match RUXEX_RUNTIME_ROOT",
-        ));
-    }
-    let soffice = bin.join(if cfg!(windows) {
-        "soffice.exe"
-    } else {
-        "soffice"
-    });
-    let pdftoppm = bin.join(if cfg!(windows) {
-        "pdftoppm.exe"
-    } else {
-        "pdftoppm"
-    });
-    if !soffice.is_file() || !pdftoppm.is_file() {
-        return Err(ArtifactError::new(
-            "runtime_missing",
-            "packaged LibreOffice or Poppler executable is missing",
-        ));
+        return Err(ArtifactError::new("invalid_arguments", "--dpi must be between 36 and 600"));
     }
     fs::create_dir_all(&out).map_err(io_error)?;
-    if fs::read_dir(&out)
-        .map_err(io_error)?
-        .filter_map(Result::ok)
-        .any(|e| {
-            e.file_name().to_string_lossy().starts_with("slide-")
-                && e.path().extension().is_some_and(|x| x == "png")
-        })
-    {
-        return Err(ArtifactError::new(
-            "output_exists",
-            "--output-dir already contains slide-*.png files; choose an empty review directory",
-        ));
+    if fs::read_dir(&out).map_err(io_error)?.filter_map(Result::ok).any(|entry| {
+        entry.file_name().to_string_lossy().starts_with("slide-")
+            && entry.path().extension().is_some_and(|extension| extension == "png")
+    }) {
+        return Err(ArtifactError::new("output_exists", "--output-dir already contains slide-*.png files; choose an empty review directory"));
     }
-    let work = std::env::temp_dir().join(format!(
-        "ruxex-pptx-render-{}",
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-    ));
-    fs::create_dir(&work).map_err(io_error)?;
-    let profile = url::Url::from_directory_path(work.join("lo-profile")).map_err(|_| {
-        ArtifactError::new(
-            "runtime_error",
-            "could not form the LibreOffice profile URL",
-        )
+    let bytes = fs::read(&source).map_err(io_error)?;
+    let presentation = betteroffice_pptx::Presentation::open(&bytes).map_err(|error| {
+        ArtifactError::new("render_error", format!("BetterOffice could not open the PPTX: {error}"))
     })?;
-    let profile_uri = format!("-env:UserInstallation={profile}");
-    let mut convert = Command::new(&soffice);
-    convert
-        .args([
-            "--headless",
-            profile_uri.as_str(),
-            "--convert-to",
-            "pdf",
-            "--outdir",
-        ])
-        .arg(&work)
-        .arg(&source);
-    let converted = match run_bounded(&mut convert, Duration::from_secs(180)) {
-        Ok(output) => output,
-        Err(error) => {
-            let _ = fs::remove_dir_all(&work);
-            return Err(error);
-        }
-    };
-    if !converted.status.success() {
-        let _ = fs::remove_dir_all(&work);
-        return Err(ArtifactError::new(
-            "render_error",
-            "packaged LibreOffice could not render the PPTX",
-        ));
+    let slide_count = presentation.snapshot().map_err(|error| {
+        ArtifactError::new("render_error", format!("BetterOffice could not inspect the PPTX: {error}"))
+    })?.slides.len();
+    if slide_count == 0 {
+        return Err(ArtifactError::new("render_error", "the presentation has no slides"));
     }
-    let pdf = work.join(format!(
-        "{}.pdf",
-        source
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("presentation")
-    ));
-    let prefix = work.join("slide");
-    let mut rasterize = Command::new(&pdftoppm);
-    rasterize
-        .arg("-png")
-        .arg("-r")
-        .arg(dpi.to_string())
-        .arg(&pdf)
-        .arg(&prefix);
-    let raster = match run_bounded(&mut rasterize, Duration::from_secs(180)) {
-        Ok(output) => output,
-        Err(error) => {
-            let _ = fs::remove_dir_all(&work);
-            return Err(error);
-        }
-    };
-    if !raster.status.success() {
-        let _ = fs::remove_dir_all(&work);
-        return Err(ArtifactError::new(
-            "render_error",
-            "packaged Poppler could not rasterize the rendered pages",
-        ));
-    }
-    let mut pages = fs::read_dir(&work)
-        .map_err(io_error)?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .and_then(|s| s.to_str())
-                .is_some_and(|n| n.starts_with("slide-") && n.ends_with(".png"))
-        })
-        .collect::<Vec<_>>();
-    pages.sort_by_key(|p| {
-        p.file_stem()
-            .and_then(|s| s.to_str())
-            .and_then(|s| s.rsplit('-').next())
-            .and_then(|s| s.parse::<u32>().ok())
-            .unwrap_or(u32::MAX)
-    });
-    if pages.is_empty() {
-        let _ = fs::remove_dir_all(&work);
-        return Err(ArtifactError::new(
-            "render_error",
-            "the renderer produced no slide images",
-        ));
-    }
-    let mut outputs = Vec::new();
-    for (i, page) in pages.iter().enumerate() {
-        let destination = out.join(format!("slide-{:03}.png", i + 1));
-        fs::copy(page, &destination).map_err(io_error)?;
+    let options = betteroffice_pptx::RenderOptions { scale: dpi as f32 / 96.0, ..Default::default() };
+    let mut outputs = Vec::with_capacity(slide_count);
+    for index in 0..slide_count {
+        let rendered = presentation.render_png(betteroffice_pptx::PngTarget { slide: index }, &options)
+            .map_err(|error| ArtifactError::new("render_error", format!("BetterOffice could not render slide {}: {error}", index + 1)))?;
+        let destination = out.join(format!("slide-{:03}.png", index + 1));
+        fs::write(&destination, rendered.bytes).map_err(io_error)?;
         outputs.push(destination);
     }
-    let _ = fs::remove_dir_all(work);
     Ok(json!({"input":source,"outputDir":out,"slideCount":outputs.len(),"slides":outputs}))
-}
-
-fn run_bounded(command: &mut Command, timeout: Duration) -> Result<Output, ArtifactError> {
-    command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(io_error)?;
-    let stdout = child.stdout.take().expect("piped stdout is available");
-    let stderr = child.stderr.take().expect("piped stderr is available");
-    let stdout_reader = thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let _ = std::io::Read::read_to_end(&mut std::io::BufReader::new(stdout), &mut bytes);
-        bytes
-    });
-    let stderr_reader = thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let _ = std::io::Read::read_to_end(&mut std::io::BufReader::new(stderr), &mut bytes);
-        bytes
-    });
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(io_error)? {
-            break status;
-        }
-        if started.elapsed() >= timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            let _ = stdout_reader.join();
-            let _ = stderr_reader.join();
-            return Err(ArtifactError::new(
-                "render_timeout",
-                "presentation rendering exceeded the 180 second limit",
-            ));
-        }
-        thread::sleep(Duration::from_millis(50));
-    };
-    Ok(Output {
-        status,
-        stdout: stdout_reader.join().unwrap_or_default(),
-        stderr: stderr_reader.join().unwrap_or_default(),
-    })
-}
-
-fn native_runtime_paths() -> Result<(PathBuf, PathBuf), ArtifactError> {
-    match (
-        std::env::var_os("RUXEX_RUNTIME_ROOT"),
-        std::env::var_os("RUXEX_RUNTIME_BIN_DIR"),
-    ) {
-        (Some(root), Some(bin)) => Ok((PathBuf::from(root), PathBuf::from(bin))),
-        (None, None) => {
-            let executable = std::env::current_exe().map_err(io_error)?;
-            for ancestor in executable.ancestors() {
-                if ancestor
-                    .file_name()
-                    .is_some_and(|name| name == "ruxex-resources")
-                    && ancestor.join("runtime-manifest.json").is_file()
-                {
-                    return Ok((ancestor.to_path_buf(), ancestor.join("bin/override")));
-                }
-                let root = ancestor.join("ruxex-resources");
-                if root.join("runtime-manifest.json").is_file() {
-                    return Ok((root.clone(), root.join("bin/override")));
-                }
-            }
-            Err(ArtifactError::new(
-                "runtime_missing",
-                "the packaged native runtime could not be located",
-            ))
-        }
-        _ => Err(ArtifactError::new(
-            "runtime_invalid",
-            "RUXEX_RUNTIME_ROOT and RUXEX_RUNTIME_BIN_DIR must be set together",
-        )),
-    }
 }
 
 fn make_contact_sheet(flags: &[(String, Option<String>)]) -> Result<Value, ArtifactError> {
@@ -1585,7 +1392,6 @@ mod tests {
     use super::*;
     use image::GenericImageView;
 
-    static RUNTIME_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     struct TestDir(PathBuf);
 
@@ -1621,6 +1427,16 @@ mod tests {
 
     fn write_pptx(path: &std::path::Path, slides: &[&str]) {
         write_pptx_with_extra(path, slides, &[]);
+    }
+
+    fn write_renderable_pptx(path: &std::path::Path) {
+        write_zip(path, &[
+            ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>"#),
+            ("_rels/.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="presentation" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>"#),
+            ("ppt/presentation.xml", r#"<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="slide1"/></p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/></p:presentation>"#),
+            ("ppt/_rels/presentation.xml.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="slide1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#),
+            ("ppt/slides/slide1.xml", r#"<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="2" name="四季"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="4572000" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ja-JP"/><a:t>日本の四季</a:t></a:r><a:endParaRPr lang="ja-JP"/></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>"#),
+        ]);
     }
 
     fn write_pptx_with_extra(path: &std::path::Path, slides: &[&str], extra: &[(&str, &str)]) {
@@ -2069,104 +1885,37 @@ mod tests {
         assert_eq!(sheet.dimensions(), (294, 130));
     }
 
-    #[cfg(unix)]
     #[test]
-    fn render_slides_uses_packaged_tools_sorts_pages_and_rejects_existing_outputs() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let _lock = RUNTIME_ENV_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        struct RuntimeEnv {
-            root: Option<std::ffi::OsString>,
-            bin: Option<std::ffi::OsString>,
-        }
-        impl Drop for RuntimeEnv {
-            fn drop(&mut self) {
-                unsafe {
-                    if let Some(value) = &self.root {
-                        std::env::set_var("RUXEX_RUNTIME_ROOT", value);
-                    } else {
-                        std::env::remove_var("RUXEX_RUNTIME_ROOT");
-                    }
-                    if let Some(value) = &self.bin {
-                        std::env::set_var("RUXEX_RUNTIME_BIN_DIR", value);
-                    } else {
-                        std::env::remove_var("RUXEX_RUNTIME_BIN_DIR");
-                    }
-                }
-            }
-        }
-        let _env = RuntimeEnv {
-            root: std::env::var_os("RUXEX_RUNTIME_ROOT"),
-            bin: std::env::var_os("RUXEX_RUNTIME_BIN_DIR"),
-        };
+    fn render_slides_uses_betteroffice_without_native_office_tools() {
         let directory = TestDir::new();
-        let root = directory.0.join("runtime");
-        let bin = root.join("bin/override");
-        fs::create_dir_all(&bin).unwrap();
-        let soffice = bin.join("soffice");
-        let pdftoppm = bin.join("pdftoppm");
-        fs::write(
-            &soffice,
-            "#!/bin/sh\nprintf 'fake PDF' > \"$6/$(basename \"$7\" .pptx).pdf\"\n",
-        )
-        .unwrap();
-        fs::write(
-            &pdftoppm,
-            "#!/bin/sh\nprintf 'second page' > \"$5-2.png\"\nprintf 'first page' > \"$5-1.png\"\n",
-        )
-        .unwrap();
-        for executable in [&soffice, &pdftoppm] {
-            fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
-        }
-        unsafe {
-            std::env::set_var("RUXEX_RUNTIME_ROOT", &root);
-            std::env::set_var("RUXEX_RUNTIME_BIN_DIR", &bin);
-        }
-
         let source = directory.0.join("deck.pptx");
-        write_pptx(&source, &[sample_slide()]);
+        write_renderable_pptx(&source);
         let output = directory.0.join("rendered");
         let flags = vec![
             ("input".to_owned(), Some(source.display().to_string())),
             ("output-dir".to_owned(), Some(output.display().to_string())),
-            ("dpi".to_owned(), Some("300".to_owned())),
+            ("dpi".to_owned(), Some("144".to_owned())),
         ];
         let report = render_slides(&flags).unwrap();
-        assert_eq!(report["slideCount"], 2);
-        assert_eq!(
-            report["slides"][0],
-            output.join("slide-001.png").display().to_string()
-        );
-        assert_eq!(
-            report["slides"][1],
-            output.join("slide-002.png").display().to_string()
-        );
-        assert_eq!(fs::read(output.join("slide-001.png")).unwrap(), b"first page");
-        assert_eq!(fs::read(output.join("slide-002.png")).unwrap(), b"second page");
+        assert_eq!(report["slideCount"], 1);
+        let path = output.join("slide-001.png");
+        assert_eq!(report["slides"][0], path.display().to_string());
+        let png = fs::read(path).unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert!(image::load_from_memory(&png).is_ok());
         assert_eq!(render_slides(&flags).unwrap_err().code, "output_exists");
 
         let relative = vec![
             ("input".to_owned(), Some(source.display().to_string())),
             ("output-dir".to_owned(), Some("relative-output".to_owned())),
         ];
-        assert_eq!(
-            render_slides(&relative).unwrap_err().code,
-            "invalid_arguments"
-        );
+        assert_eq!(render_slides(&relative).unwrap_err().code, "invalid_arguments");
         let invalid_dpi = vec![
             ("input".to_owned(), Some(source.display().to_string())),
-            (
-                "output-dir".to_owned(),
-                Some(directory.0.join("invalid-dpi").display().to_string()),
-            ),
+            ("output-dir".to_owned(), Some(directory.0.join("invalid-dpi").display().to_string())),
             ("dpi".to_owned(), Some("601".to_owned())),
         ];
-        assert_eq!(
-            render_slides(&invalid_dpi).unwrap_err().code,
-            "invalid_arguments"
-        );
+        assert_eq!(render_slides(&invalid_dpi).unwrap_err().code, "invalid_arguments");
     }
 
     #[test]

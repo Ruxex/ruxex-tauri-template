@@ -94,11 +94,7 @@ test("external workbook links stay safe for unrelated edits and become lossy aft
   assert.equal(workbook.lossyFeatures[0].id, "external-links");
 });
 
-test("render reports a structured unsupported-operation error when unavailable", async (context) => {
-  if (process.env.RUXEX_RUNTIME_BIN_DIR) {
-    context.skip("renderer is configured");
-    return;
-  }
+test("render reports a structured unsupported-operation error when unavailable", async () => {
   const workbook = Workbook.create();
   workbook.worksheets.add("Summary");
 

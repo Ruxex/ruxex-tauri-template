@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn docx_render_requires_the_managed_runtime_without_host_fallback() {
+fn docx_render_uses_betteroffice_without_the_managed_runtime() {
     let dir = temp_dir("docx-render-runtime");
     let input = write_docx(&dir);
     let output_dir = dir.join("pages");
@@ -18,16 +18,15 @@ fn docx_render_requires_the_managed_runtime_without_host_fallback() {
             "120",
         ])
         .env("RUXEX_RUNTIME_ROOT", "")
-        .env("RUXEX_RUNTIME_BIN_DIR", "")
         .output()
         .unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("managed renderer runtime"));
-    assert!(!output_dir.exists());
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("BetterOffice"));
+    assert!(output_dir.join("style-lint-1.png").is_file());
 }
 
 #[test]
-fn docx_compare_requires_the_managed_runtime_without_host_fallback() {
+fn docx_compare_uses_betteroffice_without_the_managed_runtime() {
     let dir = temp_dir("docx-compare-runtime");
     let before = write_docx(&dir);
     let after = dir.join("after.docx");
@@ -46,12 +45,12 @@ fn docx_compare_requires_the_managed_runtime_without_host_fallback() {
             output_dir.to_str().unwrap(),
         ])
         .env("RUXEX_RUNTIME_ROOT", "")
-        .env("RUXEX_RUNTIME_BIN_DIR", "")
         .output()
         .unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("managed renderer runtime"));
-    assert!(!output_dir.exists());
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["imageDiffAvailable"], true);
+    assert!(output_dir.join("page-001-diff.png").is_file());
 }
 
 #[test]

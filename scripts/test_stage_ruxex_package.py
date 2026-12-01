@@ -168,10 +168,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(paths["rg"]),
                     "--artifact-tools",
                     str(paths["ruxex-artifacts"]),
-                    "--node-runtime",
-                    str(paths["node-runtime"]),
-                    "--artifact-sdk",
-                    str(paths["artifact-sdk"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -215,19 +211,10 @@ class StageRuxexPackageTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "must not contain a Python runtime"):
                 MODULE.validate_artifact_runtime(runtime, "x86_64-unknown-linux-gnu")
 
-    def test_rejects_a_node_runtime_that_does_not_match_the_manifest(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            node = root / "bin/node"
-            node.parent.mkdir(parents=True)
-            node.write_text("#!/bin/sh\nprintf '%s\\n' 'v23.0.0'\n", encoding="utf-8")
-            node.chmod(0o755)
-            with self.assertRaisesRegex(SystemExit, "does not match runtime manifest"):
-                MODULE.validate_node_runtime(root, "24.22.1")
-
     def _artifact_resources(self, root: Path) -> dict[str, Path]:
         resources = root / "artifact-resources"
-        node = resources / "node"
+        artifact_runtime = resources / "artifact-runtime"
+        node = artifact_runtime / "node"
         node_bin = node / "bin/node"
         node_bin.parent.mkdir(parents=True)
         node_bin.write_text("#!/bin/sh\nprintf '%s\\n' 'v24.22.1'\n", encoding="utf-8")
@@ -235,12 +222,9 @@ class StageRuxexPackageTest(unittest.TestCase):
         for package_name in ("docx", "pptxgenjs", "jszip", "sharp", "pdf-lib", "jsonpath-plus"):
             package_json = node / "node_modules" / package_name / "package.json"
             package_json.parent.mkdir(parents=True)
-            package_json.write_text(
-                '{"name": "' + package_name + '", "version": "test"}\n',
-                encoding="utf-8",
-            )
+            package_json.write_text('{"name": "' + package_name + '", "version": "test"}\n', encoding="utf-8")
 
-        sdk = resources / "sdk"
+        sdk = artifact_runtime / "ruxex-artifact-tool"
         (sdk / "src").mkdir(parents=True)
         (sdk / "src/loader.mjs").write_text("loader", encoding="utf-8")
         (sdk / "src/runner.mjs").write_text("runner", encoding="utf-8")
@@ -249,52 +233,21 @@ class StageRuxexPackageTest(unittest.TestCase):
         engine.write_text("engine", encoding="utf-8")
         engine.chmod(0o755)
 
-        artifact_runtime = resources / "artifact-runtime"
-        for relative in (
-            "native/libreoffice/program/soffice",
-            "native/poppler/bin/pdftoppm",
-            "native/poppler/bin/pdfinfo",
-            "bin/override/soffice",
-            "bin/override/pdftoppm",
-            "bin/override/pdfinfo",
-        ):
-            path = artifact_runtime / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("runtime fixture", encoding="utf-8")
-            path.chmod(0o755)
         licenses = artifact_runtime / "licenses/THIRD_PARTY_NOTICES.md"
         licenses.parent.mkdir(parents=True, exist_ok=True)
         licenses.write_text("test license notices\n", encoding="utf-8")
-        (artifact_runtime / "runtime-manifest.json").write_text(
-            json.dumps(
-                {
-                    "schemaVersion": 2,
-                    "target": "x86_64-unknown-linux-gnu",
-                    "nodeVersion": "24.22.1",
-                    "native": {"libreofficeVersion": "test", "popplerVersion": "test"},
-                    "nativeSource": {
-                        "target": "x86_64-unknown-linux-gnu",
-                        "libreofficeVersion": "test",
-                        "popplerVersion": "test",
-                    },
-                    "inputs": {
-                        "libreOfficeRuntimeSha256": MODULE.directory_sha256(artifact_runtime / "native/libreoffice"),
-                        "popplerRuntimeSha256": MODULE.directory_sha256(artifact_runtime / "native/poppler"),
-                        "overrideRuntimeSha256": MODULE.directory_sha256(artifact_runtime / "bin/override"),
-                        "licenseRuntimeSha256": MODULE.directory_sha256(artifact_runtime / "licenses"),
-                    },
-                    "executables": {
-                        "soffice": "native/libreoffice/program/soffice",
-                        "pdfinfo": "native/poppler/bin/pdfinfo",
-                        "pdftoppm": "native/poppler/bin/pdftoppm",
-                    },
-                    "licenseNotices": "licenses/THIRD_PARTY_NOTICES.md",
-                },
-                separators=(",", ":"),
-            )
-            + "\n",
-            encoding="utf-8",
-        )
+        manifest = {
+            "schemaVersion": 3,
+            "target": "x86_64-unknown-linux-gnu",
+            "nodeVersion": "24.22.1",
+            "inputs": {
+                "nodeRuntimeSha256": MODULE.directory_sha256(node),
+                "artifactSdkSha256": MODULE.directory_sha256(sdk),
+                "licenseRuntimeSha256": MODULE.directory_sha256(artifact_runtime / "licenses"),
+            },
+            "licenseNotices": "licenses/THIRD_PARTY_NOTICES.md",
+        }
+        (artifact_runtime / "runtime-manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n", encoding="utf-8")
         return {
             "node-runtime": node,
             "artifact-sdk": sdk,
@@ -343,10 +296,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(inputs / "rg"),
                     "--artifact-tools",
                     str(inputs / "ruxex-artifacts"),
-                    "--node-runtime",
-                    str(resources["node-runtime"]),
-                    "--artifact-sdk",
-                    str(resources["artifact-sdk"]),
                     "--artifact-runtime",
                     str(resources["artifact-runtime"]),
                     "--artifact-engine",
@@ -394,10 +343,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(inputs / "ruxex"),
                     "--code-mode-host",
                     str(inputs / "ruxex-code-mode-host"),
-                    "--node-runtime",
-                    str(resources["node-runtime"]),
-                    "--artifact-sdk",
-                    str(resources["artifact-sdk"]),
                     "--artifact-runtime",
                     str(resources["artifact-runtime"]),
                     "--artifact-engine",
@@ -446,10 +391,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(inputs / "rg"),
                     "--artifact-tools",
                     str(inputs / "ruxex-artifacts"),
-                    "--node-runtime",
-                    str(resources["node-runtime"]),
-                    "--artifact-sdk",
-                    str(resources["artifact-sdk"]),
                     "--artifact-runtime",
                     str(resources["artifact-runtime"]),
                     "--artifact-engine",
@@ -498,12 +439,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/node/node_modules/pptxgenjs/package.json",
                     "ruxex-resources/node/node_modules/sharp",
                     "ruxex-resources/node/node_modules/sharp/package.json",
-                    "ruxex-resources/native/libreoffice/program/soffice",
-                    "ruxex-resources/native/poppler/bin/pdftoppm",
-                    "ruxex-resources/native/poppler/bin/pdfinfo",
-                    "ruxex-resources/bin/override/soffice",
-                    "ruxex-resources/bin/override/pdftoppm",
-                    "ruxex-resources/bin/override/pdfinfo",
                     "ruxex-resources/licenses/THIRD_PARTY_NOTICES.md",
                     "ruxex-resources/browser-tools-licenses/NOTICE.md",
                     "ruxex-resources/browser-tools-licenses/agent-browser/LICENSE",
@@ -605,11 +540,11 @@ class StageRuxexPackageTest(unittest.TestCase):
                 (output / "ruxex-resources/runtime-manifest.json").read_text(encoding="utf-8")
             )
             self.assertEqual(
-                runtime_manifest["bundledInputs"]["nodeRuntimeSha256"],
+                runtime_manifest["inputs"]["nodeRuntimeSha256"],
                 MODULE.directory_sha256(output / "ruxex-resources/node"),
             )
             self.assertEqual(
-                runtime_manifest["bundledInputs"]["artifactSdkSha256"],
+                runtime_manifest["inputs"]["artifactSdkSha256"],
                 MODULE.directory_sha256(output / "ruxex-resources/ruxex-artifact-tool"),
             )
 
@@ -632,10 +567,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(paths["rg"]),
                     "--artifact-tools",
                     str(paths["ruxex-artifacts"]),
-                    "--node-runtime",
-                    str(paths["node-runtime"]),
-                    "--artifact-sdk",
-                    str(paths["artifact-sdk"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -643,7 +574,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--bwrap",
                     str(paths["bwrap"]),
                 ]
-                with self.assertRaisesRegex(SystemExit, "missing .*docx"):
+                with self.assertRaisesRegex(SystemExit, "missing node/node_modules/docx"):
                     MODULE.main()
             finally:
                 MODULE.sys.argv = old_argv
@@ -669,7 +600,7 @@ class StageRuxexPackageTest(unittest.TestCase):
             runtime = self._artifact_resources(Path(temporary))["artifact-runtime"]
             manifest_path = runtime / "runtime-manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            manifest["executables"]["python"] = "python/bin/python3"
+            manifest["inputs"]["pythonRuntimeSha256"] = "0" * 64
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
             with self.assertRaisesRegex(SystemExit, "must not describe Python"):
@@ -693,10 +624,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(paths["rg"]),
                     "--artifact-tools",
                     str(paths["ruxex-artifacts"]),
-                    "--node-runtime",
-                    str(paths["node-runtime"]),
-                    "--artifact-sdk",
-                    str(paths["artifact-sdk"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -766,33 +693,11 @@ class StageRuxexPackageTest(unittest.TestCase):
             (requirements_skill / "agents/ruxex.yaml").write_text("interface: {}\n", encoding="utf-8")
             runtime_assets = self._artifact_resources(root)
             runtime_fixture = runtime_assets["artifact-runtime"]
-            for name in ("native", "bin", "licenses"):
+            for name in ("node", "ruxex-artifact-tool", "licenses"):
                 shutil.copytree(runtime_fixture / name, root / f"ruxex-resources/{name}", dirs_exist_ok=True)
-            for name, source_key in (
-                ("node", "node-runtime"),
-                ("ruxex-artifact-tool", "artifact-sdk"),
-            ):
-                shutil.copytree(
-                    runtime_assets[source_key],
-                    root / f"ruxex-resources/{name}",
-                    dirs_exist_ok=True,
-                )
-            staged_manifest = json.loads(
-                (runtime_fixture / "runtime-manifest.json").read_text(encoding="utf-8")
-            )
-            staged_manifest["bundledInputs"] = {
-                "nodeRuntimeSha256": MODULE.directory_sha256(root / "ruxex-resources/node"),
-                "artifactSdkSha256": MODULE.directory_sha256(
-                    root / "ruxex-resources/ruxex-artifact-tool"
-                ),
-            }
             shutil.copy2(
                 runtime_fixture / "runtime-manifest.json",
                 root / "ruxex-resources/runtime-manifest.json",
-            )
-            (root / "ruxex-resources/runtime-manifest.json").write_text(
-                json.dumps(staged_manifest, separators=(",", ":")) + "\n",
-                encoding="utf-8",
             )
             (root / "ruxex-package.json").write_text(
                 '{"version":"wrong","target":"wrong","entrypoint":"bin/ruxex"}',
@@ -841,10 +746,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                     str(paths["rg"]),
                     "--artifact-tools",
                     str(paths["ruxex-artifacts"]),
-                    "--node-runtime",
-                    str(paths["node-runtime"]),
-                    "--artifact-sdk",
-                    str(paths["artifact-sdk"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",

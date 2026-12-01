@@ -9,8 +9,8 @@ Use the bundled `ruxex-artifacts` command and the Ruxex-owned JavaScript API
 for local DOCX work. Use the absolute path to this `SKILL.md` supplied by the active
 Skill context to locate the sibling `ruxex-artifacts` executable. Invoke it by
 its full path; do not rely on command lookup through `PATH`. DOCX transformations
-run through the bundled Rust CLI. Page rendering uses the managed LibreOffice
-and Poppler tools described in [the runtime contract](../RUNTIME.md).
+and page rendering run through the bundled Rust CLI and its embedded BetterOffice
+renderer. PDF previews use the embedded Hayro renderer.
 
 ## Choose a workflow
 
@@ -78,9 +78,8 @@ that operation and report the blocker.**
 - Ruxex's SVG preview is a content preview. It does not reproduce Word layout,
   page breaks, or exact pagination. Use the local renderer workflow for page
   images and review each page before making visual-fidelity claims.
-- Page rendering uses the bundled LibreOffice and Poppler tools through the
-  shared local runtime. If that runtime is incomplete, report the missing
-  bundled resource; do not switch to a host runtime or renderer.
+- Page rendering uses the embedded BetterOffice renderer. If rendering fails,
+  report its error; do not switch to a host runtime or renderer.
 
 ## Quick workflow
 
