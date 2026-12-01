@@ -78,6 +78,10 @@ def command_version(command: list[str]) -> str:
     return match.group(1)
 
 
+def report_progress(step: int, total: int, description: str) -> None:
+    print(f"[{step}/{total}] {description}", flush=True)
+
+
 def copy_linux_dependencies(binaries: tuple[Path, ...], destination: Path) -> None:
     system_libraries = (
         "libc.so", "libm.so", "libpthread.so", "libdl.so", "librt.so",
@@ -374,6 +378,7 @@ def make_native_notices(native: Path, target: str, versions: tuple[str, str]) ->
 
 def prepare(cache: Path, output: Path) -> Path:
     target = BUILDER.target_triple()
+    report_progress(1, 6, f"対象アーキテクチャを確認し、作業場所を準備 ({target})")
     if target not in NODE:
         raise RuntimeError("artifact runtime downloads do not support " + target)
     if output == Path(output.anchor) or cache.is_relative_to(output):
@@ -383,10 +388,14 @@ def prepare(cache: Path, output: Path) -> Path:
     if native.exists():
         shutil.rmtree(native)
     native.mkdir(parents=True)
+    report_progress(2, 6, "Node.js と JavaScript パッケージをダウンロード・展開")
     node_root = download_node(cache, target, native)
+    report_progress(3, 6, "LibreOffice と Poppler のランタイム依存をダウンロード・展開")
     versions = linux_native(cache, native) if target.endswith("linux-gnu") else mac_native(cache, native)
+    report_progress(4, 6, "ライセンス通知とネイティブ runtime manifest を作成")
     make_native_notices(native, target, versions)
     assembled = cache / "assembled"
+    report_progress(5, 6, "artifact runtime を組み立て")
     manifest_path = BUILDER.assemble(argparse.Namespace(
         output=assembled,
         node_runtime=node_root,
@@ -396,6 +405,7 @@ def prepare(cache: Path, output: Path) -> Path:
         poppler_version=versions[1],
     ))
     staged = output.parent / "resources.new"
+    report_progress(6, 6, "出力先へランタイムを配置し、入力チェックサムを計算")
     if staged.exists():
         shutil.rmtree(staged)
     staged.mkdir(parents=True)
