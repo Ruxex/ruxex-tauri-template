@@ -506,6 +506,55 @@ fn install_or_update_vendored_artifact_runtime(
 fn install_or_update_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
     let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../target/development-artifact-runtime/ruxex-resources");
+    let target_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug");
+    install_or_update_development_artifact_tools_at(
+        skills_dir,
+        &development_resources,
+        &target_dir,
+    )
+}
+
+#[cfg(debug_assertions)]
+fn install_or_update_development_artifact_tools_at(
+    skills_dir: &Path,
+    development_resources: &Path,
+    target_dir: &Path,
+) -> Result<(), String> {
+    let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+    let cli_source = target_dir.join(format!("ruxex-artifacts{executable_suffix}"));
+    let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    if cli_source.is_file() {
+        for name in VENDORED_SKILL_NAMES {
+            let destination = skills_dir
+                .join(name)
+                .join(format!("ruxex-artifacts{executable_suffix}"));
+            reject_symlink(&destination)?;
+            fs::copy(&cli_source, &destination).map_err(|error| {
+                format!(
+                    "failed to sync development artifact launcher to {}: {error}",
+                    destination.display()
+                )
+            })?;
+        }
+    }
+
+    if engine_source.is_file() {
+        let path_dir = skills_dir.join("ruxex-path");
+        reject_symlink(&path_dir)?;
+        fs::create_dir_all(&path_dir).map_err(|error| {
+            format!("failed to create development artifact command directory: {error}")
+        })?;
+        let engine_destination =
+            path_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+        reject_symlink(&engine_destination)?;
+        fs::copy(&engine_source, &engine_destination).map_err(|error| {
+            format!(
+                "failed to sync development artifact engine to {}: {error}",
+                engine_destination.display()
+            )
+        })?;
+    }
+
     let resources_destination = skills_dir.join("ruxex-resources");
     if development_resources
         .join("runtime-manifest.json")
@@ -514,41 +563,6 @@ fn install_or_update_development_artifact_tools(skills_dir: &Path) -> Result<(),
     {
         return Ok(());
     }
-
-    let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
-    let target_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug");
-    let cli_source = target_dir.join(format!("ruxex-artifacts{executable_suffix}"));
-    let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
-    if !cli_source.is_file() || !engine_source.is_file() {
-        return Ok(());
-    }
-
-    for name in VENDORED_SKILL_NAMES {
-        let destination = skills_dir
-            .join(name)
-            .join(format!("ruxex-artifacts{executable_suffix}"));
-        reject_symlink(&destination)?;
-        fs::copy(&cli_source, &destination).map_err(|error| {
-            format!(
-                "failed to sync development artifact launcher to {}: {error}",
-                destination.display()
-            )
-        })?;
-    }
-
-    let path_dir = skills_dir.join("ruxex-path");
-    reject_symlink(&path_dir)?;
-    fs::create_dir_all(&path_dir).map_err(|error| {
-        format!("failed to create development artifact command directory: {error}")
-    })?;
-    let engine_destination = path_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
-    reject_symlink(&engine_destination)?;
-    fs::copy(&engine_source, &engine_destination).map_err(|error| {
-        format!(
-            "failed to sync development artifact engine to {}: {error}",
-            engine_destination.display()
-        )
-    })?;
 
     if development_resources
         .join("runtime-manifest.json")
@@ -832,8 +846,9 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree, product_identity,
-        install_vendored_artifact_runtime, read_image_file_from_roots, read_image_file_sync,
+        TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree,
+        install_or_update_development_artifact_tools_at, install_vendored_artifact_runtime,
+        product_identity, read_image_file_from_roots, read_image_file_sync,
         ruxex_home_from_user_home,
         select_vendored_skills_source, sync_vendored_skills,
     };
@@ -1182,6 +1197,74 @@ mod tests {
         let staged = sync_vendored_skills(&source, &home).unwrap();
         let error = install_vendored_artifact_runtime(&source, &staged).unwrap_err();
         assert!(error.contains("runtime-manifest.json"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn development_binaries_are_restored_when_runtime_manifest_matches() {
+        let root = std::env::temp_dir().join(format!(
+            "ruxex-development-artifacts-install-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let development_resources = root.join("development/ruxex-resources");
+        let skills = root.join("home/vendored/skills");
+        let target = root.join("target/debug");
+        for name in ["documents", "presentations", "spreadsheets", "pdf"] {
+            fs::create_dir_all(skills.join(name)).unwrap();
+        }
+        fs::create_dir_all(development_resources.join("node/bin")).unwrap();
+        fs::write(development_resources.join("node/bin/node"), "node").unwrap();
+        for package in ["pptxgenjs", "docx"] {
+            let manifest = development_resources
+                .join(format!("node/node_modules/{package}/package.json"));
+            fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+            fs::write(manifest, "{}\n").unwrap();
+        }
+        for relative in [
+            "ruxex-artifact-tool/src/loader.mjs",
+            "ruxex-artifact-tool/src/runner.mjs",
+        ] {
+            let path = development_resources.join(relative);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "tool").unwrap();
+        }
+        write_artifact_runtime_fixture(&development_resources);
+        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+            super::copy_directory_tree(
+                &development_resources.join(name),
+                &skills.join(format!("ruxex-resources/{name}")),
+            )
+            .unwrap();
+        }
+        fs::create_dir_all(skills.join("ruxex-resources")).unwrap();
+        fs::copy(
+            development_resources.join("runtime-manifest.json"),
+            skills.join("ruxex-resources/runtime-manifest.json"),
+        )
+        .unwrap();
+        let runtime_marker = skills.join("ruxex-resources/install-sentinel");
+        fs::write(&runtime_marker, "preserved").unwrap();
+        fs::create_dir_all(&target).unwrap();
+        fs::write(target.join("ruxex-artifacts"), "launcher").unwrap();
+        fs::write(target.join("ruxex-artifacts-engine"), "engine").unwrap();
+
+        install_or_update_development_artifact_tools_at(&skills, &development_resources, &target)
+            .unwrap();
+
+        assert_eq!(
+            fs::read_to_string(skills.join("presentations/ruxex-artifacts")).unwrap(),
+            "launcher"
+        );
+        assert_eq!(
+            fs::read_to_string(skills.join("ruxex-path/ruxex-artifacts-engine")).unwrap(),
+            "engine"
+        );
+        assert_eq!(fs::read_to_string(&runtime_marker).unwrap(), "preserved");
         let _ = fs::remove_dir_all(root);
     }
 
