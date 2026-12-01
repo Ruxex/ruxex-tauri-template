@@ -39,6 +39,23 @@ and Poppler tools described in [the runtime contract](../RUNTIME.md).
 | Remove document properties | [Privacy](tasks/privacy.md) |
 | Work with advanced Word features | [Advanced OOXML support](tasks/advanced-ooxml.md) |
 
+## Required task-guide reading
+
+**Before inspecting, answering about, creating, or editing a DOCX, select the
+matching workflow from the table above and read that task guide. Read every
+additional guide whose condition matches the task before starting the related
+operation. Do not rely on remembered instructions or skip a guide because the
+task seems familiar, narrow, or urgent. If a required guide cannot be read, stop
+that operation and report the blocker.**
+
+- For any creation or text edit, read [Create and edit](tasks/create-edit.md).
+- For any supplied template whose structure or formatting should be retained,
+  read [Template styles](tasks/template-styles.md) or [Template fidelity](tasks/template-fidelity.md),
+  as applicable, before editing.
+- Before rendering or making visual-fidelity claims, read [Render and verify](tasks/render-verify.md).
+- For an audit, form, field, accessibility, privacy, or other specialized task,
+  read its corresponding task guide before inspection or changes.
+
 ## Shared rules
 
 - Identify the reader and the document's purpose. Lead with its conclusion,
@@ -69,7 +86,7 @@ and Poppler tools described in [the runtime contract](../RUNTIME.md).
 
 1. Check available CLI operations and document API options with
    `"/absolute/path/to/skill/ruxex-artifacts" capabilities --json`.
-2. Read the matching task guide and inspect existing input files before editing.
+2. Read the required task guide and inspect existing input files before editing.
 3. Use `Document.create()` for a new document or `Document.load(path)` for a
    supported shallow import.
 4. Run builders with `"/absolute/path/to/skill/ruxex-artifacts" run /absolute/path/build.mjs`.

@@ -38,20 +38,40 @@ Poppler tools.
   cover if one is requested. Do not add a cover to a one-slide request by
   default.
 
-Before authoring or editing, read the [API reference map](references/api-reference-map.md)
-and [API compatibility](references/api-compatibility.md); use only operations
-listed as supported there. For a minimal builder, use the
-[API quick start](references/api-quick-start.md). When using a supplied deck
-or matching a reference, read [template workflow](references/template-workflow.md).
-When creating or changing layouts, read [slide design and review](references/design-guidance.md).
-When creating or redesigning a cover, read [cover guidance](references/cover-guidance.md).
-For editable tables and charts, read [native evidence](references/native-evidence.md).
-For slide rendering and visual review, read [rendering review](references/rendering-review.md).
-For concise slide copy, read [writing guidance](references/writing-guidance.md).
-For a focused accessibility pass, read [accessibility review](references/accessibility-review.md).
-For financial reporting, planning, valuation, or investment decisions, also read
-[finance guidance](domain-guidance/finance.md).
-Before handoff, follow [finalization](references/finalization.md). If the request
+## Required reference reading before authoring
+
+**Before drafting slides or editing a deck, read the [API reference
+map](references/api-reference-map.md) and [API
+compatibility](references/api-compatibility.md), then read every task-specific
+guide whose condition below matches the request. Do not start a builder or
+slide edit until this reading is complete. A guide link is a required step when
+its condition applies, not an optional resource. Do not substitute prior
+experience or generic design conventions for reading it, even under deadline
+pressure.**
+
+- For any new deck or any change to slide content or visuals, read [slide design
+  and review](references/design-guidance.md). A task does not need to call itself
+  a redesign: ordinary slide creation or editing can change hierarchy, density,
+  spacing, typography, or placement.
+- For a minimal builder, also read the [API quick
+  start](references/api-quick-start.md).
+- When a supplied deck or reference informs the output, read [template
+  workflow](references/template-workflow.md).
+- When creating or redesigning a cover, read [cover
+  guidance](references/cover-guidance.md).
+- For editable tables or charts, read [native
+  evidence](references/native-evidence.md).
+- Before rendering or visually reviewing slides, read [rendering
+  review](references/rendering-review.md).
+- When writing or revising slide copy, read [writing
+  guidance](references/writing-guidance.md).
+- For an accessibility review, read [accessibility
+  review](references/accessibility-review.md).
+- For financial reporting, planning, valuation, or investment decisions, read
+  [finance guidance](domain-guidance/finance.md).
+
+Before handoff, follow [finalization](references/finalization.md). If a required
+guide cannot be read, stop authoring and report the blocker. If the request
 depends on an unsupported feature, explain the limitation and offer the closest
 editable local alternative.
 

@@ -9,6 +9,12 @@ Use the bundled `ruxex-artifacts` command and the Ruxex-owned JavaScript API for
 
 ## Choose the workflow
 
+**Resolve the applicable workflow and read its guides before inspecting data for
+an answer or starting a workbook builder. The references below are mandatory
+when their stated task condition matches; they are not optional suggestions.
+Do not rely on memory or skip a matching guide because the task is simple or
+urgent. If unsure whether a guide applies, read it before proceeding.**
+
 - For the supported local API and format limitations, read [local API reference](references/local_api.md).
 - For a feature-by-feature comparison with the Codex local workflow, read [local capability parity](references/codex-parity.md).
 - For a new workbook, follow [create workflow](workflows/create_workflows.md).
@@ -23,6 +29,16 @@ Use the bundled `ruxex-artifacts` command and the Ruxex-owned JavaScript API for
 - For PivotTables, read [PivotTable guidance](features/pivot_tables.md).
 - For native one- or two-variable sensitivity tables, read [data table guidance](features/data_tables.md).
 - Apply [domain guidance](#domain-guidance) only when it matches the task.
+
+Before creating a workbook, read [workbook design](references/workbook_design.md),
+[formula guidance](references/formula_guidance.md), and [style guidance](style_guidelines.md).
+Before editing an existing workbook, read the [edit workflow](workflows/edit_workflows.md);
+also read style guidance before any formatting or layout change and formula
+guidance before any formula or business-rule change. Read chart, PivotTable,
+data-table, template, and domain guides whenever the requested work uses those
+features or conditions. Complete all required reading before the first edit or
+builder run. Do not treat an existing workbook's style or a supplied template
+as a reason to skip the relevant guide; use the guide to preserve and follow it.
 
 ## Ruxex authoring workflow
 
@@ -68,7 +84,7 @@ Cell value, formula, clear, and copy edits automatically recalculate dependent f
 
 ## Workbook design and writing
 
-Apply the guidance in [workbook design](references/workbook_design.md), [formula guidance](references/formula_guidance.md), and [style guidance](style_guidelines.md). User instructions and supplied templates take precedence over defaults. Keep labels specific, factual, concise, and meaningful to the intended reader. Preserve important units, periods, populations, comparison bases, and uncertainty.
+Follow the required [workbook design](references/workbook_design.md), [formula guidance](references/formula_guidance.md), and [style guidance](style_guidelines.md) when authoring. User instructions and supplied templates take precedence over defaults, but do not skip reading these guides; use them to apply the user's style and scope. Keep labels specific, factual, concise, and meaningful to the intended reader. Preserve important units, periods, populations, comparison bases, and uncertainty.
 
 ## Domain guidance
 
