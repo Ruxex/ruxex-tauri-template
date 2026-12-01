@@ -1,0 +1,18 @@
+[package]
+name = "ruxex-artifacts"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "ruxex-artifacts"
+path = "src/bin/ruxex-artifacts.rs"
+
+[dependencies]
+ruxex-artifact-engine = { path = "../artifact-engine" }
+serde_json = "1"
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+zip = { version = "7.4.0", default-features = false, features = ["deflate"] }

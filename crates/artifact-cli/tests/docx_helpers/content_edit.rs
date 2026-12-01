@@ -99,10 +99,22 @@ fn content_edit_sets_section_page_size_orientation_and_margins() {
     .unwrap();
     let output_path = dir.join("layout.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     assert!(document.contains("w:orient=\"landscape\""));
@@ -127,10 +139,22 @@ fn content_edit_inserts_a_styled_paragraph_after_unique_target_before_section_pr
     .unwrap();
     let output_path = dir.join("inserted.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     let target = document.find("Summary").unwrap();
@@ -155,10 +179,22 @@ fn content_edit_replaces_plain_table_cell_text_and_sets_alignment() {
     .unwrap();
     let output_path = dir.join("cell.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     assert!(document.contains("New value"));
@@ -182,10 +218,22 @@ fn content_edit_inserts_rectangular_table_after_unique_paragraph() {
     .unwrap();
     let output_path = dir.join("table.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     let target = document.find("Results").unwrap();
@@ -206,13 +254,29 @@ fn content_edit_appends_table_row_using_last_row_format_without_header_flag() {
         r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc><w:tcPr/><w:p><w:r><w:t>Heading</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr/><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Old</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>"#,
     );
     let operations_path = dir.join("operations.json");
-    fs::write(&operations_path, r#"[{"op":"append_table_row","tableIndex":0,"values":["Added"]}]"#).unwrap();
+    fs::write(
+        &operations_path,
+        r#"[{"op":"append_table_row","tableIndex":0,"values":["Added"]}]"#,
+    )
+    .unwrap();
     let output_path = dir.join("rows.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     assert_eq!(document.matches("<w:tr>").count(), 3);
@@ -237,10 +301,22 @@ fn content_edit_replaces_table_rows_with_template_formatting_and_preserves_heade
     .unwrap();
     let output_path = dir.join("rows.docx");
     let output = run(&[
-        "docx", "helper", "content-edit", "--input", input.to_str().unwrap(),
-        "--output", output_path.to_str().unwrap(), "--operations-file", operations_path.to_str().unwrap(), "--json",
+        "docx",
+        "helper",
+        "content-edit",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+        "--operations-file",
+        operations_path.to_str().unwrap(),
+        "--json",
     ]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let mut archive = zip::ZipArchive::new(File::open(output_path).unwrap()).unwrap();
     let document = read_zip_part(&mut archive, "word/document.xml");
     assert_eq!(document.matches("<w:tr>").count(), 3);

@@ -65,7 +65,7 @@ install:
 	uv sync --project plugins/ruxex-artifacts/tests --locked
 	cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 	cargo build --locked --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
 	python3 scripts/prepare_artifact_runtime.py \
 		--output target/development-artifact-runtime/ruxex-resources
 	./scripts/run-with-rusty-v8.sh --download-only
@@ -113,15 +113,15 @@ artifact-runtime-test:
 	node --test artifact-tool/tests/loader.test.mjs
 	uv run --project plugins/ruxex-artifacts/tests --locked python -m unittest discover -s plugins/ruxex-artifacts/tests -p '*_test.py' -v
 
-rust-test: rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx
+rust-test: rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx rust-test-artifacts-cli
 	cargo test --locked --manifest-path src-tauri/Cargo.toml
 
 rust-test-docx-render-integration:
-	cargo test --locked --release --manifest-path src-tauri/Cargo.toml \
+	cargo test --locked --release --manifest-path crates/artifact-cli/Cargo.toml \
 		--test docx_render_integration -- --nocapture
 
 rust-test-artifacts-cli:
-	cargo test --locked --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
+	cargo test --locked --manifest-path crates/artifact-cli/Cargo.toml
 
 rust-check-artifact-engine:
 	cargo check --locked --manifest-path crates/artifact-engine/Cargo.toml
@@ -143,7 +143,7 @@ rust-build-artifact-engine:
 
 rust-build-artifact-runtime:
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
 
 rust-test-artifact-engine:
 	cargo test --locked --manifest-path crates/artifact-engine/Cargo.toml
@@ -182,8 +182,8 @@ release:
 		echo 'Usage: make release CODE_MODE_HOST=<ruxex-code-mode-host>' >&2; \
 		exit 2; \
 	fi
-	cargo build --locked --release --manifest-path ../crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
+	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
 	python3 scripts/prepare_artifact_runtime.py --output target/artifact-runtime
 	python3 scripts/ci_test_native_artifact_runtime.py \
 		--output target/artifact-runtime --validate-existing-runtime

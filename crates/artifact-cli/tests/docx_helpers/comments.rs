@@ -264,7 +264,15 @@ fn comments_add_rejects_conflicting_empty_unmatched_and_out_of_range_requests() 
         r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Reviewable paragraph</w:t></w:r></w:p></w:body></w:document>"#,
     );
     let output_path = dir.join("must-not-exist.docx");
-    let base = ["docx", "helper", "comments-add", "--input", input.to_str().unwrap(), "--output", output_path.to_str().unwrap()];
+    let base = [
+        "docx",
+        "helper",
+        "comments-add",
+        "--input",
+        input.to_str().unwrap(),
+        "--output",
+        output_path.to_str().unwrap(),
+    ];
     let invalid_requests = [
         vec!["--paragraph-index", "0", "--add", "Review=note"],
         vec!["--paragraph-index", "0"],

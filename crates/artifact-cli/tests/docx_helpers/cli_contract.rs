@@ -7,8 +7,15 @@ fn docx_render_requires_the_managed_runtime_without_host_fallback() {
     let output_dir = dir.join("pages");
     let output = Command::new(binary())
         .args([
-            "docx", "helper", "render", "--input", input.to_str().unwrap(),
-            "--output-dir", output_dir.to_str().unwrap(), "--dpi", "120",
+            "docx",
+            "helper",
+            "render",
+            "--input",
+            input.to_str().unwrap(),
+            "--output-dir",
+            output_dir.to_str().unwrap(),
+            "--dpi",
+            "120",
         ])
         .env("RUXEX_RUNTIME_ROOT", "")
         .env("RUXEX_RUNTIME_BIN_DIR", "")
@@ -28,8 +35,15 @@ fn docx_compare_requires_the_managed_runtime_without_host_fallback() {
     let output_dir = dir.join("comparison");
     let output = Command::new(binary())
         .args([
-            "docx", "helper", "compare", "--before", before.to_str().unwrap(),
-            "--after", after.to_str().unwrap(), "--output-dir", output_dir.to_str().unwrap(),
+            "docx",
+            "helper",
+            "compare",
+            "--before",
+            before.to_str().unwrap(),
+            "--after",
+            after.to_str().unwrap(),
+            "--output-dir",
+            output_dir.to_str().unwrap(),
         ])
         .env("RUXEX_RUNTIME_ROOT", "")
         .env("RUXEX_RUNTIME_BIN_DIR", "")

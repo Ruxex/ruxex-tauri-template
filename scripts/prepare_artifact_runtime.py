@@ -70,7 +70,8 @@ def tree_hash(root: Path) -> str:
 
 
 def command_version(command: list[str]) -> str:
-    output = run(command)
+    result = subprocess.run(command, capture_output=True, text=True, check=True)
+    output = f"{result.stdout}\n{result.stderr}"
     match = re.search(r"\b(\d+\.\d+(?:\.\d+){0,2})\b", output)
     if not match:
         raise RuntimeError("could not read version from " + " ".join(command))

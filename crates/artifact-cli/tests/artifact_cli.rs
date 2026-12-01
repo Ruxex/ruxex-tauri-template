@@ -337,7 +337,8 @@ fn xlsx_create_and_read_preserve_scalar_cells_and_sheet_names() {
 
 #[test]
 fn xlsx_read_imports_legacy_xls_sources_with_calamine() {
-    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/legacy-source.xls");
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../src-tauri/tests/fixtures/legacy-source.xls");
     let output = run(&["xlsx", "read", "--input", input.to_str().unwrap(), "--json"]);
 
     assert!(

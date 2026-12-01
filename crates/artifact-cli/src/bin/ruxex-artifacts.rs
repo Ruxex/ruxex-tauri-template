@@ -66,7 +66,10 @@ impl RuntimePaths {
             ("artifact SDK", &paths.sdk),
         ] {
             if !path.is_dir() {
-                return Err(format!("development {label} are missing: {}", path.display()));
+                return Err(format!(
+                    "development {label} are missing: {}",
+                    path.display()
+                ));
             }
         }
         Ok(paths)
@@ -101,7 +104,7 @@ fn run_builder(args: &[OsString]) -> ExitCode {
     } else {
         #[cfg(debug_assertions)]
         {
-            let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+            let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
             let runtime = match RuntimePaths::new_development(&project_root) {
                 Ok(runtime) => runtime,
                 Err(error) => return print_error("missing_runtime_resource", error),

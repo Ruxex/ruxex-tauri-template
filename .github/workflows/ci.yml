@@ -129,6 +129,9 @@ jobs:
       - name: Check Rust application
         run: cargo check --locked --manifest-path src-tauri/Cargo.toml
 
+      - name: Check artifact CLI crate
+        run: cargo check --locked --manifest-path crates/artifact-cli/Cargo.toml
+
   frontend:
     name: Frontend and staging tests
     runs-on: ubuntu-latest

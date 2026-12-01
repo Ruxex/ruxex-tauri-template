@@ -466,13 +466,7 @@ fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Resu
         remove_path_if_exists(&resources_destination)?;
         fs::create_dir_all(&resources_destination)
             .map_err(|error| format!("failed to create artifact runtime resources: {error}"))?;
-        for name in [
-            "node",
-            "native",
-            "bin",
-            "licenses",
-            "ruxex-artifact-tool",
-        ] {
+        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
             copy_directory_tree(
                 &resources_source.join(name),
                 &resources_destination.join(name),
@@ -510,26 +504,38 @@ fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
     }
 
     for name in VENDORED_SKILL_NAMES {
-        let destination = skills_dir.join(name).join(format!("ruxex-artifacts{executable_suffix}"));
+        let destination = skills_dir
+            .join(name)
+            .join(format!("ruxex-artifacts{executable_suffix}"));
         reject_symlink(&destination)?;
         fs::copy(&cli_source, &destination).map_err(|error| {
-            format!("failed to sync development artifact launcher to {}: {error}", destination.display())
+            format!(
+                "failed to sync development artifact launcher to {}: {error}",
+                destination.display()
+            )
         })?;
     }
 
     let path_dir = skills_dir.join("ruxex-path");
     reject_symlink(&path_dir)?;
-    fs::create_dir_all(&path_dir)
-        .map_err(|error| format!("failed to create development artifact command directory: {error}"))?;
+    fs::create_dir_all(&path_dir).map_err(|error| {
+        format!("failed to create development artifact command directory: {error}")
+    })?;
     let engine_destination = path_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
     reject_symlink(&engine_destination)?;
     fs::copy(&engine_source, &engine_destination).map_err(|error| {
-        format!("failed to sync development artifact engine to {}: {error}", engine_destination.display())
+        format!(
+            "failed to sync development artifact engine to {}: {error}",
+            engine_destination.display()
+        )
     })?;
 
     let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../target/development-artifact-runtime/ruxex-resources");
-    if development_resources.join("runtime-manifest.json").is_file() {
+    if development_resources
+        .join("runtime-manifest.json")
+        .is_file()
+    {
         for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
             if !development_resources.join(name).is_dir() {
                 return Err(format!(
@@ -551,7 +557,9 @@ fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
                     &resources_destination.join(name),
                 )
                 .map_err(|error| {
-                    format!("failed to sync development artifact runtime resource `{name}`: {error}")
+                    format!(
+                        "failed to sync development artifact runtime resource `{name}`: {error}"
+                    )
                 })?;
             }
             fs::copy(
@@ -773,7 +781,7 @@ mod tests {
 
     use super::{
         TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree, product_identity,
-        read_image_file, read_image_file_from_roots, ruxex_home_from_user_home,
+        read_image_file_from_roots, read_image_file_sync, ruxex_home_from_user_home,
         select_vendored_skills_source, sync_vendored_skills,
     };
     use crate::desktop_config::DesktopConfig;
@@ -1071,7 +1079,11 @@ mod tests {
         assert!(!stale_python.exists());
         assert!(!runtime_marker.exists());
         fs::write(&runtime_marker, "preserved").unwrap();
-        fs::write(staged.join("ruxex-resources/node/bin/node"), "corrupted runtime").unwrap();
+        fs::write(
+            staged.join("ruxex-resources/node/bin/node"),
+            "corrupted runtime",
+        )
+        .unwrap();
         sync_vendored_skills(&source, &home).unwrap();
         assert!(!runtime_marker.exists());
         assert_eq!(

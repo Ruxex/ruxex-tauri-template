@@ -9693,6 +9693,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ruxex-artifacts"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "ruxex-artifact-engine",
+ "serde_json",
+ "zip 7.4.0",
+]
+
+[[package]]
 name = "ruxex-async-utils"
 version = "0.8.0"
 source = "git+https://github.com/Ruxex/ruxex.git?rev=36dcd6c9183001e89f6853d96239e9f74b4273ba#36dcd6c9183001e89f6853d96239e9f74b4273ba"

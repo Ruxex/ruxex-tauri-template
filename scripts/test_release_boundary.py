@@ -44,6 +44,18 @@ class ReleaseBoundaryTests(unittest.TestCase):
         cargo = (ROOT / "src-tauri/Cargo.toml").read_text()
         self.assertRegex(cargo, r"default-run\s*=\s*\"ruxex-desktop\"")
 
+    def test_artifact_cli_is_built_from_its_own_crate(self):
+        workspace = (ROOT / "Cargo.toml").read_text()
+        desktop = (ROOT / "src-tauri/Cargo.toml").read_text()
+        cli = (ROOT / "crates/artifact-cli/Cargo.toml").read_text()
+        makefile = (ROOT / "Makefile").read_text()
+
+        self.assertIn('"crates/artifact-cli"', workspace)
+        self.assertNotIn('name = "ruxex-artifacts"', desktop)
+        self.assertIn('name = "ruxex-artifacts"', cli)
+        self.assertGreaterEqual(makefile.count("--manifest-path crates/artifact-cli/Cargo.toml"), 4)
+        self.assertNotIn("--manifest-path ../crates/artifact-engine/Cargo.toml", makefile)
+
     def test_frontend_plugin_import_is_guarded_by_e2e_flag(self):
         source = (ROOT / "src/main.tsx").read_text()
         self.assertRegex(source, r"VITE_E2E_PLUGIN\s*===\s*[\"']1[\"']")

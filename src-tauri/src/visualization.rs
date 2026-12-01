@@ -106,7 +106,7 @@ fn is_html_path(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        MAX_VISUALIZATION_BYTES, read_visualization_file, read_visualization_file_at,
+        MAX_VISUALIZATION_BYTES, read_visualization_file_at, read_visualization_file_sync,
         validate_visualization_path,
     };
     use crate::desktop::{TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride};

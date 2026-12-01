@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/artifact-common",
+    "crates/artifact-cli",
     "crates/artifact-docx",
     "crates/artifact-engine",
     "crates/artifact-pptx",

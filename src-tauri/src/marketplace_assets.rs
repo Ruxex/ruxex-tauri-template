@@ -322,7 +322,7 @@ pub(super) fn validate_marketplace_svg(bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use super::{
         append_marketplace_asset_chunk, detect_marketplace_image_mime,
-        read_local_marketplace_asset, read_marketplace_asset_file_from_roots,
+        read_local_marketplace_asset_sync, read_marketplace_asset_file_from_roots,
         validate_marketplace_asset_response, validate_marketplace_asset_url,
         validate_marketplace_svg,
     };

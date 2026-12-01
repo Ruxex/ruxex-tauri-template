@@ -141,10 +141,7 @@ fn open_artifact_sync(path: String) -> CommandResult<()> {
 }
 
 #[tauri::command]
-pub(crate) async fn save_artifact(
-    path: String,
-    destination: String,
-) -> CommandResult<String> {
+pub(crate) async fn save_artifact(path: String, destination: String) -> CommandResult<String> {
     tauri::async_runtime::spawn_blocking(move || save_artifact_sync(path, destination))
         .await
         .map_err(|error| artifact_worker_error("save artifact", error))?
@@ -697,8 +694,8 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        PreviewSheet, escape_xml, ooxml_preview_annotations, preview_artifact, preview_format,
-        read_ooxml_sections, read_preview_sections, read_zip_text, render_svg, save_artifact,
+        PreviewSheet, escape_xml, ooxml_preview_annotations, preview_artifact_sync, preview_format,
+        read_ooxml_sections, read_preview_sections, read_zip_text, render_svg, save_artifact_sync,
         truncate_text, validate_preview_path,
     };
     use ruxex_artifact_engine::artifact_pdf::{PdfPageSpec, PdfTextBlock, create_pdf_bytes};
@@ -820,19 +817,27 @@ mod tests {
         assert_eq!(preview.rows, 1);
         assert_eq!(preview.columns, 1);
         assert_eq!(preview.pages[0].label, "Document");
-        assert!(preview.pages[0].data_url.contains("data:image/svg+xml;base64,"));
+        assert!(
+            preview.pages[0]
+                .data_url
+                .contains("data:image/svg+xml;base64,")
+        );
         assert_eq!(preview.data_url, preview.pages[0].data_url);
 
-        assert!(save_artifact_sync(
-            source.to_string_lossy().into_owned(),
-            "relative.docx".to_string()
-        )
-        .is_err());
-        assert!(save_artifact_sync(
-            source.to_string_lossy().into_owned(),
-            root.join("report.pdf").to_string_lossy().into_owned()
-        )
-        .is_err());
+        assert!(
+            save_artifact_sync(
+                source.to_string_lossy().into_owned(),
+                "relative.docx".to_string()
+            )
+            .is_err()
+        );
+        assert!(
+            save_artifact_sync(
+                source.to_string_lossy().into_owned(),
+                root.join("report.pdf").to_string_lossy().into_owned()
+            )
+            .is_err()
+        );
         assert_eq!(
             save_artifact_sync(
                 source.to_string_lossy().into_owned(),
