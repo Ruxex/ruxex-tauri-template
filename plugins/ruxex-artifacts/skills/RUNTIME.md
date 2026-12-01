@@ -47,12 +47,13 @@ resolves it relative to its own directory as `../RUNTIME.md`.
 - Stage complete runtime directories as-is. Do not download or install
   dependencies from a Skill invocation, and do not use developer-machine
   package directories as release inputs.
-- Supply target-native `libreoffice/` and `poppler/` trees plus
-  `licenses/THIRD_PARTY_NOTICES.md` as the `ARTIFACT_NATIVE_RUNTIME` release
-  input. The notices must cover the redistributed Node.js runtime and npm
-  packages, LibreOffice, Poppler, and their included third-party components.
-  The release assembler rejects a different host target or missing native
-  executables.
+- `scripts/prepare_artifact_runtime.py` downloads the pinned Node.js archive
+  and verifies its SHA-256, then obtains LibreOffice and Poppler for the host
+  architecture from APT on Linux or Homebrew on macOS. It stores its working
+  files under `target/dependencies/artifact-runtime/`, copies the locked npm
+  packages and local Ruxex SDK, gathers package notices, and assembles the full
+  runtime. Run it through `make install` for development or `make release` for
+  a release package.
 - The native input has this shape: `libreoffice/` contains its platform
   distribution with `soffice` and its non-system shared libraries; `poppler/`
   contains executable `pdfinfo` and `pdftoppm` plus the non-system shared
@@ -61,13 +62,11 @@ resolves it relative to its own directory as `../RUNTIME.md`.
   and their licenses; `runtime-manifest.json` records schema version 1, target,
   and exact LibreOffice and Poppler versions. Native wrappers add that tool's
   bundled library directories to the target OS loader path before starting it.
-  Pass matching native versions as `LIBREOFFICE_VERSION` and `POPPLER_VERSION`;
-  assembly queries the packaged `soffice` and `pdfinfo` and rejects a version
-  mismatch with those values.
-- `make release` runs `scripts/build_artifact_runtime.py`, then stages that
-  result alongside the existing Node runtime. Before staging, it validates that
-  LibreOffice and Poppler resolve all non-system shared libraries from their
-  own bundled trees.
+  Assembly queries the downloaded `soffice` and `pdfinfo` versions and records
+  them in the runtime manifest.
+- The preparation script stages non-system shared libraries with each native
+  tool before creating the runtime. Package staging validates the target,
+  manifest, hashes, required files, and relative executable paths.
 - Run runtime assembly and Skill contract tests with `make artifact-runtime-test`.
   Test-only Python libraries are pinned under `plugins/ruxex-artifacts/tests/`;
   they are not inputs to release assembly and are never copied into the app.
@@ -83,9 +82,10 @@ resolves it relative to its own directory as `../RUNTIME.md`.
   damaged/missing resource replaces the installed shared tree.
 - Desktop installation copies the shared resources once beside all artifact
   Skills. It does not copy runtimes into each individual Skill directory.
-- The source-tree fallback used by an unstaged debug build contains Skill
-  instructions only; it does not assemble or install this runtime. Runtime
-  behavior must be exercised with a staged package.
+- `make install` assembles the development runtime under
+  `target/development-artifact-runtime/ruxex-resources`. A debug app started
+  afterward syncs this tree beside its vendored Skills. Starting a debug app
+  without a prepared runtime exposes Skill instructions only.
 - Skills must declare their native and JavaScript runtime needs here and must
   not assume that an unlisted library exists.
 

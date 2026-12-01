@@ -15,7 +15,7 @@ endif
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
-	@printf '%s\n' '  make install            アプリとテストの依存関係を取得し、成果物CLIをビルド'
+	@printf '%s\n' '  make install            依存関係と対象環境用成果物ランタイムを準備'
 	@printf '%s\n' '  make dev                Vite開発サーバーを起動'
 	@printf '%s\n' '  make mock-app-server    モックApp Server付きでViteを起動'
 	@printf '%s\n' '  make test               テストを実行'
@@ -66,6 +66,8 @@ install:
 	cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 	cargo build --locked --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
+	python3 scripts/prepare_artifact_runtime.py \
+		--output target/development-artifact-runtime/ruxex-resources
 	./scripts/run-with-rusty-v8.sh --download-only
 	python3 scripts/stage-ruxex-package.py --download-browser-tools --output target/dependencies/browser-tools
 
@@ -176,26 +178,21 @@ build:
 	pnpm build
 
 release:
-	@if [ -z "$(CODE_MODE_HOST)" ] || [ -z "$(NODE_RUNTIME)" ] || [ -z "$(ARTIFACT_SDK)" ] || [ -z "$(ARTIFACT_NATIVE_RUNTIME)" ] || [ -z "$(LIBREOFFICE_VERSION)" ] || [ -z "$(POPPLER_VERSION)" ]; then \
-		echo 'Usage: make release CODE_MODE_HOST=<ruxex-code-mode-host> NODE_RUNTIME=<node-runtime-dir> ARTIFACT_SDK=<artifact-sdk-dir> ARTIFACT_NATIVE_RUNTIME=<native-runtime-dir> LIBREOFFICE_VERSION=<version> POPPLER_VERSION=<version>' >&2; \
+	@if [ -z "$(CODE_MODE_HOST)" ]; then \
+		echo 'Usage: make release CODE_MODE_HOST=<ruxex-code-mode-host>' >&2; \
 		exit 2; \
 	fi
 	cargo build --locked --release --manifest-path ../crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin ruxex-artifacts
-	python3 scripts/build_artifact_runtime.py \
-		--output target/artifact-runtime \
-		--node-runtime "$(NODE_RUNTIME)" \
-		--native-runtime "$(ARTIFACT_NATIVE_RUNTIME)" \
-		--libreoffice-version "$(LIBREOFFICE_VERSION)" \
-		--poppler-version "$(POPPLER_VERSION)"
+	python3 scripts/prepare_artifact_runtime.py --output target/artifact-runtime
 	python3 scripts/ci_test_native_artifact_runtime.py \
 		--output target/artifact-runtime --validate-existing-runtime
 	python3 scripts/stage-ruxex-package.py \
 		--output src-tauri/resources/ruxex-package \
 		--desktop-host \
 		--code-mode-host "$(CODE_MODE_HOST)" \
-		--node-runtime "$(NODE_RUNTIME)" \
-		--artifact-sdk "$(ARTIFACT_SDK)" \
+		--node-runtime target/dependencies/artifact-runtime/node \
+		--artifact-sdk artifact-tool \
 		--artifact-runtime target/artifact-runtime \
 		--artifact-tools target/release/ruxex-artifacts \
 		--artifact-engine target/release/ruxex-artifacts-engine

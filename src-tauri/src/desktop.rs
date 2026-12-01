@@ -526,6 +526,43 @@ fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
     fs::copy(&engine_source, &engine_destination).map_err(|error| {
         format!("failed to sync development artifact engine to {}: {error}", engine_destination.display())
     })?;
+
+    let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../target/development-artifact-runtime/ruxex-resources");
+    if development_resources.join("runtime-manifest.json").is_file() {
+        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+            if !development_resources.join(name).is_dir() {
+                return Err(format!(
+                    "development artifact runtime asset is missing: {}",
+                    development_resources.join(name).display()
+                ));
+            }
+        }
+        let resources_destination = skills_dir.join("ruxex-resources");
+        reject_symlink(&resources_destination)?;
+        if !artifact_runtime_matches(&development_resources, &resources_destination)? {
+            remove_path_if_exists(&resources_destination)?;
+            fs::create_dir_all(&resources_destination).map_err(|error| {
+                format!("failed to create development artifact runtime resources: {error}")
+            })?;
+            for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+                copy_directory_tree(
+                    &development_resources.join(name),
+                    &resources_destination.join(name),
+                )
+                .map_err(|error| {
+                    format!("failed to sync development artifact runtime resource `{name}`: {error}")
+                })?;
+            }
+            fs::copy(
+                development_resources.join("runtime-manifest.json"),
+                resources_destination.join("runtime-manifest.json"),
+            )
+            .map_err(|error| {
+                format!("failed to sync development artifact runtime manifest: {error}")
+            })?;
+        }
+    }
     Ok(())
 }
 
