@@ -433,6 +433,25 @@ def discover_tool(name: str) -> Path | None:
     return Path(path) if path is not None else None
 
 
+def sign_release_browser_tools(output: Path, target: str) -> None:
+    if not target.endswith("-apple-darwin"):
+        return
+    if sys.platform != "darwin":
+        raise SystemExit("macOS browser tools must be signed on macOS")
+    for name in ("agent-browser", "moli"):
+        binary = browser_tool_assets_for_target(target)[name]["binary"]
+        path = output / "ruxex-path" / binary
+        try:
+            subprocess.run(
+                ["codesign", "--force", "--sign", "-", str(path)],
+                check=True,
+            )
+        except subprocess.CalledProcessError as error:
+            raise SystemExit(f"failed to sign bundled {name}: {error}") from error
+        except OSError as error:
+            raise SystemExit(f"failed to prepare bundled {name} signature: {error}") from error
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -549,6 +568,7 @@ def main() -> None:
         destination = output / "ruxex-path" / browser_assets[name]["binary"]
         destination.write_bytes(content)
         destination.chmod(destination.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    sign_release_browser_tools(output, args.target)
     validate_artifact_runtime(args.artifact_runtime, args.target)
     runtime_manifest = json.loads(
         (args.artifact_runtime / "runtime-manifest.json").read_text(encoding="utf-8")

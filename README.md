@@ -308,7 +308,12 @@ make release CODE_MODE_HOST=/path/to/ruxex-code-mode-host
 
 `rg` and `ruxex-artifacts` are discovered or built by the release target; the
 artifact engine is built by the target as well. Run the command on the platform
-and architecture you intend to package.
+and architecture you intend to package. For macOS, the staged AgentBrowser and
+Moli executables and the Tauri app bundle receive ad-hoc signatures. This
+addresses their missing code signatures for local use, but does not identify a
+publisher or notarize the app. Gatekeeper may require users to approve opening
+the downloaded app, and other Mach-O tools in the runtime package are not
+individually signed; this is not a complete public distribution signing flow.
 
 ## Tauri agent E2E
 
