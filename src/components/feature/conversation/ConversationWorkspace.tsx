@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { openPath } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
@@ -23,7 +22,7 @@ import { buildSubagentRows } from "@/components/composite/thread-summary/subagen
 import { ThreadSummaryPanel } from "@/components/composite/thread-summary/ThreadSummaryPanel";
 import { useGitDiffSummary } from "@/platform/git-diff";
 import { githubApi } from "@/platform/github";
-import { openBrowserWindow, openWorkspaceInEditor } from "@/platform/native";
+import { openBrowserWindow, openWorkspaceFolder, openWorkspaceInEditor } from "@/platform/native";
 import { Composer } from "./Composer";
 import { ConversationMinimap } from "./ConversationMinimap";
 import { CurrentGoal } from "./CurrentGoal";
@@ -379,7 +378,7 @@ export function ConversationWorkspace({
         onOpenWorkspace={
           workspacePath
             ? () => {
-                void openPath(workspacePath).catch((error) => {
+                void openWorkspaceFolder(workspacePath).catch((error) => {
                   console.error("Unable to open workspace in file manager.", error);
                 });
               }

@@ -130,6 +130,7 @@ pub fn run_with_config(config: DesktopConfig) {
             artifact_preview::preview_artifact,
             artifact_preview::open_artifact,
             editor::detect_editor_command,
+            editor::open_workspace_folder,
             editor::open_workspace_in_editor,
             artifact_preview::save_artifact,
             desktop::read_image_file,

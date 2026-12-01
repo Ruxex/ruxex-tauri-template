@@ -22,7 +22,7 @@ const resync = vi.hoisted(() => vi.fn());
 const revertMutation = vi.hoisted(() => vi.fn());
 const sendMutation = vi.hoisted(() => vi.fn());
 const clearThreadLiveItems = vi.hoisted(() => vi.fn());
-const openPath = vi.hoisted(() => vi.fn());
+const openWorkspaceFolder = vi.hoisted(() => vi.fn());
 
 const renderWorkspace = (element: React.ReactElement) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -66,7 +66,10 @@ vi.mock("@/app-server/queries", () => ({
 }));
 vi.mock("@/app-server/event-store", () => ({ clearThreadLiveItems }));
 vi.mock("@/platform/git-diff", () => ({ useGitDiffSummary }));
-vi.mock("@tauri-apps/plugin-opener", () => ({ openPath }));
+vi.mock("@/platform/native", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/platform/native")>()),
+  openWorkspaceFolder,
+}));
 vi.mock("./Composer", () => ({
   Composer: (props: { initialMessage?: string }) => (
     <div data-testid="composer" data-draft={props.initialMessage ?? ""} />
@@ -197,8 +200,8 @@ describe("ConversationWorkspace", () => {
     resync.mockReset();
     resync.mockResolvedValue(undefined);
     clearThreadLiveItems.mockReset();
-    openPath.mockReset();
-    openPath.mockResolvedValue(undefined);
+    openWorkspaceFolder.mockReset();
+    openWorkspaceFolder.mockResolvedValue(undefined);
   });
 
   it("shows the thread summary without display toggles", async () => {
@@ -221,7 +224,7 @@ describe("ConversationWorkspace", () => {
     renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
 
-    expect(openPath).toHaveBeenCalledWith("/workspace");
+    expect(openWorkspaceFolder).toHaveBeenCalledWith("/workspace");
   });
 
   it("shows persisted token usage when no live usage event is available", async () => {

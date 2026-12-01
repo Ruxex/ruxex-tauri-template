@@ -124,6 +124,35 @@ pub(crate) async fn open_workspace_in_editor(
     })?
 }
 
+#[tauri::command]
+pub(crate) async fn open_workspace_folder(workspace: String) -> CommandResult<()> {
+    tauri::async_runtime::spawn_blocking(move || open_workspace_folder_sync(workspace))
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to open workspace folder: {error}"),
+            )
+        })?
+}
+
+fn open_workspace_folder_sync(workspace: String) -> CommandResult<()> {
+    let workspace_path = Path::new(&workspace);
+    if !workspace_path.is_absolute() || !workspace_path.is_dir() {
+        return Err(command_error(
+            DesktopAppServerErrorKind::Initialization,
+            "workspace path is not an accessible absolute directory",
+        ));
+    }
+
+    tauri_plugin_opener::open_path(workspace_path, None::<&str>).map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Initialization,
+            format!("failed to open workspace folder: {error}"),
+        )
+    })
+}
+
 fn open_workspace_in_editor_sync(
     workspace: String,
     editor_command: Option<String>,

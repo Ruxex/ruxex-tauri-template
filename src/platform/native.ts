@@ -37,6 +37,10 @@ export function openWorkspaceInEditor(workspace: string, editorCommand: string):
   return invoke("open_workspace_in_editor", { workspace, editorCommand });
 }
 
+export function openWorkspaceFolder(workspace: string): Promise<void> {
+  return invoke("open_workspace_folder", { workspace });
+}
+
 export function detectEditorCommand(): Promise<string | null> {
   return invoke<string | null>("detect_editor_command");
 }
