@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { i18n } from "@/app/i18n";
@@ -22,6 +22,7 @@ const resync = vi.hoisted(() => vi.fn());
 const revertMutation = vi.hoisted(() => vi.fn());
 const sendMutation = vi.hoisted(() => vi.fn());
 const clearThreadLiveItems = vi.hoisted(() => vi.fn());
+const openPath = vi.hoisted(() => vi.fn());
 
 const renderWorkspace = (element: React.ReactElement) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -65,6 +66,7 @@ vi.mock("@/app-server/queries", () => ({
 }));
 vi.mock("@/app-server/event-store", () => ({ clearThreadLiveItems }));
 vi.mock("@/platform/git-diff", () => ({ useGitDiffSummary }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openPath }));
 vi.mock("./Composer", () => ({
   Composer: (props: { initialMessage?: string }) => (
     <div data-testid="composer" data-draft={props.initialMessage ?? ""} />
@@ -195,6 +197,8 @@ describe("ConversationWorkspace", () => {
     resync.mockReset();
     resync.mockResolvedValue(undefined);
     clearThreadLiveItems.mockReset();
+    openPath.mockReset();
+    openPath.mockResolvedValue(undefined);
   });
 
   it("shows the thread summary without display toggles", async () => {
@@ -209,6 +213,15 @@ describe("ConversationWorkspace", () => {
     expect(screen.queryByRole("button", { name: "Open Thread Summary" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Close Thread Summary" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Thread Summary" })).toBeNull();
+  });
+
+  it("opens the thread working directory itself from the summary", async () => {
+    const { ConversationWorkspace } = await import("./ConversationWorkspace");
+
+    renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
+
+    expect(openPath).toHaveBeenCalledWith("/workspace");
   });
 
   it("shows persisted token usage when no live usage event is available", async () => {

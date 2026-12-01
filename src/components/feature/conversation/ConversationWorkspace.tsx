@@ -1,6 +1,6 @@
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { openPath } from "@tauri-apps/plugin-opener";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
 import { getEditorCommandPreference } from "@/app/ui-preferences";
@@ -17,13 +17,13 @@ import {
   useThreadConversation,
   useThreadTokenUsage,
 } from "@/app-server/hooks";
-import { useGitDiffSummary } from "@/platform/git-diff";
-import { githubApi } from "@/platform/github";
-import { openBrowserWindow, openWorkspaceInEditor } from "@/platform/native";
 import { useAppServerStatus } from "@/app-server/queries";
 import { ChatActivityTimeline } from "@/components/composite/chats/ChatActivityTimeline";
 import { buildSubagentRows } from "@/components/composite/thread-summary/subagent-model";
 import { ThreadSummaryPanel } from "@/components/composite/thread-summary/ThreadSummaryPanel";
+import { useGitDiffSummary } from "@/platform/git-diff";
+import { githubApi } from "@/platform/github";
+import { openBrowserWindow, openWorkspaceInEditor } from "@/platform/native";
 import { Composer } from "./Composer";
 import { ConversationMinimap } from "./ConversationMinimap";
 import { CurrentGoal } from "./CurrentGoal";
@@ -379,7 +379,7 @@ export function ConversationWorkspace({
         onOpenWorkspace={
           workspacePath
             ? () => {
-                void revealItemInDir(workspacePath).catch((error) => {
+                void openPath(workspacePath).catch((error) => {
                   console.error("Unable to open workspace in file manager.", error);
                 });
               }

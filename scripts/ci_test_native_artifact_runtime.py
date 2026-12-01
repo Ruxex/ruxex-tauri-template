@@ -22,6 +22,11 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PREPARER_PATH = ROOT / "scripts/prepare_artifact_runtime.py"
+PREPARER_SPEC = importlib.util.spec_from_file_location("prepare_artifact_runtime", PREPARER_PATH)
+assert PREPARER_SPEC and PREPARER_SPEC.loader
+PREPARER = importlib.util.module_from_spec(PREPARER_SPEC)
+PREPARER_SPEC.loader.exec_module(PREPARER)
 BUILDER_PATH = ROOT / "scripts/build_artifact_runtime.py"
 SPEC = importlib.util.spec_from_file_location("build_artifact_runtime", BUILDER_PATH)
 assert SPEC and SPEC.loader
@@ -89,12 +94,10 @@ def copy_linux_shared_dependencies(binaries: tuple[Path, ...], destination: Path
 
 
 def copy_homebrew_poppler_dependencies(brew: str, destination: Path) -> None:
-    formulas = subprocess.check_output(
-        [brew, "deps", "--installed", "--recursive", "poppler"], text=True
-    ).splitlines()
+    formulas = PREPARER.homebrew_dependency_closure(brew, "poppler")
     library_dir = destination / "lib"
     for formula in ("poppler", *formulas):
-        prefix = Path(subprocess.check_output([brew, "--prefix", formula], text=True).strip())
+        prefix = Path(PREPARER.run([brew, "--prefix", formula]))
         source_dir = prefix / "lib"
         if not source_dir.is_dir():
             continue

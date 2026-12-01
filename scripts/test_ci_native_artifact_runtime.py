@@ -12,9 +12,30 @@ SPEC = importlib.util.spec_from_file_location("ci_native_runtime", SCRIPT)
 assert SPEC and SPEC.loader
 CI_RUNTIME = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CI_RUNTIME)
+PREPARER_SPEC = CI_RUNTIME.importlib.util.spec_from_file_location(
+    "prepare_artifact_runtime", CI_RUNTIME.ROOT / "scripts/prepare_artifact_runtime.py"
+)
+assert PREPARER_SPEC and PREPARER_SPEC.loader
+PREPARER = CI_RUNTIME.importlib.util.module_from_spec(PREPARER_SPEC)
+PREPARER_SPEC.loader.exec_module(PREPARER)
 
 
 class CiNativeArtifactRuntimeTest(unittest.TestCase):
+    def test_resolves_installed_homebrew_dependencies_without_recursive_flag(self) -> None:
+        dependencies = {
+            "poppler": "cairo\nfontconfig\n",
+            "cairo": "pixman\n",
+            "fontconfig": "freetype\n",
+            "pixman": "",
+            "freetype": "",
+        }
+
+        with patch.object(PREPARER, "run", side_effect=lambda command: dependencies[command[-1]]) as run:
+            formulas = PREPARER.homebrew_dependency_closure("brew", "poppler")
+
+        self.assertEqual(formulas, ["cairo", "fontconfig", "freetype", "pixman"])
+        self.assertTrue(all("--recursive" not in call.args[0] for call in run.call_args_list))
+
     def test_validates_the_dependency_closure_of_an_existing_release_runtime(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             runtime = Path(temporary)

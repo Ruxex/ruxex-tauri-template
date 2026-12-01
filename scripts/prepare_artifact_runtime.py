@@ -103,8 +103,23 @@ def copy_linux_dependencies(binaries: tuple[Path, ...], destination: Path) -> No
             shutil.copy2(source, destination_file)
 
 
+def homebrew_dependency_closure(brew: str, root_formula: str) -> list[str]:
+    pending = [root_formula]
+    visited = {root_formula}
+    dependencies: set[str] = set()
+    while pending:
+        formula = pending.pop(0)
+        direct_dependencies = run([brew, "deps", "--installed", formula]).splitlines()
+        for dependency in direct_dependencies:
+            if dependency not in visited:
+                visited.add(dependency)
+                dependencies.add(dependency)
+                pending.append(dependency)
+    return sorted(dependencies)
+
+
 def copy_homebrew_poppler_dependencies(brew: str, destination: Path) -> None:
-    formulas = run([brew, "deps", "--installed", "--recursive", "poppler"]).splitlines()
+    formulas = homebrew_dependency_closure(brew, "poppler")
     library_dir = destination / "lib"
     for formula in ("poppler", *formulas):
         prefix = Path(run([brew, "--prefix", formula]))
@@ -314,7 +329,7 @@ def mac_native(root: Path, native: Path) -> tuple[str, str]:
     copy_homebrew_poppler_dependencies(brew, native / "poppler")
     office_version = command_version([str(office), "--version"])
     poppler_version = command_version([str(poppler_bin / "pdfinfo"), "-v"])
-    formulae = run([brew, "deps", "--installed", "--recursive", "poppler"]).splitlines()
+    formulae = homebrew_dependency_closure(brew, "poppler")
     for formula in ("poppler", *formulae):
         formula_prefix = Path(run([brew, "--prefix", formula]))
         for source in formula_prefix.rglob("*"):
