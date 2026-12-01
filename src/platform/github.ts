@@ -4,7 +4,7 @@ export type GitHubListSort = "created-desc" | "created-asc" | "updated-desc";
 export const GITHUB_LIST_PAGE_SIZE = 16;
 export type GitHubRepository = { host: string; owner: string; name: string; repositoryId?: string | null };
 export type GitHubRemoteTarget = { host: string; owner: string; repository: string };
-export type GitHubRemote = { name: string; targets: GitHubRemoteTarget[] };
+type GitHubRemote = { name: string; targets: GitHubRemoteTarget[] };
 export type GitHubDiscovery = {
   workspaceRoot: string;
   repositoryRoot: string | null;

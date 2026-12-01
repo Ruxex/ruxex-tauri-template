@@ -32,6 +32,7 @@ import { SelectedComposerSkill } from "./SelectedComposerSkill";
 import { SlashCommandPalette, type SlashCommandPaletteHandle } from "./SlashCommandPalette";
 import type { SlashCommandId, SlashCommandToken } from "./slash-command";
 import { useComposerActions } from "./useComposerActions";
+import { useComposerPermission } from "./useComposerPermission";
 import { useComposerSelection } from "./useComposerSelection";
 import { useComposerSkills } from "./useComposerSkills";
 
@@ -68,7 +69,6 @@ export function Composer({
   const [selectedSkill, setSelectedSkill] = useState<Pick<v2.SkillMetadata, "name" | "path" | "interface"> | null>(
     null,
   );
-  const [permissionMode, setPermissionMode] = useState<PermissionMode>("ask");
   const [inputRequestError, setInputRequestError] = useState<string | null>(null);
   const editorRef = useRef<HTMLElement>(null);
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
@@ -91,6 +91,7 @@ export function Composer({
     initialModel,
     initialEffort,
   );
+  const { permissionMode, setPermissionMode } = useComposerPermission();
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const actions = useComposerActions(threadId);
   const { isPending } = actions;
@@ -400,11 +401,7 @@ export function Composer({
               planMode={planMode}
             />
             {selectedSkill && <SelectedComposerSkill onRemove={() => setSelectedSkill(null)} skill={selectedSkill} />}
-            <PermissionMenu
-              disabled={composerDisabled}
-              mode={permissionMode}
-              onModeChange={handlePermissionChange}
-            />
+            <PermissionMenu disabled={composerDisabled} mode={permissionMode} onModeChange={handlePermissionChange} />
             {planMode && (
               <span aria-label={t("planModeActive")} className="badge badge-secondary badge-sm gap-1" role="status">
                 <button

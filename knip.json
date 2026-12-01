@@ -1,20 +1,25 @@
 {
-  "ignoreDependencies": [
-    "@wdio/cli",
-    "@wdio/local-runner",
-    "@wdio/tauri-service"
-  ],
-  "ignoreFiles": [
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "artifact-tool/src/index.mjs",
     "artifact-tool/src/loader.mjs",
     "artifact-tool/src/runner.mjs",
     "artifact-tool/tests/fixtures/smoke-builder.mjs",
-    "public/subagents/LICENSE-Identicon.js",
+    "wdio.tauri.conf.mjs",
     "wdio.dummy-home.conf.mjs",
-    "wdio.marketplace-home.conf.mjs",
-    "wdio.tauri.conf.mjs"
+    "wdio.marketplace-home.conf.mjs"
   ],
+  "project": ["**/*.{js,jsx,ts,tsx,mjs,cjs,css}"],
+  "ignoreDependencies": ["@wdio/cli", "@wdio/local-runner", "@wdio/tauri-service"],
   "ignoreIssues": {
-    "artifact-tool/src/index.mjs": ["exports"],
-    "src/protocol/generated/**": ["exports", "types"]
-  }
+    "src/protocol/generated/**": ["types"]
+  },
+  "ignoreFiles": [
+    "browser-extension/content.js",
+    "browser-extension/popup.css",
+    "browser-extension/popup.js",
+    "browser-extension/service-worker.js",
+    "plugins/ruxex-browser/skills/web-browsing/observe.js",
+    "public/subagents/LICENSE-Identicon.js"
+  ]
 }

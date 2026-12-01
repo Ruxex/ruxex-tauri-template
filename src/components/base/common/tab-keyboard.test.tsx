@@ -32,7 +32,6 @@ describe("handleTabListKeyDown", () => {
   ])("moves focus and activates the expected tab for %s", (key, from, to) => {
     const onClick = vi.fn();
     render(<TabList />);
-    const tabs = screen.getAllByRole("tab");
     const current = screen.getByRole("tab", { name: from });
     const next = screen.getByRole("tab", { name: to });
     next.addEventListener("click", onClick);

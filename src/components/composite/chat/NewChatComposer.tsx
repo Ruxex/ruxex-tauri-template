@@ -18,17 +18,16 @@ import {
 import type { v2 } from "@/protocol";
 import { ProjectSelector } from "@/components/composite/chats/ProjectSelector";
 import { useImageAttachment } from "@/components/base/common/useImageAttachment";
-import {
-  ComposerOptions,
-  PermissionMenu,
-  type PermissionMode,
-} from "@/components/feature/conversation/ComposerOptions";
+import { ComposerOptions, PermissionMenu } from "@/components/feature/conversation/ComposerOptions";
 import { ComposerSettings } from "@/components/feature/conversation/ComposerSettings";
 import { ComposerTextInput } from "@/components/feature/conversation/ComposerTextInput";
 import { planCollaborationMode } from "@/components/feature/conversation/collaboration-model";
 import { isComposerSubmitShortcut } from "@/components/feature/conversation/composer-model";
 import { SelectedComposerSkill } from "@/components/feature/conversation/SelectedComposerSkill";
-import { SlashCommandPalette, type SlashCommandPaletteHandle } from "@/components/feature/conversation/SlashCommandPalette";
+import {
+  SlashCommandPalette,
+  type SlashCommandPaletteHandle,
+} from "@/components/feature/conversation/SlashCommandPalette";
 import {
   getSlashCommandInput,
   type SlashCommandId,
@@ -36,6 +35,7 @@ import {
   selectSlashSkill,
 } from "@/components/feature/conversation/slash-command";
 import { useComposerSelection } from "@/components/feature/conversation/useComposerSelection";
+import { useComposerPermission } from "@/components/feature/conversation/useComposerPermission";
 import { useComposerSkills } from "@/components/feature/conversation/useComposerSkills";
 import { NewProjectDialog } from "@/components/composite/projects/NewProjectDialog";
 
@@ -62,7 +62,6 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const [slashCommandsDismissed, setSlashCommandsDismissed] = useState(false);
   const [goalMode, setGoalMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
-  const [permissionMode, setPermissionMode] = useState<PermissionMode>("ask");
   const [workspaceError, setWorkspaceError] = useState<unknown>(null);
   const [selectedSkill, setSelectedSkill] = useState<Pick<v2.SkillMetadata, "name" | "path" | "interface"> | null>(
     null,
@@ -75,6 +74,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const sendMessage = useSendMessage();
   const setGoal = useSetThreadGoal();
   const { effort, model, setEffort, setModel } = useComposerSelection(models.data?.data ?? []);
+  const { permissionMode, setPermissionMode } = useComposerPermission();
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const slashCommandInput = getSlashCommandInput(message);
   const showSlashCommands = slashCommandInput !== null && !goalMode && !slashCommandsDismissed;

@@ -12,7 +12,7 @@ export function parseLambdaFunction(parser, functionName, dependencies) {
   throw new FormulaEvaluationError("unsupported_formula", `unsupported LAMBDA function: ${functionName}`);
 }
 
-export function parseByRowOrColumn(parser, functionName, { FormulaParser, FORMULA_LAMBDA }) {
+function parseByRowOrColumn(parser, functionName, { FormulaParser, FORMULA_LAMBDA }) {
   const input = parser.parseComparison();
   parser.consume(",");
   const lambda = parser.parseComparison();
@@ -37,7 +37,7 @@ export function parseByRowOrColumn(parser, functionName, { FormulaParser, FORMUL
   return [matrix[0].map((_value, column) => evaluate(matrix.map((row) => [row[column]])))];
 }
 
-export function parseLambdaArrayFunction(parser, functionName, { FormulaParser, FORMULA_LAMBDA }) {
+function parseLambdaArrayFunction(parser, functionName, { FormulaParser, FORMULA_LAMBDA }) {
   const args = [];
   const initialArgumentOmitted = parser.current().type === ",";
   if (initialArgumentOmitted) {
@@ -127,7 +127,7 @@ export function parseLambdaArrayFunction(parser, functionName, { FormulaParser, 
   return matrix.map((row) => row.map(() => results[resultIndex++]));
 }
 
-export function parseGroupBy(parser, { FormulaParser, FORMULA_LAMBDA }) {
+function parseGroupBy(parser, { FormulaParser, FORMULA_LAMBDA }) {
   const rowFields = parser.parseComparison();
   parser.consume(",");
   const values = parser.parseComparison();
@@ -178,7 +178,7 @@ export function parseGroupBy(parser, { FormulaParser, FORMULA_LAMBDA }) {
   }, aggregate);
 }
 
-export function parsePivotBy(parser, { FormulaParser, FORMULA_LAMBDA }) {
+function parsePivotBy(parser, { FormulaParser, FORMULA_LAMBDA }) {
   const rowFields = parser.parseComparison();
   parser.consume(",");
   const columnFields = parser.parseComparison();

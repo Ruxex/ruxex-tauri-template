@@ -21,8 +21,7 @@ const MAX_RETAINED_OUTPUT_BYTES = 256 * 1024;
 const managedTerminals = new Map<string, ManagedTerminal>();
 let idleTimeoutMs: number | null = 24 * 60 * 60 * 1000;
 
-export const TERMINAL_SESSION_TIMEOUTS = ["1h", "6h", "24h", "72h", "never"] as const;
-export type TerminalSessionTimeout = (typeof TERMINAL_SESSION_TIMEOUTS)[number];
+export type TerminalSessionTimeout = "1h" | "6h" | "24h" | "72h" | "never";
 export const DEFAULT_TERMINAL_SESSION_TIMEOUT: TerminalSessionTimeout = "24h";
 
 function timeoutFromHours(hours: number | null): TerminalSessionTimeout {

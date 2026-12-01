@@ -214,7 +214,7 @@ class WorksheetPivotTable {
   }
 }
 
-export class WorksheetTable {
+class WorksheetTable {
   constructor(worksheet, data) {
     this.worksheet = worksheet;
     this.data = data;
