@@ -40,6 +40,7 @@ def load_module(path: Path, name: str):
 
 
 BUILDER = load_module(ROOT / "scripts/build_artifact_runtime.py", "artifact_builder")
+STAGER = load_module(ROOT / "scripts/stage-ruxex-package.py", "artifact_stager")
 
 
 def run(command: list[str], cwd: Path | None = None, env=None) -> str:
@@ -57,10 +58,14 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
-def tree_hash(root: Path) -> str:
+def tree_hash(root: Path, *, exclude_node_modules: bool = False) -> str:
     digest = hashlib.sha256()
     for path in sorted(
-        (p for p in root.rglob("*") if p.is_file() or p.is_symlink()),
+        (
+            p for p in root.rglob("*")
+            if (p.is_file() or p.is_symlink())
+            and not (exclude_node_modules and "node_modules" in p.relative_to(root).parts)
+        ),
         key=lambda p: p.relative_to(root).as_posix(),
     ):
         digest.update(path.relative_to(root).as_posix().encode())
@@ -75,6 +80,162 @@ def tree_hash(root: Path) -> str:
         digest.update(bytes.fromhex(file_hash(path)))
         digest.update(b"\0")
     return digest.hexdigest()
+
+
+def write_json_if_changed(path: Path, value: object) -> None:
+    content = json.dumps(value, indent=2) + "\n"
+    if not path.is_file() or path.read_text(encoding="utf-8") != content:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
+def read_json(path: Path) -> dict | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def node_inputs_hash() -> str:
+    digest = hashlib.sha256()
+    for relative in (
+        "package.json",
+        "artifact-tool/package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+    ):
+        path = ROOT / relative
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        digest.update(bytes.fromhex(file_hash(path)))
+    return digest.hexdigest()
+
+
+def valid_node_cache(cache: Path, target: str) -> bool:
+    node_root = cache / "node"
+    marker = read_json(cache / "node-cache.json")
+    if not marker or marker.get("target") != target or marker.get("version") != VERSION:
+        return False
+    if marker.get("inputsSha256") != node_inputs_hash():
+        return False
+    if (
+        not (node_root / "bin/node").is_file()
+        or not (node_root / "node_modules").is_dir()
+    ):
+        return False
+    try:
+        return (
+            marker.get("treeSha256") == tree_hash(node_root)
+            and run([str(node_root / "bin/node"), "--version"]) == "v" + VERSION
+        )
+    except (OSError, RuntimeError, subprocess.CalledProcessError):
+        return False
+
+
+def sync_node_licenses(node_root: Path, native: Path) -> None:
+    for label in ("node", "node-modules"):
+        destination = native / "licenses" / label
+        if destination.exists():
+            shutil.rmtree(destination)
+    licenses = node_root / "licenses/node"
+    if licenses.is_dir():
+        shutil.copytree(licenses, native / "licenses/node")
+    license_root = native / "licenses/node-modules"
+    for item in (node_root / "node_modules").rglob("*"):
+        if item.is_file() and re.fullmatch(
+            r"(?i)(license|copying|notice|patents)(\..*)?", item.name
+        ):
+            target_path = license_root / item.relative_to(node_root / "node_modules")
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, target_path)
+
+
+def native_cache_hash(native: Path) -> str:
+    digest = hashlib.sha256()
+    for name in (
+        "libreoffice",
+        "poppler",
+        "licenses/native-packages",
+        "licenses/libreoffice",
+        "licenses/poppler",
+        "licenses/poppler-dependencies",
+    ):
+        path = native / name
+        digest.update(name.encode())
+        digest.update(b"\0")
+        if path.is_dir():
+            digest.update(bytes.fromhex(tree_hash(path)))
+        else:
+            digest.update(b"missing")
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def valid_native_cache(native: Path, marker_path: Path, target: str) -> tuple[str, str] | None:
+    marker = read_json(marker_path)
+    manifest = read_json(native / "runtime-manifest.json")
+    if not marker or not manifest or marker.get("target") != target:
+        return None
+    versions = (manifest.get("libreofficeVersion"), manifest.get("popplerVersion"))
+    if not all(isinstance(version, str) and version for version in versions):
+        return None
+    try:
+        BUILDER.validate_native_manifest(native, target, versions[0], versions[1])
+        BUILDER.discover_native_tools(native)
+    except (OSError, ValueError, RuntimeError):
+        return None
+    if marker.get("treeSha256") != native_cache_hash(native):
+        return None
+    return versions
+
+
+def valid_assembled_cache(
+    assembled: Path, target: str, native: Path, versions: tuple[str, str]
+) -> bool:
+    try:
+        STAGER.validate_artifact_runtime(assembled, target)
+    except SystemExit:
+        return False
+    manifest = read_json(assembled / "runtime-manifest.json")
+    native_manifest = read_json(native / "runtime-manifest.json")
+    if not manifest or not native_manifest:
+        return False
+    return (
+        manifest.get("nodeVersion") == VERSION
+        and manifest.get("native")
+        == {"libreofficeVersion": versions[0], "popplerVersion": versions[1]}
+        and manifest.get("nativeSource") == native_manifest
+    )
+
+
+def valid_output_cache(output: Path, target: str, node_root: Path, assembled: Path) -> bool:
+    try:
+        STAGER.validate_artifact_runtime(output, target, require_bundled_inputs=True)
+    except SystemExit:
+        return False
+    manifest = read_json(output / "runtime-manifest.json")
+    assembled_manifest = read_json(assembled / "runtime-manifest.json")
+    if not manifest or not assembled_manifest:
+        return False
+    bundled = manifest.get("bundledInputs")
+    compared_fields = (
+        "schemaVersion",
+        "target",
+        "nodeVersion",
+        "native",
+        "executables",
+        "licenseNotices",
+        "inputs",
+        "nativeSource",
+    )
+    return (
+        {key: manifest.get(key) for key in compared_fields}
+        == {key: assembled_manifest.get(key) for key in compared_fields}
+        and isinstance(bundled, dict)
+        and bundled.get("nodeRuntimeSha256") == tree_hash(node_root)
+        and bundled.get("artifactSdkSha256") == tree_hash(ROOT / "artifact-tool", exclude_node_modules=True)
+    )
 
 
 def command_version(command: list[str]) -> str:
@@ -202,7 +363,7 @@ def fetch(url: str, path: Path, expected: str | None = None) -> Path:
     return path
 
 
-def download_node(cache: Path, target: str, native: Path) -> Path:
+def download_node(cache: Path, target: str) -> Path:
     try:
         archive_name, digest = NODE[target]
     except KeyError as error:
@@ -230,7 +391,7 @@ def download_node(cache: Path, target: str, native: Path) -> Path:
         license_members = [item for item in bundle.getmembers() if item.isfile() and re.fullmatch(r"node-v[^/]+/LICENSE", item.name)]
         if license_members:
             license_source = bundle.extractfile(license_members[0])
-            license_path = native / "licenses/node/LICENSE"
+            license_path = node_root / "licenses/node/LICENSE"
             license_path.parent.mkdir(parents=True, exist_ok=True)
             if license_source:
                 with license_path.open("wb") as output:
@@ -239,12 +400,6 @@ def download_node(cache: Path, target: str, native: Path) -> Path:
     node_modules = node_root / "node_modules"
     node_modules.mkdir()
     deploy_artifact_node_modules(cache, node_modules)
-    license_root = native / "licenses/node-modules"
-    for item in node_modules.rglob("*"):
-        if item.is_file() and re.fullmatch(r"(?i)(license|copying|notice|patents)(\..*)?", item.name):
-            target_path = license_root / item.relative_to(node_modules)
-            target_path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(item, target_path)
     return node_root
 
 
@@ -400,50 +555,99 @@ def make_native_notices(native: Path, target: str, versions: tuple[str, str]) ->
         "- Poppler " + versions[1] + " (host OS package source).",
     ]
     lines.extend("- " + str(p.relative_to(licenses).as_posix()) for p in notice_paths)
-    (licenses / "THIRD_PARTY_NOTICES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (native / "runtime-manifest.json").write_text(json.dumps({
+    notices_path = licenses / "THIRD_PARTY_NOTICES.md"
+    notices = "\n".join(lines) + "\n"
+    if not notices_path.is_file() or notices_path.read_text(encoding="utf-8") != notices:
+        notices_path.write_text(notices, encoding="utf-8")
+    write_json_if_changed(native / "runtime-manifest.json", {
         "schemaVersion": 1,
         "target": target,
         "libreofficeVersion": versions[0],
         "popplerVersion": versions[1],
-    }, indent=2) + "\n", encoding="utf-8")
+    })
 
 
 def prepare(cache: Path, output: Path) -> Path:
     target = BUILDER.target_triple()
-    report_progress(1, 6, f"対象アーキテクチャを確認し、作業場所を準備 ({target})")
+    report_progress(1, 6, f"Checking host target and runtime cache ({target})")
     if target not in NODE:
         raise RuntimeError("artifact runtime downloads do not support " + target)
     if output == Path(output.anchor) or cache.is_relative_to(output):
         raise RuntimeError("refusing an output path that would replace the runtime download cache")
     cache.mkdir(parents=True, exist_ok=True)
     native = cache / "native-input"
-    if native.exists():
-        shutil.rmtree(native)
-    native.mkdir(parents=True)
-    report_progress(2, 6, "Node.js と JavaScript パッケージをダウンロード・展開")
-    node_root = download_node(cache, target, native)
-    report_progress(3, 6, "LibreOffice と Poppler のランタイム依存をダウンロード・展開")
-    versions = linux_native(cache, native) if target.endswith("linux-gnu") else mac_native(cache, native)
-    report_progress(4, 6, "ライセンス通知とネイティブ runtime manifest を作成")
+    report_progress(2, 6, "Checking Node.js and JavaScript dependency cache")
+    if valid_node_cache(cache, target):
+        node_root = cache / "node"
+        print("  Reusing verified Node.js runtime and deployed packages", flush=True)
+    else:
+        print("  Preparing Node.js runtime and deployed packages", flush=True)
+        if (cache / "node").exists():
+            shutil.rmtree(cache / "node")
+        node_root = download_node(cache, target)
+        write_json_if_changed(cache / "node-cache.json", {
+            "schemaVersion": 1,
+            "target": target,
+            "version": VERSION,
+            "inputsSha256": node_inputs_hash(),
+            "treeSha256": tree_hash(node_root),
+        })
+
+    report_progress(3, 6, "Checking LibreOffice and Poppler runtime cache")
+    native_marker = cache / "native-input-cache.json"
+    versions = valid_native_cache(native, native_marker, target)
+    if versions:
+        print("  Reusing verified LibreOffice and Poppler runtime", flush=True)
+    else:
+        print("  Downloading and extracting LibreOffice and Poppler runtime", flush=True)
+        if native.exists():
+            shutil.rmtree(native)
+        native.mkdir(parents=True)
+        versions = (
+            linux_native(cache, native)
+            if target.endswith("linux-gnu")
+            else mac_native(cache, native)
+        )
+        write_json_if_changed(native_marker, {
+            "schemaVersion": 1,
+            "target": target,
+            "treeSha256": native_cache_hash(native),
+        })
+
+    report_progress(4, 6, "Refreshing license notices and native runtime manifest")
+    sync_node_licenses(node_root, native)
     make_native_notices(native, target, versions)
     assembled = cache / "assembled"
-    report_progress(5, 6, "artifact runtime を組み立て")
-    manifest_path = BUILDER.assemble(argparse.Namespace(
-        output=assembled,
-        node_runtime=node_root,
-        native_runtime=native,
-        target=target,
-        libreoffice_version=versions[0],
-        poppler_version=versions[1],
-    ))
+    report_progress(5, 6, "Checking assembled artifact runtime cache")
+    if valid_assembled_cache(assembled, target, native, versions):
+        manifest_path = assembled / "runtime-manifest.json"
+        print("  Reusing verified artifact runtime assembly", flush=True)
+    else:
+        print("  Assembling artifact runtime", flush=True)
+        manifest_path = BUILDER.assemble(
+            argparse.Namespace(
+                output=assembled,
+                node_runtime=node_root,
+                native_runtime=native,
+                target=target,
+                libreoffice_version=versions[0],
+                poppler_version=versions[1],
+            )
+        )
     staged = output.parent / "resources.new"
-    report_progress(6, 6, "出力先へランタイムを配置し、入力チェックサムを計算")
+    report_progress(6, 6, "Checking output runtime; staging only when inputs changed")
+    if valid_output_cache(output, target, node_root, assembled):
+        print("  Reusing verified runtime output", flush=True)
+        return output
     if staged.exists():
         shutil.rmtree(staged)
     staged.mkdir(parents=True)
     shutil.copytree(node_root, staged / "node", symlinks=True)
-    shutil.copytree(ROOT / "artifact-tool", staged / "ruxex-artifact-tool")
+    shutil.copytree(
+        ROOT / "artifact-tool",
+        staged / "ruxex-artifact-tool",
+        ignore=shutil.ignore_patterns("node_modules"),
+    )
     for name in ("native", "bin", "licenses"):
         shutil.copytree(assembled / name, staged / name)
     shutil.copy2(manifest_path, staged / "runtime-manifest.json")
@@ -451,9 +655,9 @@ def prepare(cache: Path, output: Path) -> Path:
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
     manifest["bundledInputs"] = {
         "nodeRuntimeSha256": tree_hash(staged / "node"),
-        "artifactSdkSha256": tree_hash(staged / "ruxex-artifact-tool"),
+        "artifactSdkSha256": tree_hash(staged / "ruxex-artifact-tool", exclude_node_modules=True),
     }
-    manifest_file.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    write_json_if_changed(manifest_file, manifest)
     if output.exists():
         shutil.rmtree(output)
     staged.replace(output)
