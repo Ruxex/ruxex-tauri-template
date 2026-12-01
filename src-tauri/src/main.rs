@@ -2,14 +2,19 @@
 
 fn main() {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
-    if args.iter().any(|arg| arg == "--unregister-browser-native-host") {
+    if args
+        .iter()
+        .any(|arg| arg == "--unregister-browser-native-host")
+    {
         if let Err(error) = ruxex_desktop_lib::unregister_native_messaging_host() {
             eprintln!("failed to unregister Chrome BrowserUse host: {error}");
             std::process::exit(1);
         }
         return;
     }
-    if let Some(origin) = args.iter().filter_map(|arg| arg.to_str())
+    if let Some(origin) = args
+        .iter()
+        .filter_map(|arg| arg.to_str())
         .find(|arg| arg.starts_with("chrome-extension://"))
     {
         if let Err(error) = ruxex_desktop_lib::run_native_messaging_host(origin) {

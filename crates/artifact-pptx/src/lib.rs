@@ -1192,35 +1192,75 @@ fn render_slides(flags: &[(String, Option<String>)]) -> Result<Value, ArtifactEr
     let source = input(required(flags, "input")?)?;
     let out = PathBuf::from(required(flags, "output-dir")?);
     if !out.is_absolute() {
-        return Err(ArtifactError::new("invalid_arguments", "--output-dir must be absolute"));
+        return Err(ArtifactError::new(
+            "invalid_arguments",
+            "--output-dir must be absolute",
+        ));
     }
-    let dpi = value(flags, "dpi").unwrap_or("144").parse::<u32>()
+    let dpi = value(flags, "dpi")
+        .unwrap_or("144")
+        .parse::<u32>()
         .map_err(|_| ArtifactError::new("invalid_arguments", "--dpi must be an integer"))?;
     if !(36..=600).contains(&dpi) {
-        return Err(ArtifactError::new("invalid_arguments", "--dpi must be between 36 and 600"));
+        return Err(ArtifactError::new(
+            "invalid_arguments",
+            "--dpi must be between 36 and 600",
+        ));
     }
     fs::create_dir_all(&out).map_err(io_error)?;
-    if fs::read_dir(&out).map_err(io_error)?.filter_map(Result::ok).any(|entry| {
-        entry.file_name().to_string_lossy().starts_with("slide-")
-            && entry.path().extension().is_some_and(|extension| extension == "png")
-    }) {
-        return Err(ArtifactError::new("output_exists", "--output-dir already contains slide-*.png files; choose an empty review directory"));
+    if fs::read_dir(&out)
+        .map_err(io_error)?
+        .filter_map(Result::ok)
+        .any(|entry| {
+            entry.file_name().to_string_lossy().starts_with("slide-")
+                && entry
+                    .path()
+                    .extension()
+                    .is_some_and(|extension| extension == "png")
+        })
+    {
+        return Err(ArtifactError::new(
+            "output_exists",
+            "--output-dir already contains slide-*.png files; choose an empty review directory",
+        ));
     }
     let bytes = fs::read(&source).map_err(io_error)?;
     let presentation = betteroffice_pptx::Presentation::open(&bytes).map_err(|error| {
-        ArtifactError::new("render_error", format!("BetterOffice could not open the PPTX: {error}"))
+        ArtifactError::new(
+            "render_error",
+            format!("BetterOffice could not open the PPTX: {error}"),
+        )
     })?;
-    let slide_count = presentation.snapshot().map_err(|error| {
-        ArtifactError::new("render_error", format!("BetterOffice could not inspect the PPTX: {error}"))
-    })?.slides.len();
+    let slide_count = presentation
+        .snapshot()
+        .map_err(|error| {
+            ArtifactError::new(
+                "render_error",
+                format!("BetterOffice could not inspect the PPTX: {error}"),
+            )
+        })?
+        .slides
+        .len();
     if slide_count == 0 {
-        return Err(ArtifactError::new("render_error", "the presentation has no slides"));
+        return Err(ArtifactError::new(
+            "render_error",
+            "the presentation has no slides",
+        ));
     }
-    let options = betteroffice_pptx::RenderOptions { scale: dpi as f32 / 96.0, ..Default::default() };
+    let options = betteroffice_pptx::RenderOptions {
+        scale: dpi as f32 / 96.0,
+        ..Default::default()
+    };
     let mut outputs = Vec::with_capacity(slide_count);
     for index in 0..slide_count {
-        let rendered = presentation.render_png(betteroffice_pptx::PngTarget { slide: index }, &options)
-            .map_err(|error| ArtifactError::new("render_error", format!("BetterOffice could not render slide {}: {error}", index + 1)))?;
+        let rendered = presentation
+            .render_png(betteroffice_pptx::PngTarget { slide: index }, &options)
+            .map_err(|error| {
+                ArtifactError::new(
+                    "render_error",
+                    format!("BetterOffice could not render slide {}: {error}", index + 1),
+                )
+            })?;
         let destination = out.join(format!("slide-{:03}.png", index + 1));
         fs::write(&destination, rendered.bytes).map_err(io_error)?;
         outputs.push(destination);
@@ -1392,7 +1432,6 @@ mod tests {
     use super::*;
     use image::GenericImageView;
 
-
     struct TestDir(PathBuf);
 
     impl TestDir {
@@ -1430,13 +1469,31 @@ mod tests {
     }
 
     fn write_renderable_pptx(path: &std::path::Path) {
-        write_zip(path, &[
-            ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>"#),
-            ("_rels/.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="presentation" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>"#),
-            ("ppt/presentation.xml", r#"<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="slide1"/></p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/></p:presentation>"#),
-            ("ppt/_rels/presentation.xml.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="slide1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#),
-            ("ppt/slides/slide1.xml", r#"<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="2" name="四季"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="4572000" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ja-JP"/><a:t>日本の四季</a:t></a:r><a:endParaRPr lang="ja-JP"/></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>"#),
-        ]);
+        write_zip(
+            path,
+            &[
+                (
+                    "[Content_Types].xml",
+                    r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>"#,
+                ),
+                (
+                    "_rels/.rels",
+                    r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="presentation" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>"#,
+                ),
+                (
+                    "ppt/presentation.xml",
+                    r#"<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="slide1"/></p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/></p:presentation>"#,
+                ),
+                (
+                    "ppt/_rels/presentation.xml.rels",
+                    r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="slide1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#,
+                ),
+                (
+                    "ppt/slides/slide1.xml",
+                    r#"<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="2" name="四季"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="4572000" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ja-JP"/><a:t>日本の四季</a:t></a:r><a:endParaRPr lang="ja-JP"/></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>"#,
+                ),
+            ],
+        );
     }
 
     fn write_pptx_with_extra(path: &std::path::Path, slides: &[&str], extra: &[(&str, &str)]) {
@@ -1530,15 +1587,15 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "ruxex-pptx-inspection-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(&root).unwrap();
         let source = root.join("source.pptx");
         let report_path = root.join("reports/template.json");
-        write_pptx(
-            &source,
-            &[sample_slide()],
-        );
+        write_pptx(&source, &[sample_slide()]);
 
         let report = run_helper(&[
             "inspect-template".into(),
@@ -1550,12 +1607,17 @@ mod tests {
         .unwrap();
 
         assert_eq!(report["slideCount"], 1);
-        assert!(report["slides"][0]["text"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("Quarterly Report")));
+        assert!(
+            report["slides"][0]["text"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("Quarterly Report"))
+        );
         assert!(report["slides"][0]["shapeCount"].as_u64().unwrap() > 0);
-        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&report_path).unwrap()).unwrap(), report);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&report_path).unwrap()).unwrap(),
+            report
+        );
         let overwrite = run_helper(&[
             "inspect-template".into(),
             "--input".into(),
@@ -1574,7 +1636,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "ruxex-pptx-fidelity-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(&root).unwrap();
         let source = root.join("source.pptx");
@@ -1595,7 +1660,12 @@ mod tests {
         assert_eq!(report["outputSlideCount"], 2);
         assert_eq!(report["slideCountDelta"], 1);
         assert_eq!(report["slides"].as_array().unwrap().len(), 2);
-        assert!(report["note"].as_str().unwrap().contains("does not establish visual identity"));
+        assert!(
+            report["note"]
+                .as_str()
+                .unwrap()
+                .contains("does not establish visual identity")
+        );
         let _ = fs::remove_dir_all(root);
     }
 
@@ -1604,7 +1674,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "ruxex-pptx-invalid-plan-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(&root).unwrap();
         let source = root.join("source.pptx");
@@ -1641,7 +1714,12 @@ mod tests {
             "must reference a source slide",
             "outputSlide numbers must form a contiguous sequence",
         ] {
-            assert!(errors.iter().any(|error| error.as_str().unwrap().contains(expected)), "missing {expected}: {errors:?}");
+            assert!(
+                errors
+                    .iter()
+                    .any(|error| error.as_str().unwrap().contains(expected)),
+                "missing {expected}: {errors:?}"
+            );
         }
         let _ = fs::remove_dir_all(root);
     }
@@ -1652,10 +1730,28 @@ mod tests {
             (Vec::<String>::new(), "operation is required"),
             (vec!["list".into(), "--json".into()], "takes no flags"),
             (vec!["unknown".into()], "unknown PPTX helper"),
-            (vec!["inspect-template".into(), "input.pptx".into()], "expected a flag"),
-            (vec!["inspect-template".into(), "--input".into()], "missing value"),
-            (vec!["inspect-template".into(), "--input".into(), "x".into(), "--input".into(), "y".into()], "duplicate flags"),
-            (vec!["inspect-template".into(), "--unknown".into(), "x".into()], "unknown flag"),
+            (
+                vec!["inspect-template".into(), "input.pptx".into()],
+                "expected a flag",
+            ),
+            (
+                vec!["inspect-template".into(), "--input".into()],
+                "missing value",
+            ),
+            (
+                vec![
+                    "inspect-template".into(),
+                    "--input".into(),
+                    "x".into(),
+                    "--input".into(),
+                    "y".into(),
+                ],
+                "duplicate flags",
+            ),
+            (
+                vec!["inspect-template".into(), "--unknown".into(), "x".into()],
+                "unknown flag",
+            ),
         ] {
             let error = run_helper(&args).unwrap_err();
             assert_eq!(error.code, "invalid_arguments");
@@ -1801,8 +1897,16 @@ mod tests {
 
         assert_eq!(report["valid"], false);
         assert_eq!(report["brokenRelationships"].as_array().unwrap().len(), 1);
-        assert_eq!(report["brokenRelationships"][0]["target"], "slides/missing.xml");
-        assert!(report["malformedRelationshipFiles"].as_array().unwrap().is_empty());
+        assert_eq!(
+            report["brokenRelationships"][0]["target"],
+            "slides/missing.xml"
+        );
+        assert!(
+            report["malformedRelationshipFiles"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1862,8 +1966,12 @@ mod tests {
         let first = directory.0.join("wide.png");
         let second = directory.0.join("tall.png");
         let output = directory.0.join("review/contact-sheet.png");
-        RgbImage::from_pixel(2, 1, Rgb([255, 0, 0])).save(&first).unwrap();
-        RgbImage::from_pixel(1, 2, Rgb([0, 0, 255])).save(&second).unwrap();
+        RgbImage::from_pixel(2, 1, Rgb([255, 0, 0]))
+            .save(&first)
+            .unwrap();
+        RgbImage::from_pixel(1, 2, Rgb([0, 0, 255]))
+            .save(&second)
+            .unwrap();
 
         let report = run_helper(&[
             "make-contact-sheet".into(),
@@ -1909,13 +2017,22 @@ mod tests {
             ("input".to_owned(), Some(source.display().to_string())),
             ("output-dir".to_owned(), Some("relative-output".to_owned())),
         ];
-        assert_eq!(render_slides(&relative).unwrap_err().code, "invalid_arguments");
+        assert_eq!(
+            render_slides(&relative).unwrap_err().code,
+            "invalid_arguments"
+        );
         let invalid_dpi = vec![
             ("input".to_owned(), Some(source.display().to_string())),
-            ("output-dir".to_owned(), Some(directory.0.join("invalid-dpi").display().to_string())),
+            (
+                "output-dir".to_owned(),
+                Some(directory.0.join("invalid-dpi").display().to_string()),
+            ),
             ("dpi".to_owned(), Some("601".to_owned())),
         ];
-        assert_eq!(render_slides(&invalid_dpi).unwrap_err().code, "invalid_arguments");
+        assert_eq!(
+            render_slides(&invalid_dpi).unwrap_err().code,
+            "invalid_arguments"
+        );
     }
 
     #[test]
@@ -1953,22 +2070,44 @@ mod tests {
         let directory = TestDir::new();
         let deck = directory.0.join("deck.pptx");
         let contracts = directory.0.join("titles.json");
-        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        write_pptx(
+            &deck,
+            &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"],
+        );
         fs::write(&contracts, r#"{"requiredTitles":[{"slide":1},{"slide":2},{"slide":1,"chart":"first"},{"slide":0}]}"#).unwrap();
 
         let report = run_helper(&[
             "native-chart-title-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), contracts.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            contracts.display().to_string(),
+        ])
+        .unwrap();
 
         assert_eq!(report["valid"], false);
         assert_eq!(report["checkedRequirements"], 4);
         let errors = report["errors"].as_array().unwrap();
-        assert!(errors.iter().any(|error| error == "slide 1 has no native chart for a required title"));
-        assert!(errors.iter().any(|error| error == "slide 2 is outside the deck"));
-        assert!(errors.iter().any(|error| error == "slide 1 chart index must be a non-negative integer"));
-        assert!(errors.iter().any(|error| error == "slide 0 is outside the deck"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "slide 1 has no native chart for a required title")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "slide 2 is outside the deck")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "slide 1 chart index must be a non-negative integer")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "slide 0 is outside the deck")
+        );
         assert_eq!(report["_exitCode"], 1);
     }
 
@@ -1980,23 +2119,40 @@ mod tests {
         let quantitative = directory.0.join("quantitative.json");
         let slide = r#"<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="3" name="Chart 1"/><p:cNvGraphicFramePr/></p:nvGraphicFramePr><p:xfrm><a:off x="9525" y="19050"/><a:ext cx="381000" cy="190500"/></p:xfrm><a:graphic><a:graphicData><c:chart r:id="rIdChart1"/></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>"#;
         let chart = r#"<c:chartSpace><c:chart><c:title><c:tx><c:rich><a:p><a:r><a:t>Revenue by quarter</a:t></a:r></a:p></c:rich></c:tx></c:title><c:plotArea><c:lineChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>Revenue</c:v></c:pt></c:strCache></c:strRef></c:tx><c:cat><c:strRef><c:strCache><c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt></c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache><c:pt idx="0"><c:v>12</c:v></c:pt><c:pt idx="1"><c:v>18</c:v></c:pt></c:numCache></c:numRef></c:val></c:ser></c:lineChart></c:plotArea></c:chart></c:chartSpace>"#;
-        write_pptx_with_extra(&deck, &[slide], &[
-            ("ppt/slides/_rels/slide1.xml.rels", "<Relationships><Relationship Id=\"rIdChart1\" Target=\"../charts/chart1.xml\"/></Relationships>"),
-            ("ppt/charts/chart1.xml", chart),
-        ]);
+        write_pptx_with_extra(
+            &deck,
+            &[slide],
+            &[
+                (
+                    "ppt/slides/_rels/slide1.xml.rels",
+                    "<Relationships><Relationship Id=\"rIdChart1\" Target=\"../charts/chart1.xml\"/></Relationships>",
+                ),
+                ("ppt/charts/chart1.xml", chart),
+            ],
+        );
         fs::write(&titles, r#"{"requiredTitles":[{"slide":1}]}"#).unwrap();
-        fs::write(&quantitative, r#"{"charts":[{"slide":1,"seriesCount":1,"minPointsPerSeries":2}]}"#).unwrap();
+        fs::write(
+            &quantitative,
+            r#"{"charts":[{"slide":1,"seriesCount":1,"minPointsPerSeries":2}]}"#,
+        )
+        .unwrap();
 
         let title_report = run_helper(&[
             "native-chart-title-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), titles.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            titles.display().to_string(),
+        ])
+        .unwrap();
         let quantitative_report = run_helper(&[
             "native-quantitative-chart-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), quantitative.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            quantitative.display().to_string(),
+        ])
+        .unwrap();
 
         assert_eq!(title_report["valid"], true, "{title_report}");
         assert_eq!(quantitative_report["valid"], true, "{quantitative_report}");
@@ -2009,23 +2165,43 @@ mod tests {
         let directory = TestDir::new();
         let deck = directory.0.join("deck.pptx");
         let contracts = directory.0.join("charts.json");
-        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        write_pptx(
+            &deck,
+            &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"],
+        );
         fs::write(&contracts, r#"{"charts":[null,{"slide":"one"},{"slide":2},{"slide":1,"chart":0,"minPointsPerSeries":0},{"slide":1,"chart":"first"}]}"#).unwrap();
 
         let report = run_helper(&[
             "native-quantitative-chart-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), contracts.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            contracts.display().to_string(),
+        ])
+        .unwrap();
 
         assert_eq!(report["valid"], false);
         assert_eq!(report["results"].as_array().unwrap().len(), 0);
         let errors = report["errors"].as_array().unwrap();
-        assert!(errors.iter().any(|error| error == "charts[0] must be an object"));
-        assert!(errors.iter().any(|error| error == "charts[1] requires integer 1-based slide and zero-based chart indexes"));
-        assert!(errors.iter().any(|error| error == "charts[2] slide 2 is outside the deck"));
-        assert!(errors.iter().any(|error| error == "charts[3] chart 0 is outside slide 1"));
-        assert!(errors.iter().any(|error| error == "charts[4] requires integer 1-based slide and zero-based chart indexes"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "charts[0] must be an object")
+        );
+        assert!(errors.iter().any(|error| error
+            == "charts[1] requires integer 1-based slide and zero-based chart indexes"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "charts[2] slide 2 is outside the deck")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "charts[3] chart 0 is outside slide 1")
+        );
+        assert!(errors.iter().any(|error| error
+            == "charts[4] requires integer 1-based slide and zero-based chart indexes"));
     }
 
     #[test]
@@ -2033,21 +2209,44 @@ mod tests {
         let directory = TestDir::new();
         let deck = directory.0.join("deck.pptx");
         let contracts = directory.0.join("arithmetic.json");
-        write_pptx(&deck, &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"]);
+        write_pptx(
+            &deck,
+            &["<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/></p:spTree></p:cSld></p:sld>"],
+        );
         fs::write(&contracts, r#"{"checks":[false,{"slide":0,"table":0,"row":0,"column":0,"sumRows":[0]},{"slide":1,"table":0,"row":0,"column":0,"sumRows":[]},{"slide":1,"table":0,"row":0,"column":0,"sumRows":[0]}]}"#).unwrap();
 
         let report = run_helper(&[
             "native-table-arithmetic-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), contracts.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            contracts.display().to_string(),
+        ])
+        .unwrap();
 
         assert_eq!(report["valid"], false);
         let errors = report["errors"].as_array().unwrap();
-        assert!(errors.iter().any(|error| error == "checks[0] must be an object"));
-        assert!(errors.iter().any(|error| error == "checks[1] slide 0 is outside the deck"));
-        assert!(errors.iter().any(|error| error.as_str().unwrap().contains("checks[2] requires integer")));
-        assert!(errors.iter().any(|error| error == "checks[3] table index 0 is outside slide 1"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "checks[0] must be an object")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "checks[1] slide 0 is outside the deck")
+        );
+        assert!(errors.iter().any(|error| {
+            error
+                .as_str()
+                .unwrap()
+                .contains("checks[2] requires integer")
+        }));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "checks[3] table index 0 is outside slide 1")
+        );
         assert_eq!(report["_exitCode"], 1);
     }
 
@@ -2058,20 +2257,27 @@ mod tests {
         let contracts = directory.0.join("table-arithmetic.json");
         let slide = r#"<p:sld><p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/><p:graphicFrame><p:nvGraphicFramePr/><a:xfrm/><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:p><a:r><a:t>100.00</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>40.00</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>60</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>10</a:t></a:r></a:p></a:tc></a:tr><a:tr><a:tc><a:p><a:r><a:t>N/A</a:t></a:r></a:p></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>"#;
         write_pptx(&deck, &[slide]);
-        fs::write(&contracts, r#"{"checks":[
+        fs::write(
+            &contracts,
+            r#"{"checks":[
             {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,2]},
             {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,3]},
             {"slide":1,"table":0,"row":0,"column":0,"sumRows":[1,2],"tolerance":0.01},
             {"slide":1,"table":0,"row":4,"column":0,"sumRows":[1]},
             {"slide":1,"table":0,"row":0,"column":0,"sumRows":[99]},
             {"slide":1,"table":0,"row":0,"column":1,"sumRows":[1]}
-        ]}"#).unwrap();
+        ]}"#,
+        )
+        .unwrap();
 
         let report = run_helper(&[
             "native-table-arithmetic-gate".into(),
-            "--input".into(), deck.display().to_string(),
-            "--contracts".into(), contracts.display().to_string(),
-        ]).unwrap();
+            "--input".into(),
+            deck.display().to_string(),
+            "--contracts".into(),
+            contracts.display().to_string(),
+        ])
+        .unwrap();
 
         assert_eq!(report["valid"], false);
         let results = report["results"].as_array().unwrap();
@@ -2083,7 +2289,15 @@ mod tests {
         assert_eq!(results[2]["status"], "pass");
         assert_eq!(results[3]["status"], "skipped");
         let errors = report["errors"].as_array().unwrap();
-        assert!(errors.iter().any(|error| error == "checks[4] row or column index is outside the table"));
-        assert!(errors.iter().any(|error| error == "checks[5] row or column index is outside the table"));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "checks[4] row or column index is outside the table")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "checks[5] row or column index is outside the table")
+        );
     }
 }

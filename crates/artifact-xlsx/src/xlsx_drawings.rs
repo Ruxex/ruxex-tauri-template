@@ -721,7 +721,8 @@ mod tests {
     fn relationship() -> DrawingRelationship {
         DrawingRelationship {
             sheet_index: 0,
-            relation_type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing".into(),
+            relation_type:
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing".into(),
             target: "../drawings/drawing1.xml".into(),
             part_path: "xl/drawings/drawing1.xml".into(),
             charts: Vec::new(),
@@ -736,7 +737,8 @@ mod tests {
         let (updated, next_id) = add_drawing_relationship(
             "<Relationships><Relationship Id=\"rIdRuxexDrawing1\"/></Relationships>",
             &relationship(),
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(next_id, "rIdRuxexDrawing2");
         assert!(updated.contains("Id=\"rIdRuxexDrawing2\""));
         assert!(add_drawing_relationship("<Relationships>", &relationship()).is_err());
@@ -744,7 +746,9 @@ mod tests {
         let worksheet = "<worksheet><sheetData/><extLst/></worksheet>";
         let updated = add_sheet_drawing(worksheet, "rId9").unwrap();
         assert!(updated.find("<drawing").unwrap() < updated.find("<extLst").unwrap());
-        assert!(add_sheet_drawing("<worksheet><drawing r:id=\"old\"/></worksheet>", "rId2").is_err());
+        assert!(
+            add_sheet_drawing("<worksheet><drawing r:id=\"old\"/></worksheet>", "rId2").is_err()
+        );
         assert!(add_sheet_drawing("<worksheet/>", "rId2").is_err());
     }
 
@@ -754,20 +758,49 @@ mod tests {
             "xl/drawings/drawing1.xml",
             "xl/charts/chart1.xml",
             "xl/media/image1.png",
-        ].into_iter().map(str::to_owned).collect::<BTreeSet<_>>();
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>();
         let source = "<Types><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"drawing\"/><Override PartName=\"/xl/charts/chart1.xml\" ContentType=\"chart\"/><Default Extension=\"PNG\" ContentType=\"image/png\"/></Types>";
         let output = "<Types><Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"drawing\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>";
         let entries = content_type_entries(source, output, &parts).unwrap();
         assert_eq!(entries.len(), 2);
-        assert!(entries.iter().any(|entry| entry.contains("/xl/charts/chart1.xml")));
-        assert!(entries.iter().any(|entry| entry.contains("Extension=\"png\"")));
+        assert!(
+            entries
+                .iter()
+                .any(|entry| entry.contains("/xl/charts/chart1.xml"))
+        );
+        assert!(
+            entries
+                .iter()
+                .any(|entry| entry.contains("Extension=\"png\""))
+        );
         let updated = add_content_types(output, &entries).unwrap();
-        assert!(updated.find("<Override PartName=\"/xl/charts/chart1.xml\"").unwrap() < updated.find("</Types>").unwrap());
+        assert!(
+            updated
+                .find("<Override PartName=\"/xl/charts/chart1.xml\"")
+                .unwrap()
+                < updated.find("</Types>").unwrap()
+        );
         assert_eq!(add_content_types(output, &[]).unwrap(), output);
         assert!(add_content_types("<Types/>", &["<Default/>".into()]).is_err());
-        assert!(content_type_entries(source, "<Types><Default Extension=\"png\" ContentType=\"wrong\"/></Types>", &parts).is_err());
-        assert!(content_type_entries("<Types/>", output, &["xl/media/no-extension".into()].into()).is_err());
-        assert!(content_type_entries("<Types/>", output, &["xl/media/unknown.bin".into()].into()).is_err());
+        assert!(
+            content_type_entries(
+                source,
+                "<Types><Default Extension=\"png\" ContentType=\"wrong\"/></Types>",
+                &parts
+            )
+            .is_err()
+        );
+        assert!(
+            content_type_entries("<Types/>", output, &["xl/media/no-extension".into()].into())
+                .is_err()
+        );
+        assert!(
+            content_type_entries("<Types/>", output, &["xl/media/unknown.bin".into()].into())
+                .is_err()
+        );
     }
 
     #[test]

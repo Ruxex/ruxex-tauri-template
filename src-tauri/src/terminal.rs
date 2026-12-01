@@ -588,17 +588,16 @@ mod tests {
             Ok(())
         });
         let state = TerminalState::default();
-        let id = state.start(
-            Some(std::env::temp_dir().to_string_lossy().into_owned()),
-            80,
-            24,
-            channel,
-        )
-        .unwrap();
-        state.resize(&id, 100, 40).unwrap();
-        state
-            .write(&id, "printf 'coverage-marker\\n'\n")
+        let id = state
+            .start(
+                Some(std::env::temp_dir().to_string_lossy().into_owned()),
+                80,
+                24,
+                channel,
+            )
             .unwrap();
+        state.resize(&id, 100, 40).unwrap();
+        state.write(&id, "printf 'coverage-marker\\n'\n").unwrap();
 
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         let mut saw_marker = false;

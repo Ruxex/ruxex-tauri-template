@@ -213,7 +213,9 @@ mod tests {
             ("word/styles.xml", "<w:styles/>"),
             ("docProps/core.xml", core_xml),
         ] {
-            archive.start_file(name, SimpleFileOptions::default()).unwrap();
+            archive
+                .start_file(name, SimpleFileOptions::default())
+                .unwrap();
             archive.write_all(contents.as_bytes()).unwrap();
         }
         archive.finish().unwrap();
@@ -222,7 +224,11 @@ mod tests {
     fn read_core_xml(path: &Path) -> String {
         let mut archive = ZipArchive::new(File::open(path).unwrap()).unwrap();
         let mut xml = String::new();
-        archive.by_name("docProps/core.xml").unwrap().read_to_string(&mut xml).unwrap();
+        archive
+            .by_name("docProps/core.xml")
+            .unwrap()
+            .read_to_string(&mut xml)
+            .unwrap();
         xml
     }
 
@@ -240,16 +246,30 @@ mod tests {
         );
         write_minimal_docx(&input, core);
 
-        let result = scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+        let result =
+            scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
         let output_xml = read_core_xml(&output);
-        assert_eq!(result["removedFields"], json!(["creator", "lastModifiedBy", "created", "modified", "lastPrinted"]));
+        assert_eq!(
+            result["removedFields"],
+            json!([
+                "creator",
+                "lastModifiedBy",
+                "created",
+                "modified",
+                "lastPrinted"
+            ])
+        );
         assert!(!output_xml.contains("Alice"));
         assert!(!output_xml.contains("Bob"));
         assert!(!output_xml.contains("2026-01"));
         assert!(output_xml.contains("<dc:title>Release plan</dc:title>"));
         let mut output_archive = ZipArchive::new(File::open(&output).unwrap()).unwrap();
         let mut document = String::new();
-        output_archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        output_archive
+            .by_name("word/document.xml")
+            .unwrap()
+            .read_to_string(&mut document)
+            .unwrap();
         assert_eq!(document, "<w:document><w:body/></w:document>");
         let _ = fs::remove_dir_all(directory);
     }
@@ -259,14 +279,36 @@ mod tests {
         let directory = temp_dir();
         let input = directory.join("input.docx");
         let output = directory.join("clean.docx");
-        write_minimal_docx(&input, "<cp:coreProperties><dc:title>Public</dc:title></cp:coreProperties>");
+        write_minimal_docx(
+            &input,
+            "<cp:coreProperties><dc:title>Public</dc:title></cp:coreProperties>",
+        );
 
-        let result = scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
+        let result =
+            scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap();
         assert_eq!(result["removedFields"], json!([]));
-        assert_eq!(result["diagnostics"][0]["code"], json!("no_core_properties_removed"));
-        assert_eq!(scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap()).unwrap_err().code, "output_exists");
-        assert_eq!(scrub_core_properties(input.to_str().unwrap(), input.to_str().unwrap()).unwrap_err().code, "output_exists");
-        assert_eq!(scrub_core_properties(input.to_str().unwrap(), "relative.docx").unwrap_err().code, "invalid_arguments");
+        assert_eq!(
+            result["diagnostics"][0]["code"],
+            json!("no_core_properties_removed")
+        );
+        assert_eq!(
+            scrub_core_properties(input.to_str().unwrap(), output.to_str().unwrap())
+                .unwrap_err()
+                .code,
+            "output_exists"
+        );
+        assert_eq!(
+            scrub_core_properties(input.to_str().unwrap(), input.to_str().unwrap())
+                .unwrap_err()
+                .code,
+            "output_exists"
+        );
+        assert_eq!(
+            scrub_core_properties(input.to_str().unwrap(), "relative.docx")
+                .unwrap_err()
+                .code,
+            "invalid_arguments"
+        );
         let _ = fs::remove_dir_all(directory);
     }
 }

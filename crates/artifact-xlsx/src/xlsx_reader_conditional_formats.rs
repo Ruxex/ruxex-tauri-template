@@ -281,13 +281,19 @@ mod tests {
             "<numFmt numFmtId=\"164\" formatCode=\"0.00&amp;\"/></dxf>"
         );
 
-        assert_eq!(conditional_dxf_format(dxf), Some(json!({
-            "font":{"bold":true,"italic":false,"size":11.5,"family":"A&B","color":"#123456"},
-            "fill":"#ABCDEF",
-            "borders":{"top":{"style":"thin","color":"#112233"},"bottom":{"style":"dashed"}},
-            "numberFormat":"0.00&"
-        })));
-        assert_eq!(dxf_color("<color theme=\"4\"/>"), Some("#4F81BD".to_owned()));
+        assert_eq!(
+            conditional_dxf_format(dxf),
+            Some(json!({
+                "font":{"bold":true,"italic":false,"size":11.5,"family":"A&B","color":"#123456"},
+                "fill":"#ABCDEF",
+                "borders":{"top":{"style":"thin","color":"#112233"},"bottom":{"style":"dashed"}},
+                "numberFormat":"0.00&"
+            }))
+        );
+        assert_eq!(
+            dxf_color("<color theme=\"4\"/>"),
+            Some("#4F81BD".to_owned())
+        );
         assert_eq!(dxf_color("<color rgb=\"00123456\"/>"), None);
         assert_eq!(dxf_color("<color rgb=\"12345\"/>"), None);
     }

@@ -289,7 +289,10 @@ mod tests {
 
     #[test]
     fn array_formula_helpers_preserve_formula_metadata_and_escape_xml() {
-        assert_eq!(writer_safe_formula("={1,2,3}"), Some("=({1,2,3})".to_owned()));
+        assert_eq!(
+            writer_safe_formula("={1,2,3}"),
+            Some("=({1,2,3})".to_owned())
+        );
         for formula in ["SUM(A1:A2)", "=SUM(A1:A2)", "={1,2,3"] {
             assert_eq!(writer_safe_formula(formula), None, "{formula}");
         }
@@ -298,19 +301,30 @@ mod tests {
         let patched = patch_formula(xml, "A1", "SUM({1,2})&3").unwrap();
         assert!(patched.contains("<f>SUM({1,2})&amp;3</f>"));
         assert!(patched.contains("<v>3</v>"));
-        assert!(patch_formula(xml, "B1", "1").unwrap_err().message.contains("cell is missing"));
-        assert!(patch_formula("<c r=\"A1\"><v>1</v></c>", "A1", "1")
-            .unwrap_err()
-            .message
-            .contains("formula is missing"));
-        assert!(patch_formula("<c r=\"A1\"><f>1", "A1", "2")
-            .unwrap_err()
-            .message
-            .contains("cell is malformed"));
-        assert!(patch_formula("<c r=\"A1\"><f>1</c>", "A1", "2")
-            .unwrap_err()
-            .message
-            .contains("not closed"));
+        assert!(
+            patch_formula(xml, "B1", "1")
+                .unwrap_err()
+                .message
+                .contains("cell is missing")
+        );
+        assert!(
+            patch_formula("<c r=\"A1\"><v>1</v></c>", "A1", "1")
+                .unwrap_err()
+                .message
+                .contains("formula is missing")
+        );
+        assert!(
+            patch_formula("<c r=\"A1\"><f>1", "A1", "2")
+                .unwrap_err()
+                .message
+                .contains("cell is malformed")
+        );
+        assert!(
+            patch_formula("<c r=\"A1\"><f>1</c>", "A1", "2")
+                .unwrap_err()
+                .message
+                .contains("not closed")
+        );
 
         let attributes = std::collections::BTreeMap::from([
             ("t".to_owned(), "array".to_owned()),
@@ -331,17 +345,23 @@ mod tests {
             ("ref".to_owned(), "A1:A2".to_owned()),
             ("custom name".to_owned(), "value".to_owned()),
         ]);
-        assert!(patch_array_formula_group(xml, "A1", "A1:A2", &invalid_name)
-            .unwrap_err()
-            .message
-            .contains("attribute name"));
-        assert!(patch_array_formula_group(xml, "B1", "A1:A2", &attributes)
-            .unwrap_err()
-            .message
-            .contains("cell is missing"));
-        assert!(patch_array_formula_group("<c r=\"A1\"><v>1</v></c>", "A1", "A1:A2", &attributes)
-            .unwrap_err()
-            .message
-            .contains("formula is missing"));
+        assert!(
+            patch_array_formula_group(xml, "A1", "A1:A2", &invalid_name)
+                .unwrap_err()
+                .message
+                .contains("attribute name")
+        );
+        assert!(
+            patch_array_formula_group(xml, "B1", "A1:A2", &attributes)
+                .unwrap_err()
+                .message
+                .contains("cell is missing")
+        );
+        assert!(
+            patch_array_formula_group("<c r=\"A1\"><v>1</v></c>", "A1", "A1:A2", &attributes)
+                .unwrap_err()
+                .message
+                .contains("formula is missing")
+        );
     }
 }

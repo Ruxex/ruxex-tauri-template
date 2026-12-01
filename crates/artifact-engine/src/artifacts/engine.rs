@@ -75,11 +75,9 @@ fn process_request(request_json: &str) -> Result<Value, ArtifactError> {
             request.input_path.as_deref(),
             request.output_path.as_deref(),
         ) {
-            (Some(input), Some(output)) => ruxex_artifact_xlsx::render_xlsx(
-                input,
-                output,
-                request.scale.unwrap_or(1.0),
-            ),
+            (Some(input), Some(output)) => {
+                ruxex_artifact_xlsx::render_xlsx(input, output, request.scale.unwrap_or(1.0))
+            }
             _ => Err(ArtifactError::new(
                 "invalid_request",
                 "xlsx_render requires input_path and output_path",

@@ -315,7 +315,10 @@ mod tests {
         assert!(presentation_imported_layout(&mut zip, &missing).is_none());
         let internal = HashMap::from([(
             "rId3".to_owned(),
-            ("/ppt/slideLayouts/slideLayout7.xml".to_owned(), String::new()),
+            (
+                "/ppt/slideLayouts/slideLayout7.xml".to_owned(),
+                String::new(),
+            ),
         )]);
         let imported = presentation_imported_layout(&mut zip, &internal).unwrap();
         assert_eq!(imported["name"], "Imported Layout 7");

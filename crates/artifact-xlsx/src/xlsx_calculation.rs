@@ -76,10 +76,7 @@ fn set_workbook_date_system(xml: &str, uses_1904_epoch: bool) -> Result<String, 
             .find('>')
             .map(|offset| start + offset + 1)
             .ok_or_else(|| {
-                ArtifactError::new(
-                    "invalid_ooxml_package",
-                    "workbook properties are malformed",
-                )
+                ArtifactError::new("invalid_ooxml_package", "workbook properties are malformed")
             })?;
         let mut patched = String::with_capacity(xml.len() + property.len());
         patched.push_str(&xml[..start]);
@@ -96,10 +93,7 @@ fn set_workbook_date_system(xml: &str, uses_1904_epoch: bool) -> Result<String, 
         .or_else(|| xml.find("<extLst"))
         .or_else(|| xml.rfind("</workbook>"))
         .ok_or_else(|| {
-            ArtifactError::new(
-                "invalid_ooxml_package",
-                "workbook root element is missing",
-            )
+            ArtifactError::new("invalid_ooxml_package", "workbook root element is missing")
         })?;
     let mut patched = String::with_capacity(xml.len() + property.len());
     patched.push_str(&xml[..insertion]);

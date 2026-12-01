@@ -26,9 +26,13 @@ pub(super) fn register(executable: &Path, extension_id: &str) -> io::Result<()> 
 }
 
 fn register_at(manifest_path: &Path, executable: &Path, extension_id: &str) -> io::Result<()> {
-    let parent = manifest_path.parent().ok_or_else(|| io::Error::other("Native Host manifest path has no parent"))?;
+    let parent = manifest_path
+        .parent()
+        .ok_or_else(|| io::Error::other("Native Host manifest path has no parent"))?;
     fs::create_dir_all(parent)?;
-    let executable = executable.to_str().ok_or_else(|| io::Error::other("Native Host executable path is not UTF-8"))?;
+    let executable = executable
+        .to_str()
+        .ok_or_else(|| io::Error::other("Native Host executable path is not UTF-8"))?;
     let manifest = NativeHostManifest {
         name: HOST_NAME,
         description: "Ruxex BrowserUse Native Messaging Host",
@@ -36,7 +40,10 @@ fn register_at(manifest_path: &Path, executable: &Path, extension_id: &str) -> i
         transport: "stdio",
         allowed_origins: [format!("chrome-extension://{extension_id}/")],
     };
-    fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?)?;
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?,
+    )?;
     restrict_file(&manifest_path)?;
     Ok(())
 }
@@ -78,7 +85,10 @@ mod tests {
         let manifest: serde_json::Value =
             serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
         assert_eq!(manifest["name"], "com.ruxex.browser");
-        assert_eq!(manifest["description"], "Ruxex BrowserUse Native Messaging Host");
+        assert_eq!(
+            manifest["description"],
+            "Ruxex BrowserUse Native Messaging Host"
+        );
         assert_eq!(manifest["path"], executable.to_string_lossy().as_ref());
         assert_eq!(manifest["type"], "stdio");
         assert_eq!(
@@ -88,7 +98,10 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(fs::metadata(&manifest_path).unwrap().permissions().mode() & 0o777, 0o600);
+            assert_eq!(
+                fs::metadata(&manifest_path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
         }
 
         unregister_at(&manifest_path).unwrap();
@@ -119,22 +132,30 @@ mod tests {
 fn manifest_path() -> io::Result<PathBuf> {
     #[cfg(target_os = "macos")]
     {
-        let home = dirs::home_dir().ok_or_else(|| io::Error::other("home directory is unavailable"))?;
-        return Ok(home.join("Library/Application Support/Google/Chrome/NativeMessagingHosts")
+        let home =
+            dirs::home_dir().ok_or_else(|| io::Error::other("home directory is unavailable"))?;
+        return Ok(home
+            .join("Library/Application Support/Google/Chrome/NativeMessagingHosts")
             .join(format!("{HOST_NAME}.json")));
     }
     #[cfg(target_os = "linux")]
     {
-        let config = dirs::config_dir().ok_or_else(|| io::Error::other("config directory is unavailable"))?;
-        return Ok(config.join("google-chrome/NativeMessagingHosts").join(format!("{HOST_NAME}.json")));
+        let config = dirs::config_dir()
+            .ok_or_else(|| io::Error::other("config directory is unavailable"))?;
+        return Ok(config
+            .join("google-chrome/NativeMessagingHosts")
+            .join(format!("{HOST_NAME}.json")));
     }
     #[cfg(target_os = "windows")]
     {
-        let config = dirs::config_dir().ok_or_else(|| io::Error::other("config directory is unavailable"))?;
+        let config = dirs::config_dir()
+            .ok_or_else(|| io::Error::other("config directory is unavailable"))?;
         return Ok(config.join("Ruxex").join("browser-native-host.json"));
     }
     #[allow(unreachable_code)]
-    Err(io::Error::other("Chrome Native Messaging Host is unsupported on this platform"))
+    Err(io::Error::other(
+        "Chrome Native Messaging Host is unsupported on this platform",
+    ))
 }
 
 fn restrict_file(path: &Path) -> io::Result<()> {
@@ -151,7 +172,9 @@ use std::process::Command;
 
 #[cfg(target_os = "windows")]
 fn register_windows(manifest_path: &Path) -> io::Result<()> {
-    let manifest = manifest_path.to_str().ok_or_else(|| io::Error::other("manifest path is not UTF-8"))?;
+    let manifest = manifest_path
+        .to_str()
+        .ok_or_else(|| io::Error::other("manifest path is not UTF-8"))?;
     let key = format!(r"HKCU\Software\Google\Chrome\NativeMessagingHosts\{HOST_NAME}");
     let output = Command::new("reg.exe")
         .args(["add", &key, "/ve", "/t", "REG_SZ", "/d", manifest, "/f"])
@@ -159,17 +182,24 @@ fn register_windows(manifest_path: &Path) -> io::Result<()> {
     if output.status.success() {
         Ok(())
     } else {
-        Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
+        Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ))
     }
 }
 
 #[cfg(target_os = "windows")]
 fn unregister_windows() -> io::Result<()> {
     let key = format!(r"HKCU\Software\Google\Chrome\NativeMessagingHosts\{HOST_NAME}");
-    let output = Command::new("reg.exe").args(["delete", &key, "/f"]).output()?;
-    if output.status.success() || String::from_utf8_lossy(&output.stderr).contains("unable to find") {
+    let output = Command::new("reg.exe")
+        .args(["delete", &key, "/f"])
+        .output()?;
+    if output.status.success() || String::from_utf8_lossy(&output.stderr).contains("unable to find")
+    {
         Ok(())
     } else {
-        Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
+        Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ))
     }
 }

@@ -73,7 +73,9 @@ fn worktree_open_sync(root: String, path: String) -> CommandResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{worktree_create_sync, worktree_list_sync, worktree_open_sync, worktree_remove_sync};
+    use super::{
+        worktree_create_sync, worktree_list_sync, worktree_open_sync, worktree_remove_sync,
+    };
     use crate::worktree::{WorktreeCreateRequest, WorktreeRemoveRequest};
     use std::fs;
     use std::path::PathBuf;

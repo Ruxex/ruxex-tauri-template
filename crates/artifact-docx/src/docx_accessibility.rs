@@ -477,7 +477,11 @@ mod tests {
         let xml = "<w:tbl><w:tr><w:tc><w:tbl><w:tr/></w:tbl></w:tc></w:tr><w:tr/></w:tbl><w:tbl><w:tr/></w:tbl>";
         let starts = first_table_row_starts(xml).unwrap();
         assert_eq!(starts.len(), 3);
-        assert!(starts.iter().all(|start| xml[*start..].starts_with("<w:tr")));
+        assert!(
+            starts
+                .iter()
+                .all(|start| xml[*start..].starts_with("<w:tr"))
+        );
         assert!(starts[0] < starts[1] && starts[1] < starts[2]);
         assert!(first_table_row_starts("<w:tbl><w:tr></w:tbl>").is_err());
     }

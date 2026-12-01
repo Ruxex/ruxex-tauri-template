@@ -28,9 +28,8 @@ fn add_print_area(xml: &str, sheet_name: &str, range: &str) -> Result<String, Ar
             "render print area contains invalid characters",
         ));
     }
-    parse_a1_range(&plain_range).map_err(|error| {
-        ArtifactError::new("invalid_render_options", error.message)
-    })?;
+    parse_a1_range(&plain_range)
+        .map_err(|error| ArtifactError::new("invalid_render_options", error.message))?;
     let tag = defined_name_tag(sheet_name, range);
     if xml.contains("name=\"_xlnm.Print_Area\"") {
         return Err(ArtifactError::new(
@@ -49,10 +48,7 @@ fn add_print_area(xml: &str, sheet_name: &str, range: &str) -> Result<String, Ar
         .or_else(|| xml.find("<extLst"))
         .or_else(|| xml.rfind("</workbook>"))
         .ok_or_else(|| {
-            ArtifactError::new(
-                "invalid_ooxml_package",
-                "workbook root element is missing",
-            )
+            ArtifactError::new("invalid_ooxml_package", "workbook root element is missing")
         })?;
     let block = format!("<definedNames>{tag}</definedNames>");
     let mut patched = xml.to_owned();
@@ -80,13 +76,11 @@ pub(super) fn patch_render_print_area(
             .map_err(|error| ArtifactError::new("xlsx_read_error", error.to_string()))?;
         parts.insert(entry.name().to_owned(), bytes);
     }
-    let workbook_xml = String::from_utf8(
-        parts
-            .get("xl/workbook.xml")
-            .cloned()
-            .ok_or_else(|| ArtifactError::new("invalid_ooxml_package", "workbook XML is missing"))?,
-    )
-    .map_err(|error| ArtifactError::new("invalid_ooxml_package", error.to_string()))?;
+    let workbook_xml =
+        String::from_utf8(parts.get("xl/workbook.xml").cloned().ok_or_else(|| {
+            ArtifactError::new("invalid_ooxml_package", "workbook XML is missing")
+        })?)
+        .map_err(|error| ArtifactError::new("invalid_ooxml_package", error.to_string()))?;
     parts.insert(
         "xl/workbook.xml".to_owned(),
         add_print_area(&workbook_xml, sheet_name, range)?.into_bytes(),

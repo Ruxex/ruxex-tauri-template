@@ -35,9 +35,9 @@ mod connection;
 mod daemon;
 mod daemon_host;
 mod tool_output;
-pub use daemon_host::run_host_app_server_daemon_with_config;
 use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
 use self::daemon::*;
+pub use daemon_host::run_host_app_server_daemon_with_config;
 
 use crate::desktop::{
     install_vendored_artifact_runtime, remove_vendored_skill, ruxex_home,
@@ -66,7 +66,10 @@ fn browser_tool_path(resource_dir: &Path) -> Option<PathBuf> {
     })
 }
 
-fn prepend_browser_tool_path(existing: &std::ffi::OsStr, path: &Path) -> Option<std::ffi::OsString> {
+fn prepend_browser_tool_path(
+    existing: &std::ffi::OsStr,
+    path: &Path,
+) -> Option<std::ffi::OsString> {
     let mut entries = std::env::split_paths(existing).collect::<Vec<_>>();
     let original = entries.clone();
     entries.retain(|entry| entry != path);
@@ -98,8 +101,7 @@ fn sync_default_browser_skills(
             .iter()
             .map(|root| root.join(name))
             .find(|source| {
-                source.join("SKILL.md").is_file()
-                    && source.join("agents/ruxex.yaml").is_file()
+                source.join("SKILL.md").is_file() && source.join("agents/ruxex.yaml").is_file()
             });
         let development_source = development_skill_root.join(name);
         let source = packaged_source
@@ -114,37 +116,36 @@ fn sync_default_browser_skills(
         let destination = sync_vendored_skill(&source, name, home)?;
         let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
         let binary_name = if name == "web-browsing" { "moli" } else { name };
-        let packaged_binary = packaged_source
-            .as_deref()
-            .and_then(|skill| {
-                skill
-                    .ancestors()
-                    .find(|candidate| candidate.join("ruxex-package.json").is_file())
-                    .map(|root| {
-                        root.join("ruxex-path")
-                            .join(format!("{binary_name}{executable_suffix}"))
-                    })
-            });
+        let packaged_binary = packaged_source.as_deref().and_then(|skill| {
+            skill
+                .ancestors()
+                .find(|candidate| candidate.join("ruxex-package.json").is_file())
+                .map(|root| {
+                    root.join("ruxex-path")
+                        .join(format!("{binary_name}{executable_suffix}"))
+                })
+        });
         #[cfg(debug_assertions)]
         let development_binary = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../target/dependencies/browser-tools")
             .join(format!("{binary_name}{executable_suffix}"));
-        let binary = packaged_binary
-            .filter(|path| path.is_file())
-            .or_else(|| {
-                #[cfg(debug_assertions)]
-                {
-                    development_binary.is_file().then_some(development_binary)
-                }
-                #[cfg(not(debug_assertions))]
-                {
-                    None
-                }
-            });
+        let binary = packaged_binary.filter(|path| path.is_file()).or_else(|| {
+            #[cfg(debug_assertions)]
+            {
+                development_binary.is_file().then_some(development_binary)
+            }
+            #[cfg(not(debug_assertions))]
+            {
+                None
+            }
+        });
         if let Some(binary) = binary {
             let destination = destination.join(format!("{binary_name}{executable_suffix}"));
             std::fs::copy(&binary, &destination).map_err(|error| {
-                format!("failed to sync `{name}` executable to {}: {error}", destination.display())
+                format!(
+                    "failed to sync `{name}` executable to {}: {error}",
+                    destination.display()
+                )
             })?;
         }
     }
@@ -280,7 +281,9 @@ impl AppServerDaemonAction {
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 enum DesktopAppServerEvent {
-    Lagged { skipped: usize },
+    Lagged {
+        skipped: usize,
+    },
     ServerNotification(Value),
     ToolOutputDelta {
         #[serde(rename = "threadId")]
@@ -307,7 +310,9 @@ enum DesktopAppServerEvent {
         truncated: bool,
     },
     ServerRequest(Value),
-    Disconnected { message: String },
+    Disconnected {
+        message: String,
+    },
 }
 
 fn desktop_skill_policy_request(
@@ -544,15 +549,12 @@ pub(crate) async fn ensure_app_server(
             "AppServer resources have not been prepared",
         ));
     };
-    let (client, status) = connect_local_endpoint(&state.config)
-        .await?;
+    let (client, status) = connect_local_endpoint(&state.config).await?;
     install_connection(&app, &state, client, status).await
 }
 
 #[tauri::command]
-pub(crate) async fn configure_app_server(
-    state: State<'_, AppServerState>,
-) -> CommandResult<()> {
+pub(crate) async fn configure_app_server(state: State<'_, AppServerState>) -> CommandResult<()> {
     let _initialization = state.initialization.lock().await;
     if *state.configuration_complete.lock().await {
         return Ok(());
@@ -589,19 +591,25 @@ pub(crate) async fn configure_app_server(
         }
     }
 
-    let vendored_root = state.vendored_skill_root.lock().await.clone().ok_or_else(|| {
-        command_error(
-            DesktopAppServerErrorKind::Initialization,
-            "AppServer resources have not been prepared",
-        )
-    })?;
+    let vendored_root = state
+        .vendored_skill_root
+        .lock()
+        .await
+        .clone()
+        .ok_or_else(|| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                "AppServer resources have not been prepared",
+            )
+        })?;
     let user_roots = state.user_skill_roots.lock().await.clone();
-    let request = desktop_vendored_skills_request(&vendored_root, &user_roots).map_err(|error| {
-        command_error(
-            DesktopAppServerErrorKind::Initialization,
-            format!("failed to build vendored Skills request: {error}"),
-        )
-    })?;
+    let request =
+        desktop_vendored_skills_request(&vendored_root, &user_roots).map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to build vendored Skills request: {error}"),
+            )
+        })?;
     request_handle
         .request(request)
         .await
@@ -818,8 +826,11 @@ mod tests {
             let skill = packaged.join(name);
             std::fs::create_dir_all(skill.join("agents")).unwrap();
             std::fs::write(skill.join("SKILL.md"), format!("{name} skill\n")).unwrap();
-            std::fs::write(skill.join("agents/ruxex.yaml"), "interface:\n  display_name: Test\n")
-                .unwrap();
+            std::fs::write(
+                skill.join("agents/ruxex.yaml"),
+                "interface:\n  display_name: Test\n",
+            )
+            .unwrap();
         }
         std::fs::create_dir_all(home.join("skills/user-skill")).unwrap();
         std::fs::write(home.join("skills/user-skill/SKILL.md"), "user skill\n").unwrap();
@@ -884,11 +895,9 @@ mod tests {
         let development_tools =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/dependencies/browser-tools");
         let fallback_is_available = cfg!(debug_assertions)
-            && ["agent-browser", "moli"].into_iter().all(|name| {
-                development_tools
-                    .join(format!("{name}{suffix}"))
-                    .is_file()
-            });
+            && ["agent-browser", "moli"]
+                .into_iter()
+                .all(|name| development_tools.join(format!("{name}{suffix}")).is_file());
         let expected = fallback_is_available.then_some(development_tools);
         assert_eq!(super::browser_tool_path(&root), expected);
 
@@ -1329,12 +1338,9 @@ mod tests {
                             }
                         }
                     }
-                    let _mode_override = ModeOverride(std::env::var_os(
-                        super::APP_SERVER_MODE_ENV_VAR,
-                    ));
-                    unsafe {
-                        std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, "inprocess")
-                    };
+                    let _mode_override =
+                        ModeOverride(std::env::var_os(super::APP_SERVER_MODE_ENV_VAR));
+                    unsafe { std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, "inprocess") };
                     let home = std::env::temp_dir().join(format!(
                         "ruxex-inprocess-endpoint-{}-{}",
                         std::process::id(),
@@ -1358,12 +1364,10 @@ mod tests {
                         ruxex_self_exe: Some(std::env::current_exe().unwrap()),
                         ..Arg0DispatchPaths::default()
                     };
-                    let (client, status) = super::connection::connect_in_process_endpoint(
-                        paths,
-                        &desktop_config,
-                    )
-                    .await
-                    .unwrap();
+                    let (client, status) =
+                        super::connection::connect_in_process_endpoint(paths, &desktop_config)
+                            .await
+                            .unwrap();
                     assert_eq!(status.mode, Some(AppServerMode::InProcess));
                     assert_eq!(status.socket_path, "in-process");
                     assert!(!status.app_server_version.is_empty());

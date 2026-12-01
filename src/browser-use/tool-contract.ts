@@ -32,24 +32,49 @@ export const browserUseDynamicTools: v2.DynamicToolSpec[] = [
     tools: [
       tool("get_state", "Return the connected tab URL, title, and loading state."),
       tool("snapshot", "Return visible page text and interactive elements with short-lived reference IDs."),
-      tool("navigate", "Navigate the connected tab to an HTTP or HTTPS URL.", {
-        url: { type: "string", description: "Absolute HTTP or HTTPS URL." },
-      }, ["url"]),
-      tool("click", "Click a visible interactive element from the latest snapshot.", {
-        ref: { type: "string", description: "Element reference from the latest page snapshot." },
-      }, ["ref"]),
-      tool("fill", "Set a text input or textarea from the latest snapshot.", {
-        ref: { type: "string", description: "Input reference from the latest page snapshot." },
-        value: { type: "string", description: "Text to enter." },
-      }, ["ref", "value"]),
-      tool("press", "Press a supported key on a visible interactive element.", {
-        ref: { type: "string", description: "Element reference from the latest page snapshot." },
-        key: { type: "string", enum: ["Enter", "Tab", "Escape", "ArrowDown", "ArrowUp"] },
-      }, ["ref", "key"]),
-      tool("scroll", "Scroll the connected page by a bounded amount.", {
-        direction: { type: "string", enum: ["up", "down"] },
-        amount: { type: "integer", minimum: 100, maximum: 1200 },
-      }, ["direction", "amount"]),
+      tool(
+        "navigate",
+        "Navigate the connected tab to an HTTP or HTTPS URL.",
+        {
+          url: { type: "string", description: "Absolute HTTP or HTTPS URL." },
+        },
+        ["url"],
+      ),
+      tool(
+        "click",
+        "Click a visible interactive element from the latest snapshot.",
+        {
+          ref: { type: "string", description: "Element reference from the latest page snapshot." },
+        },
+        ["ref"],
+      ),
+      tool(
+        "fill",
+        "Set a text input or textarea from the latest snapshot.",
+        {
+          ref: { type: "string", description: "Input reference from the latest page snapshot." },
+          value: { type: "string", description: "Text to enter." },
+        },
+        ["ref", "value"],
+      ),
+      tool(
+        "press",
+        "Press a supported key on a visible interactive element.",
+        {
+          ref: { type: "string", description: "Element reference from the latest page snapshot." },
+          key: { type: "string", enum: ["Enter", "Tab", "Escape", "ArrowDown", "ArrowUp"] },
+        },
+        ["ref", "key"],
+      ),
+      tool(
+        "scroll",
+        "Scroll the connected page by a bounded amount.",
+        {
+          direction: { type: "string", enum: ["up", "down"] },
+          amount: { type: "integer", minimum: 100, maximum: 1200 },
+        },
+        ["direction", "amount"],
+      ),
       tool("screenshot", "Capture the connected tab when it is the active Chrome tab."),
     ],
   },
@@ -71,7 +96,8 @@ export function normalizeBrowserToolResult(value: unknown): v2.DynamicToolCallRe
 
   const result = value as Record<string, unknown>;
   if (result.success === false || typeof result.error === "string") {
-    const message = typeof result.error === "string" ? result.error.slice(0, MAX_ERROR_LENGTH) : "Browser action failed.";
+    const message =
+      typeof result.error === "string" ? result.error.slice(0, MAX_ERROR_LENGTH) : "Browser action failed.";
     return failure(message);
   }
 

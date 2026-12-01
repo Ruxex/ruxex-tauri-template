@@ -213,8 +213,17 @@ mod tests {
         assert_eq!(images.len(), 1);
         assert_eq!(images[0].1["kind"], "image");
         assert_eq!(images[0].1["altText"], "Customer screenshot");
-        assert_eq!(images[0].1["hyperlink"]["uri"], "https://example.com/review?a=1&b=2");
-        assert_eq!(images[0].1["src"], format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(image_bytes)));
+        assert_eq!(
+            images[0].1["hyperlink"]["uri"],
+            "https://example.com/review?a=1&b=2"
+        );
+        assert_eq!(
+            images[0].1["src"],
+            format!(
+                "data:image/jpeg;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(image_bytes)
+            )
+        );
         assert_eq!(images[0].1["options"]["x"], 1.0);
         assert_eq!(images[0].1["options"]["y"], 2.0);
         assert_eq!(images[0].1["options"]["w"], 10.0);
@@ -224,7 +233,10 @@ mod tests {
         assert_eq!(images[0].1["options"]["flipVertical"], true);
         assert_eq!(images[0].1["options"]["geometry"], "roundRect");
         assert_eq!(images[0].1["options"]["borderRadius"], 1.25);
-        assert_eq!(images[0].1["options"]["crop"], json!({"left":0.1,"top":0.2,"right":0.3,"bottom":0.4}));
+        assert_eq!(
+            images[0].1["options"]["crop"],
+            json!({"left":0.1,"top":0.2,"right":0.3,"bottom":0.4})
+        );
     }
 
     #[test]
@@ -237,9 +249,21 @@ mod tests {
         ]);
         let slide = r#"<p:sld><p:pic><p:blipFill><a:blip r:embed="missing"/></p:blipFill></p:pic><p:pic><p:blipFill><a:blip r:embed="unknown"/></p:blipFill></p:pic><p:sp><p:spPr><a:blipFill><a:blip r:embed="local"/></a:blipFill></p:spPr></p:sp><p:sp><p:spPr><a:blipFill><a:blip r:embed="remote"/></a:blipFill></p:spPr></p:sp></p:sld>"#;
         let relationships = HashMap::from([
-            ("local".to_owned(), ("../media/fill.png".to_owned(), String::new())),
-            ("remote".to_owned(), ("https://example.com/fill.png".to_owned(), "External".to_owned())),
-            ("unknown".to_owned(), ("../media/fill.webp".to_owned(), String::new())),
+            (
+                "local".to_owned(),
+                ("../media/fill.png".to_owned(), String::new()),
+            ),
+            (
+                "remote".to_owned(),
+                (
+                    "https://example.com/fill.png".to_owned(),
+                    "External".to_owned(),
+                ),
+            ),
+            (
+                "unknown".to_owned(),
+                ("../media/fill.webp".to_owned(), String::new()),
+            ),
         ]);
 
         assert!(presentation_slide_images(&mut zip, "ppt/slides/slide2.xml", slide).is_empty());
@@ -250,7 +274,13 @@ mod tests {
             &relationships,
         );
         assert_eq!(fills.len(), 1);
-        assert_eq!(fills["local"], format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(image_bytes)));
+        assert_eq!(
+            fills["local"],
+            format!(
+                "data:image/png;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(image_bytes)
+            )
+        );
         assert!(presentation_slide_images(&mut zip, "ppt/slides/missing.xml", slide).is_empty());
     }
 }

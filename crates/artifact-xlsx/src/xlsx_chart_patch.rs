@@ -567,7 +567,9 @@ mod tests {
         assert!(inserted.contains("<c:title>"));
         assert!(inserted.contains("<a:t>Quarterly</a:t>"));
         assert!(patch_chart_title("<c:chart/>", "Title").is_err());
-        assert!(patch_chart_title("<c:chart><c:title><c:tx/></c:title><c:plotArea/>", "Title").is_err());
+        assert!(
+            patch_chart_title("<c:chart><c:title><c:tx/></c:title><c:plotArea/>", "Title").is_err()
+        );
     }
 
     #[test]
@@ -577,8 +579,12 @@ mod tests {
         let updated = patch_chart_series(
             &chart,
             "Sales Data",
-            &[edit("Current Revenue", "A2:A3", "B2:B3"), edit("Prior Revenue", "C2:C3", "D2:D3")],
-        ).unwrap();
+            &[
+                edit("Current Revenue", "A2:A3", "B2:B3"),
+                edit("Prior Revenue", "C2:C3", "D2:D3"),
+            ],
+        )
+        .unwrap();
         assert_eq!(updated.matches("<c:ser>").count(), 2);
         assert!(updated.contains("<c:idx val=\"0\"/><c:order val=\"0\"/>"));
         assert!(updated.contains("<c:idx val=\"1\"/><c:order val=\"1\"/>"));
@@ -590,7 +596,9 @@ mod tests {
         let removed = patch_chart_series(&chart, "Sheet1", &[edit("", "A2:A3", "B2:B3")]).unwrap();
         assert!(!removed.contains("<c:v>Old name</c:v>"));
         assert!(patch_chart_series(&chart, "Sheet1", &[]).is_err());
-        assert!(patch_chart_series("<c:lineChart/>", "Sheet1", &[edit("x", "A1:A2", "B1:B2")]).is_err());
+        assert!(
+            patch_chart_series("<c:lineChart/>", "Sheet1", &[edit("x", "A1:A2", "B1:B2")]).is_err()
+        );
         assert!(chart_formula("Sheet1", "A0:A2").is_err());
     }
 }

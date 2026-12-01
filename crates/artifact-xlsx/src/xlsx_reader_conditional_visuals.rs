@@ -209,9 +209,12 @@ mod tests {
         let rule = r#"<cfRule><colorScale><cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/><color rgb="FF0000FF"/></colorScale></cfRule>"#;
         let parsed = conditional_visual_rule("colorScale", rule).unwrap();
         assert_eq!(parsed["colors"], json!(["#FF0000", "#00FF00", "#0000FF"]));
-        assert_eq!(parsed["thresholds"], json!([
-            {"type":"min"}, {"type":"percentile", "value":50.0}, {"type":"max"}
-        ]));
+        assert_eq!(
+            parsed["thresholds"],
+            json!([
+                {"type":"min"}, {"type":"percentile", "value":50.0}, {"type":"max"}
+            ])
+        );
 
         let mismatched = r#"<cfRule><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="FFFF0000"/><color rgb="FF00FF00"/><color rgb="FF0000FF"/></colorScale></cfRule>"#;
         assert!(conditional_visual_rule("colorScale", mismatched).is_none());
@@ -224,7 +227,10 @@ mod tests {
         assert_eq!(parsed["color"], json!("#638EC6"));
         assert_eq!(parsed["showValue"], json!(false));
         assert_eq!(parsed["gradient"], json!(false));
-        assert_eq!(parsed["thresholds"], json!([{"type":"min"}, {"type":"max"}]));
+        assert_eq!(
+            parsed["thresholds"],
+            json!([{"type":"min"}, {"type":"max"}])
+        );
 
         let unsupported = r#"<cfRule><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="FF638EC6"/><extLst><ext/></extLst><future/></dataBar></cfRule>"#;
         assert!(conditional_visual_rule("dataBar", unsupported).is_none());
@@ -246,10 +252,16 @@ mod tests {
 
     #[test]
     fn thresholds_reject_out_of_range_percentages_and_false_gte() {
-        assert_eq!(conditional_threshold("<cfvo type=\"num\" val=\"2.5\"/>"), Some(json!({"type":"num", "value":2.5})));
+        assert_eq!(
+            conditional_threshold("<cfvo type=\"num\" val=\"2.5\"/>"),
+            Some(json!({"type":"num", "value":2.5}))
+        );
         assert!(conditional_threshold("<cfvo type=\"percent\" val=\"101\"/>").is_none());
         assert!(conditional_threshold("<cfvo type=\"num\" val=\"2\" gte=\"0\"/>").is_none());
         assert!(conditional_threshold("<cfvo type=\"future\"/>").is_none());
-        assert_eq!(xml_boolean(&std::collections::HashMap::new(), "flag", false), Some(false));
+        assert_eq!(
+            xml_boolean(&std::collections::HashMap::new(), "flag", false),
+            Some(false)
+        );
     }
 }

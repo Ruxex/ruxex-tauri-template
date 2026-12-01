@@ -22,11 +22,13 @@ fn iso_date_to_serial(value: &str, uses_1904_epoch: bool) -> Option<f64> {
     if value.len() != 10 {
         return None;
     }
-    if !value
-        .bytes()
-        .enumerate()
-        .all(|(index, byte)| if index == 4 || index == 7 { byte == b'-' } else { byte.is_ascii_digit() })
-    {
+    if !value.bytes().enumerate().all(|(index, byte)| {
+        if index == 4 || index == 7 {
+            byte == b'-'
+        } else {
+            byte.is_ascii_digit()
+        }
+    }) {
         return None;
     }
     let year = value.get(0..4)?.parse::<i32>().ok()?;
@@ -51,7 +53,14 @@ fn iso_date_to_serial(value: &str, uses_1904_epoch: bool) -> Option<f64> {
         return Some((days - days_from_civil(1904, 1, 1)) as f64);
     }
     let excel_serial = days - days_from_civil(1899, 12, 31);
-    Some((excel_serial + if (year, month, day) >= (1900, 3, 1) { 1 } else { 0 }) as f64)
+    Some(
+        (excel_serial
+            + if (year, month, day) >= (1900, 3, 1) {
+                1
+            } else {
+                0
+            }) as f64,
+    )
 }
 
 fn iso_time_to_fraction(value: &str) -> Option<f64> {
@@ -71,7 +80,9 @@ fn iso_time_to_fraction(value: &str) -> Option<f64> {
     }
     let (second, fraction) = second_part
         .split_once('.')
-        .map_or((second_part, None), |(second, fraction)| (second, Some(fraction)));
+        .map_or((second_part, None), |(second, fraction)| {
+            (second, Some(fraction))
+        });
     if !second.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }

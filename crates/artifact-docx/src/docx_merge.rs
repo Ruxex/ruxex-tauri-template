@@ -820,14 +820,24 @@ mod tests {
     fn body_inspection_returns_only_direct_children_and_section_properties() {
         let xml = r#"<w:document><w:body><w:p><w:r><w:t>body</w:t></w:r></w:p><w:tbl><w:tr/></w:tbl><w:sectPr/></w:body></w:document>"#;
         let children = direct_body_children(xml).unwrap();
-        assert_eq!(children.iter().map(|child| child.name.as_str()).collect::<Vec<_>>(),
-            vec!["w:p", "w:tbl", "w:sectPr"]);
-        assert_eq!(&xml[children[0].start..children[0].end],
-            "<w:p><w:r><w:t>body</w:t></w:r></w:p>");
+        assert_eq!(
+            children
+                .iter()
+                .map(|child| child.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["w:p", "w:tbl", "w:sectPr"]
+        );
+        assert_eq!(
+            &xml[children[0].start..children[0].end],
+            "<w:p><w:r><w:t>body</w:t></w:r></w:p>"
+        );
 
         let layout = direct_body_layout(xml).unwrap();
         assert_eq!(&xml[layout.close_start..], "</w:body></w:document>");
-        assert_eq!(&xml[layout.section_start.unwrap()..layout.close_start], "<w:sectPr/>");
+        assert_eq!(
+            &xml[layout.section_start.unwrap()..layout.close_start],
+            "<w:sectPr/>"
+        );
         assert!(direct_body_children("<w:document/>").is_err());
         assert!(direct_body_layout("<w:document><w:body>").is_err());
     }
@@ -844,8 +854,7 @@ mod tests {
             (true, true)
         );
         assert_eq!(
-            inspect_merge_child("<w:p><w:r><w:t>plain</w:t></w:r></w:p>", &prefixes)
-                .unwrap(),
+            inspect_merge_child("<w:p><w:r><w:t>plain</w:t></w:r></w:p>", &prefixes).unwrap(),
             (false, false)
         );
         assert!(inspect_merge_child("<w:p><w:r></w:p>", &prefixes).is_err());
@@ -854,18 +863,27 @@ mod tests {
     #[test]
     fn namespace_merge_adds_missing_bindings_and_rejects_conflicts() {
         let base = r#"<w:document xmlns:w="urn:word"><w:body/></w:document>"#;
-        let append = r#"<w:document xmlns:w="urn:word" xmlns:r="urn:relationships"><w:body/></w:document>"#;
+        let append =
+            r#"<w:document xmlns:w="urn:word" xmlns:r="urn:relationships"><w:body/></w:document>"#;
         let merged = merge_namespace_declarations(base, append).unwrap();
         assert!(merged.contains("xmlns:r=\"urn:relationships\""));
         assert!(merged.contains("<w:body/>"));
-        assert_eq!(merge_namespace_declarations(&merged, append).unwrap(), merged);
-        assert!(merge_namespace_declarations(
-            base,
-            r#"<w:document xmlns:w="urn:other"><w:body/></w:document>"#
-        )
-        .is_err());
+        assert_eq!(
+            merge_namespace_declarations(&merged, append).unwrap(),
+            merged
+        );
+        assert!(
+            merge_namespace_declarations(
+                base,
+                r#"<w:document xmlns:w="urn:other"><w:body/></w:document>"#
+            )
+            .is_err()
+        );
         assert!(root_namespace_bindings("not xml").is_err());
-        assert_eq!(root_namespace_bindings(append).unwrap().get("r"), Some(&"urn:relationships".to_owned()));
+        assert_eq!(
+            root_namespace_bindings(append).unwrap().get("r"),
+            Some(&"urn:relationships".to_owned())
+        );
     }
 
     #[test]

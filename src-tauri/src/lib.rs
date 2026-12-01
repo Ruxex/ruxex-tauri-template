@@ -28,10 +28,10 @@ mod worktree;
 mod worktree_commands;
 
 pub use crate::branding::Branding;
-pub use browser_use::{run_native_messaging_host, unregister_native_messaging_host};
 pub use crate::desktop_config::{
     DesktopConfig, DesktopConfigBuilder, DesktopUiPolicy, SkillPolicy, default_config,
 };
+pub use browser_use::{run_native_messaging_host, unregister_native_messaging_host};
 
 const SCHEDULE_POLL_INTERVAL_SECS: u64 = 60;
 

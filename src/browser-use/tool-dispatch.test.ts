@@ -18,9 +18,9 @@ describe("dispatchBrowserToolCall", () => {
   });
 
   it("returns a tool failure for native bridge errors or an unknown namespace", async () => {
-    await expect(
-      dispatchBrowserToolCall({ namespace: "other", tool: "click", arguments: {} }),
-    ).resolves.toMatchObject({ success: false });
+    await expect(dispatchBrowserToolCall({ namespace: "other", tool: "click", arguments: {} })).resolves.toMatchObject(
+      { success: false },
+    );
     expect(invoke).not.toHaveBeenCalled();
 
     invoke.mockResolvedValue({ success: false, error: "Chrome extension is disconnected" });

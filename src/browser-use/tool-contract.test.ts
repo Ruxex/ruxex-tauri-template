@@ -15,16 +15,9 @@ describe("BrowserUse tool contract", () => {
       type: "namespace",
       name: BROWSER_USE_NAMESPACE,
     });
-    expect(browserUseDynamicTools[0].type === "namespace" && browserUseDynamicTools[0].tools.map(({ name }) => name)).toEqual([
-      "get_state",
-      "snapshot",
-      "navigate",
-      "click",
-      "fill",
-      "press",
-      "scroll",
-      "screenshot",
-    ]);
+    expect(
+      browserUseDynamicTools[0].type === "namespace" && browserUseDynamicTools[0].tools.map(({ name }) => name),
+    ).toEqual(["get_state", "snapshot", "navigate", "click", "fill", "press", "scroll", "screenshot"]);
   });
 
   it("keeps text and image outputs in App Server's content item format", () => {

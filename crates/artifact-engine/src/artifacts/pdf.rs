@@ -1,6 +1,6 @@
+use image::ImageEncoder;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use image::ImageEncoder;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -76,7 +76,10 @@ pub(super) fn render_pdf(
         return Err(ArtifactError::new("invalid_pdf", "input is not a PDF file"));
     }
     let pdf = hayro::hayro_syntax::Pdf::new(input).map_err(|error| {
-        ArtifactError::new("pdf_render_error", format!("Hayro could not read the PDF: {error:?}"))
+        ArtifactError::new(
+            "pdf_render_error",
+            format!("Hayro could not read the PDF: {error:?}"),
+        )
     })?;
     let pages = pdf.pages().iter().collect::<Vec<_>>();
     if pages.is_empty() {
@@ -189,7 +192,9 @@ pub(super) fn render_pdf(
         }
         return Err(error);
     }
-    Ok(json!({"ok": true, "pages": paths, "dpi": dpi, "outputDir": destination, "bytes": total_bytes}))
+    Ok(
+        json!({"ok": true, "pages": paths, "dpi": dpi, "outputDir": destination, "bytes": total_bytes}),
+    )
 }
 
 pub(super) fn create_pdf(input_path: &str, output_path: &str) -> Result<Value, ArtifactError> {

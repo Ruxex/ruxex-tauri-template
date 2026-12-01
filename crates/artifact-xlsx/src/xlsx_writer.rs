@@ -1050,7 +1050,12 @@ pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, Artifac
             .sheets
             .first()
             .map(|sheet| sheet.name.as_str())
-            .ok_or_else(|| ArtifactError::new("invalid_render_options", "render print area requires a worksheet"))?;
+            .ok_or_else(|| {
+                ArtifactError::new(
+                    "invalid_render_options",
+                    "render print area requires a worksheet",
+                )
+            })?;
         super::xlsx_print_area::patch_render_print_area(output_path, sheet_name, range)?;
     }
     if let Some(source_path) = &workbook_input.source_xlsx_path {
@@ -1100,7 +1105,8 @@ pub fn create_xlsx(input_path: &str, output_path: &str) -> Result<Value, Artifac
             "imported hyperlinks require their source workbook for export",
         ));
     }
-    if workbook_input.preserve_imported_external_links && workbook_input.source_xlsx_path.is_none() {
+    if workbook_input.preserve_imported_external_links && workbook_input.source_xlsx_path.is_none()
+    {
         return Err(ArtifactError::new(
             "lossy_export_refused",
             "imported external workbook links require their source workbook for export",
@@ -1223,7 +1229,11 @@ mod tests {
             let input: SparklineInput = serde_json::from_value(value).unwrap();
             let error = write_sparkline_group(worksheet, "Sheet1", &input).unwrap_err();
             assert_eq!(error.code, expected_code);
-            assert!(error.message.contains(expected_message), "{}", error.message);
+            assert!(
+                error.message.contains(expected_message),
+                "{}",
+                error.message
+            );
         }
     }
 
@@ -1238,7 +1248,11 @@ mod tests {
         ] {
             let error = write_note(worksheet, &value).unwrap_err();
             assert_eq!(error.code, "invalid_note");
-            assert!(error.message.contains(expected_message), "{}", error.message);
+            assert!(
+                error.message.contains(expected_message),
+                "{}",
+                error.message
+            );
         }
 
         write_note(
@@ -1255,22 +1269,70 @@ mod tests {
         let mut cases = vec![
             (json!({"rule":{"type":"list"}}), "range is required"),
             (json!({"range":"A1"}), "rule is required"),
-            (json!({"range":"A1","rule":{"type":"unknown"}}), "unsupported validation type"),
-            (json!({"range":"A1","rule":{"type":"list","values":[1]}}), "list values must be strings"),
-            (json!({"range":"A1","rule":{"type":"list"}}), "list source formula is required"),
-            (json!({"range":"A1","rule":{"type":"whole","formula1":"1"}}), "formula1 must be a number"),
-            (json!({"range":"A1","rule":{"type":"whole","operator":"equal","formula1":1.5}}), "signed 32-bit integers"),
-            (json!({"range":"A1","rule":{"type":"whole","operator":"between","formula1":1}}), "between validation requires formula2"),
-            (json!({"range":"A1","rule":{"type":"textLength","formula1":-1}}), "non-negative integer"),
-            (json!({"range":"A1","rule":{"type":"textLength","operator":"notBetween","formula1":1}}), "between textLength validation requires formula2"),
-            (json!({"range":"A1","rule":{"type":"date","operator":"between","formula1":1}}), "between date validation requires formula2"),
-            (json!({"range":"A1","rule":{"type":"date","operator":"unknown","formula1":"TODAY()"}}), "unsupported validation operator"),
-            (json!({"range":"A1","rule":{"type":"custom"}}), "custom validation formula1 is required"),
-            (json!({"range":"A1","rule":{"type":"custom","formula1":"SUM(A1)"}}), "must begin with ="),
-            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"ignoreBlank":"yes"}), "ignoreBlank must be a boolean"),
-            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"inputTitle":4}), "inputTitle must be a string"),
-            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":4}), "errorStyle must be a string"),
-            (json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":"critical"}), "unsupported errorStyle"),
+            (
+                json!({"range":"A1","rule":{"type":"unknown"}}),
+                "unsupported validation type",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list","values":[1]}}),
+                "list values must be strings",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list"}}),
+                "list source formula is required",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"whole","formula1":"1"}}),
+                "formula1 must be a number",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"whole","operator":"equal","formula1":1.5}}),
+                "signed 32-bit integers",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"whole","operator":"between","formula1":1}}),
+                "between validation requires formula2",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"textLength","formula1":-1}}),
+                "non-negative integer",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"textLength","operator":"notBetween","formula1":1}}),
+                "between textLength validation requires formula2",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"date","operator":"between","formula1":1}}),
+                "between date validation requires formula2",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"date","operator":"unknown","formula1":"TODAY()"}}),
+                "unsupported validation operator",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"custom"}}),
+                "custom validation formula1 is required",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"custom","formula1":"SUM(A1)"}}),
+                "must begin with =",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"ignoreBlank":"yes"}),
+                "ignoreBlank must be a boolean",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"inputTitle":4}),
+                "inputTitle must be a string",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":4}),
+                "errorStyle must be a string",
+            ),
+            (
+                json!({"range":"A1","rule":{"type":"list","formula1":"A1"},"errorStyle":"critical"}),
+                "unsupported errorStyle",
+            ),
         ];
         cases.push((
             json!({"range":"A1","rule":{"type":"custom","formula1":format!("={}", "x".repeat(8192))}}),
@@ -1284,7 +1346,11 @@ mod tests {
         for (input, expected) in cases {
             let error = write_data_validation(worksheet, &input).unwrap_err();
             assert_eq!(error.code, "invalid_data_validation", "{input}");
-            assert!(error.message.contains(expected), "{input}: {}", error.message);
+            assert!(
+                error.message.contains(expected),
+                "{input}: {}",
+                error.message
+            );
         }
 
         write_data_validation(

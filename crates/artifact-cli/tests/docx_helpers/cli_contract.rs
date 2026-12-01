@@ -20,7 +20,11 @@ fn docx_render_uses_betteroffice_without_the_managed_runtime() {
         .env("RUXEX_RUNTIME_ROOT", "")
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(String::from_utf8_lossy(&output.stdout).contains("BetterOffice"));
     assert!(output_dir.join("style-lint-1.png").is_file());
 }
@@ -47,7 +51,11 @@ fn docx_compare_uses_betteroffice_without_the_managed_runtime() {
         .env("RUXEX_RUNTIME_ROOT", "")
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["imageDiffAvailable"], true);
     assert!(output_dir.join("page-001-diff.png").is_file());

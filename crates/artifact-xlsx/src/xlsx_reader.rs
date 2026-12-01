@@ -13,14 +13,14 @@ mod shared_formulas;
 #[path = "xlsx_styles.rs"]
 mod xlsx_styles;
 use self::dates::excel_serial_to_json;
+#[cfg(test)]
+pub(super) use self::xlsx_styles::read_default_format;
 use self::xlsx_styles::{
     StyleCatalog, is_default_writer_theme, read_style_catalog, style_color, theme_rgb,
 };
+pub(super) use array_formulas::read_xlsx_array_formulas;
 #[cfg(test)]
 pub(super) use conditional_formats::conditional_dxf_format;
-#[cfg(test)]
-pub(super) use self::xlsx_styles::read_default_format;
-pub(super) use array_formulas::read_xlsx_array_formulas;
 pub(super) use dates::iso_datetime_to_excel_serial;
 #[cfg(test)]
 pub(super) use lossiness::read_lossy_features;
@@ -122,7 +122,8 @@ pub fn read_xlsx(input_path: &str) -> Result<Value, ArtifactError> {
     let preservable_pivot_tables =
         super::xlsx_pivot_preservation::has_preservable_pivot_tables(input_path)?;
     let preservable_hyperlinks = super::xlsx_hyperlinks::preservable_hyperlinks(input_path)?;
-    let preservable_external_links = super::xlsx_external_links::preservable_external_links(input_path)?;
+    let preservable_external_links =
+        super::xlsx_external_links::preservable_external_links(input_path)?;
     let lossy_features = lossiness::read_lossy_features(input_path)?;
     Ok(json!({
         "ok": true,
@@ -1099,10 +1100,11 @@ fn read_xlsx_formulas(
                 let formula = body[formula_open_end + 1..].find("</f>").map(|end| {
                     decode_xml_attribute(&body[formula_open_end + 1..formula_open_end + 1 + end])
                 });
-                let formula_attributes = ooxml::elements(&body[formula_start..formula_open_end + 1], "f")
-                    .into_iter()
-                    .next()
-                    .unwrap_or_default();
+                let formula_attributes =
+                    ooxml::elements(&body[formula_start..formula_open_end + 1], "f")
+                        .into_iter()
+                        .next()
+                        .unwrap_or_default();
                 if formula_attributes.get("t").map(String::as_str) != Some("shared")
                     && let Some(formula) = formula
                 {

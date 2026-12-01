@@ -9,7 +9,16 @@ export type BrowserToolCall = {
   arguments: unknown;
 };
 
-const SUPPORTED_TOOLS = new Set(["get_state", "snapshot", "navigate", "click", "fill", "press", "scroll", "screenshot"]);
+const SUPPORTED_TOOLS = new Set([
+  "get_state",
+  "snapshot",
+  "navigate",
+  "click",
+  "fill",
+  "press",
+  "scroll",
+  "screenshot",
+]);
 
 export async function dispatchBrowserToolCall(call: BrowserToolCall): Promise<v2.DynamicToolCallResponse> {
   if (call.namespace !== BROWSER_USE_NAMESPACE || !SUPPORTED_TOOLS.has(call.tool)) {

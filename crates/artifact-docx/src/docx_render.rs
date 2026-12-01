@@ -25,7 +25,10 @@ pub(super) fn render_command(args: &[String]) -> Result<Value, ArtifactError> {
     let flags = cli::parse_flags(args)?;
     for (flag, _) in &flags {
         if !matches!(flag.as_str(), "input" | "output-dir" | "dpi" | "--json") {
-            return Err(ArtifactError::new("invalid_arguments", format!("unknown flag: --{flag}")));
+            return Err(ArtifactError::new(
+                "invalid_arguments",
+                format!("unknown flag: --{flag}"),
+            ));
         }
     }
     let input = cli::required_flag(&flags, "input")?;
@@ -38,7 +41,9 @@ pub(super) fn render_command(args: &[String]) -> Result<Value, ArtifactError> {
         .parse::<u32>()
         .ok()
         .filter(|dpi| (72..=600).contains(dpi))
-        .ok_or_else(|| ArtifactError::new("invalid_arguments", "--dpi must be between 72 and 600"))?;
+        .ok_or_else(|| {
+            ArtifactError::new("invalid_arguments", "--dpi must be between 72 and 600")
+        })?;
     let pages = render(input, output_dir, dpi)?;
     Ok(json!({ "ok": true, "pages": pages, "dpi": dpi, "renderer": "BetterOffice" }))
 }
@@ -110,8 +115,16 @@ fn compare_with_betteroffice(
     let temp = temporary_directory("compare")?;
     let staged = temp.0.join("results");
     fs::create_dir(&staged).map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
-    let before_pages = render(before.to_string_lossy().as_ref(), temp.0.join("before").to_string_lossy().as_ref(), dpi)?;
-    let after_pages = render(after.to_string_lossy().as_ref(), temp.0.join("after").to_string_lossy().as_ref(), dpi)?;
+    let before_pages = render(
+        before.to_string_lossy().as_ref(),
+        temp.0.join("before").to_string_lossy().as_ref(),
+        dpi,
+    )?;
+    let after_pages = render(
+        after.to_string_lossy().as_ref(),
+        temp.0.join("after").to_string_lossy().as_ref(),
+        dpi,
+    )?;
     let old_lines = paragraph_text_lines(&before)?;
     let new_lines = paragraph_text_lines(&after)?;
     let text_diff = similar::TextDiff::from_lines(
@@ -272,49 +285,89 @@ fn render(input_path: &str, output_dir: &str, dpi: u32) -> Result<Vec<PathBuf>, 
     let source = Path::new(input_path)
         .canonicalize()
         .map_err(|error| ArtifactError::new("invalid_arguments", error.to_string()))?;
-    if !source.is_file() || !source.extension().is_some_and(|extension| {
-        extension.eq_ignore_ascii_case("docx") || extension.eq_ignore_ascii_case("docm")
-    }) {
-        return Err(ArtifactError::new("invalid_arguments", "input must be a regular .docx or .docm file"));
+    if !source.is_file()
+        || !source.extension().is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("docx") || extension.eq_ignore_ascii_case("docm")
+        })
+    {
+        return Err(ArtifactError::new(
+            "invalid_arguments",
+            "input must be a regular .docx or .docm file",
+        ));
     }
     let destination = Path::new(output_dir)
         .canonicalize()
-        .or_else(|_| { fs::create_dir_all(output_dir)?; Path::new(output_dir).canonicalize() })
+        .or_else(|_| {
+            fs::create_dir_all(output_dir)?;
+            Path::new(output_dir).canonicalize()
+        })
         .map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
-    let stem = source.file_stem().and_then(|stem| stem.to_str()).unwrap_or("document");
-    let output_pages = (1..=10_000).map(|number| destination.join(format!("{stem}-{number}.png"))).collect::<Vec<_>>();
+    let stem = source
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("document");
+    let output_pages = (1..=10_000)
+        .map(|number| destination.join(format!("{stem}-{number}.png")))
+        .collect::<Vec<_>>();
     if output_pages.iter().any(|page| page.exists()) {
-        return Err(ArtifactError::new("invalid_arguments", "one or more page images already exist in the output directory"));
+        return Err(ArtifactError::new(
+            "invalid_arguments",
+            "one or more page images already exist in the output directory",
+        ));
     }
     let temp = temporary_directory("render")?;
     let render_source = normalized_docx_copy(&source, &temp.0)?;
-    let bytes = fs::read(&render_source).map_err(|error| ArtifactError::new("ooxml_read_error", error.to_string()))?;
+    let bytes = fs::read(&render_source)
+        .map_err(|error| ArtifactError::new("ooxml_read_error", error.to_string()))?;
     let document = betteroffice_docx::Document::open(&bytes).map_err(|error| {
-        ArtifactError::new("render_failed", format!("BetterOffice could not open the DOCX: {error}"))
+        ArtifactError::new(
+            "render_failed",
+            format!("BetterOffice could not open the DOCX: {error}"),
+        )
     })?;
-    let options = betteroffice_docx::RenderOptions { scale: dpi as f32 / 96.0 };
+    let options = betteroffice_docx::RenderOptions {
+        scale: dpi as f32 / 96.0,
+    };
     let mut staged = Vec::new();
     for page in 0..10_000 {
         match document.render_png(betteroffice_docx::PngTarget { page }, &options) {
             Ok(rendered) => {
                 let path = temp.0.join(format!("{stem}-{}.png", page + 1));
-                fs::write(&path, rendered.bytes).map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
+                fs::write(&path, rendered.bytes)
+                    .map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
                 staged.push(path);
             }
-            Err(betteroffice_docx::Error::Render(message)) if message == format!("page ordinal {page} is out of range") => break,
-            Err(error) => return Err(ArtifactError::new("render_failed", format!("BetterOffice could not render page {}: {error}", page + 1))),
+            Err(betteroffice_docx::Error::Render(message))
+                if message == format!("page ordinal {page} is out of range") =>
+            {
+                break;
+            }
+            Err(error) => {
+                return Err(ArtifactError::new(
+                    "render_failed",
+                    format!("BetterOffice could not render page {}: {error}", page + 1),
+                ));
+            }
         }
     }
     if staged.is_empty() {
-        return Err(ArtifactError::new("render_failed", "BetterOffice rendered no document pages"));
+        return Err(ArtifactError::new(
+            "render_failed",
+            "BetterOffice rendered no document pages",
+        ));
     }
     if staged.len() == 10_000 {
-        return Err(ArtifactError::new("render_failed", "document exceeded the 10,000 page rendering limit"));
+        return Err(ArtifactError::new(
+            "render_failed",
+            "document exceeded the 10,000 page rendering limit",
+        ));
     }
     let mut copied = Vec::new();
     for (source_page, target_page) in staged.iter().zip(&output_pages) {
         if let Err(error) = fs::copy(source_page, target_page) {
-            for path in copied { let _ = fs::remove_file(path); }
+            for path in copied {
+                let _ = fs::remove_file(path);
+            }
             return Err(ArtifactError::new("io_error", error.to_string()));
         }
         copied.push(target_page.clone());
@@ -379,11 +432,19 @@ mod tests {
         );
         let mut archive = ZipWriter::new(File::create(path).unwrap());
         for (name, value) in [
-            ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#),
-            ("_rels/.rels", r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="document" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#),
+            (
+                "[Content_Types].xml",
+                r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#,
+            ),
+            (
+                "_rels/.rels",
+                r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="document" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#,
+            ),
             ("word/document.xml", &xml),
         ] {
-            archive.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            archive
+                .start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
             archive.write_all(value.as_bytes()).unwrap();
         }
         archive.finish().unwrap();
@@ -399,7 +460,12 @@ mod tests {
         assert_eq!(pages.len(), 1);
         let bytes = fs::read(&pages[0]).unwrap();
         assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
-        assert_eq!(render(source.to_str().unwrap(), output.to_str().unwrap(), 120).unwrap_err().code, "invalid_arguments");
+        assert_eq!(
+            render(source.to_str().unwrap(), output.to_str().unwrap(), 120)
+                .unwrap_err()
+                .code,
+            "invalid_arguments"
+        );
     }
 
     #[test]
@@ -410,7 +476,13 @@ mod tests {
         write_docx(&before, "Old paragraph");
         write_docx(&after, "New paragraph");
         let output = temporary.0.join("comparison");
-        let report = compare_with_betteroffice(before.to_str().unwrap(), after.to_str().unwrap(), output.to_str().unwrap(), 120).unwrap();
+        let report = compare_with_betteroffice(
+            before.to_str().unwrap(),
+            after.to_str().unwrap(),
+            output.to_str().unwrap(),
+            120,
+        )
+        .unwrap();
         assert_eq!(report["textChanged"], true);
         assert_eq!(report["pageCounts"]["before"], 1);
         assert_eq!(report["pageCounts"]["after"], 1);
@@ -430,7 +502,12 @@ mod tests {
         let temporary = temporary_directory("zip-repair-test").unwrap();
         let source = temporary.0.join("source.docx");
         let mut archive = ZipWriter::new(File::create(&source).unwrap());
-        archive.start_file("word\\document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+        archive
+            .start_file(
+                "word\\document.xml",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
         archive.write_all(b"<document/>").unwrap();
         archive.finish().unwrap();
         let work = temporary.0.join("work");
@@ -443,7 +520,9 @@ mod tests {
         let collision = temporary.0.join("collision.docx");
         let mut archive = ZipWriter::new(File::create(&collision).unwrap());
         for name in ["word/document.xml", "word\\document.xml"] {
-            archive.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            archive
+                .start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
             archive.write_all(b"<document/>").unwrap();
         }
         archive.finish().unwrap();

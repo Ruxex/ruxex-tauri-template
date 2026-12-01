@@ -669,7 +669,12 @@ mod tests {
         assert_eq!(title["options"]["fill"]["pattern"]["type"], "percent20");
         assert_eq!(title["options"]["line"]["fill"], "#445566");
         assert_eq!(title["options"]["line"]["width"], 2.0);
-        assert!(title["options"]["shadow"].as_str().unwrap().contains("#000000/50"));
+        assert!(
+            title["options"]["shadow"]
+                .as_str()
+                .unwrap()
+                .contains("#000000/50")
+        );
 
         let connector = &objects[1];
         assert_eq!(connector["shape"], "line");
@@ -680,7 +685,10 @@ mod tests {
 
         let table = &objects[2];
         assert_eq!(table["kind"], "table");
-        assert_eq!(table["options"]["style"], "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
+        assert_eq!(
+            table["options"]["style"],
+            "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"
+        );
         assert_eq!(table["options"]["columnWidths"], json!([2.0, 2.0]));
         assert_eq!(table["options"]["rowHeights"], json!([1.0]));
         assert_eq!(table["cellOptions"][0][0]["fill"], "#ABCDEF");

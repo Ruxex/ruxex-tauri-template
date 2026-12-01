@@ -178,26 +178,48 @@ mod tests {
         assert_eq!(parsed["type"], json!("gradient"));
         assert_eq!(parsed["gradientKind"], json!("linear"));
         assert_eq!(parsed["angleDeg"], json!(90.0));
-        assert_eq!(parsed["stops"], json!([
-            {"offset":0.0,"color":"#FF0000/0.5"}, {"offset":100000.0,"color":"#0000FF"}
-        ]));
+        assert_eq!(
+            parsed["stops"],
+            json!([
+                {"offset":0.0,"color":"#FF0000/0.5"}, {"offset":100000.0,"color":"#0000FF"}
+            ])
+        );
 
         let path = r#"<p:spPr><a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="000000"/></a:gs><a:gs pos="1"><a:srgbClr val="FFFFFF"/></a:gs></a:gsLst><a:path/></a:gradFill></p:spPr>"#;
-        assert_eq!(presentation_gradient_fill(path).unwrap()["gradientKind"], json!("path"));
+        assert_eq!(
+            presentation_gradient_fill(path).unwrap()["gradientKind"],
+            json!("path")
+        );
         assert!(presentation_gradient_fill("<p:spPr/>").is_none());
     }
 
     #[test]
     fn fill_import_supports_solid_scheme_pattern_and_no_fill_variants() {
-        assert_eq!(presentation_import_fill("<a:solidFill><a:srgbClr val=\"1A2B3C\"/></a:solidFill>"), Some(json!("#1A2B3C")));
-        assert_eq!(presentation_import_fill("<a:solidFill><a:schemeClr val=\"accent2\"/></a:solidFill>"), Some(json!("accent2")));
+        assert_eq!(
+            presentation_import_fill("<a:solidFill><a:srgbClr val=\"1A2B3C\"/></a:solidFill>"),
+            Some(json!("#1A2B3C"))
+        );
+        assert_eq!(
+            presentation_import_fill("<a:solidFill><a:schemeClr val=\"accent2\"/></a:solidFill>"),
+            Some(json!("accent2"))
+        );
         assert_eq!(presentation_import_fill("<a:noFill/>"), Some(json!("none")));
-        assert_eq!(presentation_import_fill("<a:pattFill prst=\"diagCross\"><a:fgClr><a:srgbClr val=\"123456\"/></a:fgClr></a:pattFill>"), Some(json!({
-            "type":"solid","color":"#FFFFFF","pattern":{"type":"diagonalCross","color":"#123456"}
-        })));
-        assert_eq!(presentation_import_fill("<a:pattFill prst=\"pct20\"><a:bgClr><a:srgbClr val=\"ABCDEF\"/></a:bgClr></a:pattFill>"), Some(json!({
-            "type":"solid","color":"#ABCDEF","pattern":{"type":"percent20","color":"#000000"}
-        })));
+        assert_eq!(
+            presentation_import_fill(
+                "<a:pattFill prst=\"diagCross\"><a:fgClr><a:srgbClr val=\"123456\"/></a:fgClr></a:pattFill>"
+            ),
+            Some(json!({
+                "type":"solid","color":"#FFFFFF","pattern":{"type":"diagonalCross","color":"#123456"}
+            }))
+        );
+        assert_eq!(
+            presentation_import_fill(
+                "<a:pattFill prst=\"pct20\"><a:bgClr><a:srgbClr val=\"ABCDEF\"/></a:bgClr></a:pattFill>"
+            ),
+            Some(json!({
+                "type":"solid","color":"#ABCDEF","pattern":{"type":"percent20","color":"#000000"}
+            }))
+        );
         assert!(presentation_import_fill("<a:unsupportedFill/>").is_none());
     }
 }

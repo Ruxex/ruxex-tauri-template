@@ -1,7 +1,7 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
 #[cfg(debug_assertions)]
 use std::path::Path;
+use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {

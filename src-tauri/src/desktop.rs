@@ -505,11 +505,7 @@ fn install_or_update_development_artifact_tools(skills_dir: &Path) -> Result<(),
     let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../target/development-artifact-runtime/ruxex-resources");
     let target_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug");
-    install_or_update_development_artifact_tools_at(
-        skills_dir,
-        &development_resources,
-        &target_dir,
-    )
+    install_or_update_development_artifact_tools_at(skills_dir, &development_resources, &target_dir)
 }
 
 #[cfg(debug_assertions)]
@@ -624,7 +620,8 @@ fn artifact_runtime_version_matches(source: &Path, destination: &Path) -> Result
 }
 
 fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, String> {
-    if !artifact_runtime_version_matches(source, destination)? || destination.join("python").exists()
+    if !artifact_runtime_version_matches(source, destination)?
+        || destination.join("python").exists()
     {
         return Ok(false);
     }
@@ -632,7 +629,11 @@ fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, S
         .map_err(|error| format!("failed to read artifact runtime manifest: {error}"))?;
     let manifest: serde_json::Value = serde_json::from_slice(&source_manifest)
         .map_err(|error| format!("failed to parse artifact runtime manifest: {error}"))?;
-    if manifest.get("schemaVersion").and_then(serde_json::Value::as_u64) != Some(3) {
+    if manifest
+        .get("schemaVersion")
+        .and_then(serde_json::Value::as_u64)
+        != Some(3)
+    {
         return Ok(false);
     }
     for (manifest_path, relative) in [
@@ -825,8 +826,7 @@ mod tests {
         TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree,
         install_or_update_development_artifact_tools_at, install_vendored_artifact_runtime,
         product_identity, read_image_file_from_roots, read_image_file_sync,
-        ruxex_home_from_user_home,
-        select_vendored_skills_source, sync_vendored_skills,
+        ruxex_home_from_user_home, select_vendored_skills_source, sync_vendored_skills,
     };
     use crate::desktop_config::DesktopConfig;
     use crate::marketplace_assets::{
@@ -1129,7 +1129,11 @@ mod tests {
         let mut manifest: serde_json::Value =
             serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
         manifest["buildId"] = serde_json::json!("next");
-        fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
+        fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
         fs::write(&runtime_marker, "preserved").unwrap();
         let staged = sync_vendored_skills(&source, &home).unwrap();
         install_vendored_artifact_runtime(&source, &staged).unwrap();
@@ -1184,8 +1188,8 @@ mod tests {
         fs::create_dir_all(development_resources.join("node/bin")).unwrap();
         fs::write(development_resources.join("node/bin/node"), "node").unwrap();
         for package in ["pptxgenjs", "docx"] {
-            let manifest = development_resources
-                .join(format!("node/node_modules/{package}/package.json"));
+            let manifest =
+                development_resources.join(format!("node/node_modules/{package}/package.json"));
             fs::create_dir_all(manifest.parent().unwrap()).unwrap();
             fs::write(manifest, "{}\n").unwrap();
         }

@@ -39,8 +39,8 @@ mod xlsx_images;
 mod xlsx_notes;
 mod xlsx_pivot_preservation;
 mod xlsx_pivot_tables;
-mod xlsx_reader;
 mod xlsx_print_area;
+mod xlsx_reader;
 mod xlsx_shapes;
 mod xlsx_sparklines;
 mod xlsx_writer;
@@ -59,19 +59,29 @@ pub use xlsx_writer::create_xlsx;
 #[cfg(test)]
 pub(crate) use xlsx_writer::*;
 
-pub fn render_xlsx(input_path: &str, output_path: &str, scale: f32) -> Result<Value, ArtifactError> {
+pub fn render_xlsx(
+    input_path: &str,
+    output_path: &str,
+    scale: f32,
+) -> Result<Value, ArtifactError> {
     if !scale.is_finite() || !(0.5..=2.0).contains(&scale) {
         return Err(ArtifactError::new(
             "invalid_render_options",
             "render scale must be between 0.5 and 2",
         ));
     }
-    let bytes = fs::read(input_path).map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
+    let bytes =
+        fs::read(input_path).map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
     let workbook = betteroffice_xlsx::Workbook::open_recalculated(
         &bytes,
         betteroffice_xlsx::CalculationOptions::default(),
     )
-    .map_err(|error| ArtifactError::new("render_error", format!("BetterOffice could not open the XLSX: {error}")))?;
+    .map_err(|error| {
+        ArtifactError::new(
+            "render_error",
+            format!("BetterOffice could not open the XLSX: {error}"),
+        )
+    })?;
     let png = workbook
         .render_sheet(
             betteroffice_xlsx::SheetId(0),
@@ -80,8 +90,14 @@ pub fn render_xlsx(input_path: &str, output_path: &str, scale: f32) -> Result<Va
                 ..Default::default()
             },
         )
-        .map_err(|error| ArtifactError::new("render_error", format!("BetterOffice could not render the worksheet: {error}")))?;
-    fs::write(output_path, &png.bytes).map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
+        .map_err(|error| {
+            ArtifactError::new(
+                "render_error",
+                format!("BetterOffice could not render the worksheet: {error}"),
+            )
+        })?;
+    fs::write(output_path, &png.bytes)
+        .map_err(|error| ArtifactError::new("io_error", error.to_string()))?;
     Ok(json!({"ok": true, "outputPath": output_path, "width": png.width, "height": png.height}))
 }
 

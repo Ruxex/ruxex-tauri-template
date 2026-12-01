@@ -696,12 +696,16 @@ mod tests {
             let guard = crate::github::GH_TEST_LOCK
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
             let directory = std::env::temp_dir().join(format!("ruxex-gh-fixture-{unique}"));
             std::fs::create_dir_all(&directory).unwrap();
             let executable = directory.join("gh");
             let log_path = directory.join("calls.log");
-            let script = format!(r##"#!/bin/sh
+            let script = format!(
+                r##"#!/bin/sh
 printf '%s\n' "$*" >> '{}'
 if [ "$1" = "--version" ]; then printf 'gh version 2.60.0\n'; exit 0; fi
 if [ "$1" = "auth" ]; then exit 0; fi
@@ -712,14 +716,23 @@ case "$4" in
   search/issues) printf '{{"items":[{{"number":7,"title":"Prepare Release","html_url":"https://github.com/acme/desktop/issues/7"}},{{"number":8,"title":"Prepare Release","html_url":"https://github.com/acme/desktop/pull/8","pull_request":{{}}}}]}}' ;;
   *) exit 9 ;;
 esac
-"##, log_path.display());
+"##,
+                log_path.display()
+            );
             std::fs::write(&executable, script).unwrap();
             std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
             let previous_path = std::env::var_os("PATH").unwrap_or_default();
-            let path = std::env::join_paths(std::iter::once(directory.clone()).chain(std::env::split_paths(&previous_path))).unwrap();
+            let path = std::env::join_paths(
+                std::iter::once(directory.clone()).chain(std::env::split_paths(&previous_path)),
+            )
+            .unwrap();
             // The test-local binary only shadows `gh`; the original PATH remains available.
             unsafe { std::env::set_var("PATH", path) };
-            Self { directory, previous_path, _guard: guard }
+            Self {
+                directory,
+                previous_path,
+                _guard: guard,
+            }
         }
 
         fn calls(&self) -> String {
@@ -755,12 +768,23 @@ esac
     #[cfg(unix)]
     impl TestRepo {
         fn new() -> Self {
-            let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
             let path = std::env::temp_dir().join(format!("ruxex-issue-batch-{unique}"));
             std::fs::create_dir_all(&path).unwrap();
             let run = |args: &[&str]| {
-                let output = Command::new("git").args(args).current_dir(&path).output().unwrap();
-                assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+                let output = Command::new("git")
+                    .args(args)
+                    .current_dir(&path)
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
             };
             run(&["init", "--quiet"]);
             run(&["config", "user.name", "Issue Draft Test"]);
@@ -768,7 +792,12 @@ esac
             std::fs::write(path.join("README.md"), "draft test repository\n").unwrap();
             run(&["add", "README.md"]);
             run(&["commit", "--quiet", "-m", "initial"]);
-            run(&["remote", "add", "origin", "https://github.com/acme/desktop.git"]);
+            run(&[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/acme/desktop.git",
+            ]);
             Self(path)
         }
     }
@@ -782,7 +811,12 @@ esac
 
     #[test]
     fn creation_order_places_dependencies_first_and_reports_cycles() {
-        let drafts = [draft("release", &["api", "docs"]), draft("docs", &[]), draft("api", &["schema"]), draft("schema", &[])];
+        let drafts = [
+            draft("release", &["api", "docs"]),
+            draft("docs", &[]),
+            draft("api", &["schema"]),
+            draft("schema", &[]),
+        ];
         let (order, cycles) = topological_order(&drafts);
         let position = |id| order.iter().position(|item| item == id).unwrap();
         assert!(position("schema") < position("api"));
@@ -790,7 +824,12 @@ esac
         assert!(position("docs") < position("release"));
         assert!(cycles.is_empty());
 
-        let cyclic = [draft("first", &["second"]), draft("second", &["third"]), draft("third", &["first"]), draft("independent", &[])];
+        let cyclic = [
+            draft("first", &["second"]),
+            draft("second", &["third"]),
+            draft("third", &["first"]),
+            draft("independent", &[]),
+        ];
         let (order, cycles) = topological_order(&cyclic);
         assert_eq!(cycles, vec!["first", "second", "third"]);
         assert!(order.contains(&"independent".to_owned()));
@@ -801,10 +840,18 @@ esac
         let mut issue = draft("task", &[]);
         issue.labels = vec![" bug ".to_owned(), "feature".to_owned(), "bug".to_owned()];
         issue.priority_label = Some(" P1 ".to_owned());
-        issue.assignees = vec![" alice ".to_owned(), "".to_owned(), "bob".to_owned(), "alice".to_owned()];
+        issue.assignees = vec![
+            " alice ".to_owned(),
+            "".to_owned(),
+            "bob".to_owned(),
+            "alice".to_owned(),
+        ];
         assert_eq!(effective_labels(&issue), vec!["P1", "bug", "feature"]);
         assert_eq!(effective_assignees(&issue), vec!["alice", "bob"]);
-        assert_eq!(normalize_title("  Fix   Broken   Login "), "fix broken login");
+        assert_eq!(
+            normalize_title("  Fix   Broken   Login "),
+            "fix broken login"
+        );
     }
 
     #[test]
@@ -821,7 +868,11 @@ esac
     #[test]
     fn validation_checks_repository_metadata_dependencies_and_possible_duplicates() {
         let _gh = GhFixture::new();
-        let target = RemoteTarget { host: "github.com".to_owned(), owner: "acme".to_owned(), repository: "desktop".to_owned() };
+        let target = RemoteTarget {
+            host: "github.com".to_owned(),
+            owner: "acme".to_owned(),
+            repository: "desktop".to_owned(),
+        };
         let mut first = draft("prepare", &[]);
         first.title = "Prepare Release".to_owned();
         first.labels = vec![" bug ".to_owned()];
@@ -834,14 +885,21 @@ esac
         let validation = validate_drafts(&target, Path::new("/"), &[second, first]).unwrap();
         assert!(validation.valid, "{:?}", validation.errors);
         assert_eq!(validation.creation_order, vec!["prepare", "ship"]);
-        assert_eq!(validation.duplicates, vec![GitHubIssueDuplicate {
-            draft_id: "prepare".to_owned(),
-            number: 7,
-            title: "Prepare Release".to_owned(),
-            html_url: "https://github.com/acme/desktop/issues/7".to_owned(),
-        }]);
+        assert_eq!(
+            validation.duplicates,
+            vec![GitHubIssueDuplicate {
+                draft_id: "prepare".to_owned(),
+                number: 7,
+                title: "Prepare Release".to_owned(),
+                html_url: "https://github.com/acme/desktop/issues/7".to_owned(),
+            }]
+        );
         assert_eq!(validation.warnings.len(), 1);
-        assert!(validation.warnings[0].message.contains("priority is represented"));
+        assert!(
+            validation.warnings[0]
+                .message
+                .contains("priority is represented")
+        );
     }
 
     #[cfg(unix)]
@@ -874,7 +932,14 @@ esac
         let validation = validate_drafts(
             &target,
             Path::new("/"),
-            &[malformed, duplicate, duplicate_id, too_long, cycle_a, cycle_b],
+            &[
+                malformed,
+                duplicate,
+                duplicate_id,
+                too_long,
+                cycle_a,
+                cycle_b,
+            ],
         )
         .unwrap();
         assert!(!validation.valid);
@@ -893,13 +958,26 @@ esac
             "milestone `Missing Sprint` does not exist",
         ] {
             assert!(
-                validation.errors.iter().any(|problem| problem.message.contains(expected)),
+                validation
+                    .errors
+                    .iter()
+                    .any(|problem| problem.message.contains(expected)),
                 "missing {expected}: {:?}",
                 validation.errors
             );
         }
-        assert!(validation.warnings.iter().any(|problem| problem.message.contains("priority is represented")));
-        assert!(validation.duplicates.iter().any(|duplicate| duplicate.number == 7));
+        assert!(
+            validation
+                .warnings
+                .iter()
+                .any(|problem| problem.message.contains("priority is represented"))
+        );
+        assert!(
+            validation
+                .duplicates
+                .iter()
+                .any(|duplicate| duplicate.number == 7)
+        );
     }
 
     #[cfg(unix)]
@@ -928,12 +1006,22 @@ esac
         )
         .unwrap();
 
-        assert_eq!(result.created.iter().map(|issue| issue.draft_id.as_str()).collect::<Vec<_>>(), ["prepare", "ship"]);
+        assert_eq!(
+            result
+                .created
+                .iter()
+                .map(|issue| issue.draft_id.as_str())
+                .collect::<Vec<_>>(),
+            ["prepare", "ship"]
+        );
         assert_eq!(result.created[0].number, 20);
         assert_eq!(result.failure, None);
         assert!(result.remaining_draft_ids.is_empty());
         let calls = gh.calls();
-        let create_calls = calls.lines().filter(|line| line.contains("repos/acme/desktop/issues --method POST")).collect::<Vec<_>>();
+        let create_calls = calls
+            .lines()
+            .filter(|line| line.contains("repos/acme/desktop/issues --method POST"))
+            .collect::<Vec<_>>();
         assert_eq!(create_calls.len(), 2);
         assert!(create_calls[0].contains("title=Prepare Release"));
         assert!(create_calls[1].contains("title=Ship Release"));

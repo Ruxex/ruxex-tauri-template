@@ -299,7 +299,8 @@ mod tests {
         assert!(canonical_protection_mode("password").is_err());
         assert_eq!(protection_xml("off"), "");
 
-        let settings = "<w:settings><w:documentProtection w:edit=\"forms\"/><w:compat/></w:settings>";
+        let settings =
+            "<w:settings><w:documentProtection w:edit=\"forms\"/><w:compat/></w:settings>";
         let updated = set_protection_xml(settings, "comments").unwrap();
         assert!(updated.contains("w:edit=\"comments\""));
         assert!(!updated.contains("w:edit=\"forms\""));
@@ -317,20 +318,27 @@ mod tests {
 
     #[test]
     fn settings_package_declarations_are_added_idempotently_and_reject_conflicts() {
-        let types = "<Types><Override PartName=\"/word/document.xml\" ContentType=\"document\"/></Types>";
+        let types =
+            "<Types><Override PartName=\"/word/document.xml\" ContentType=\"document\"/></Types>";
         let (with_settings_type, added) = ensure_settings_content_type(types).unwrap();
         assert!(added);
         assert!(with_settings_type.contains("/word/settings.xml"));
         assert!(!ensure_settings_content_type(&with_settings_type).unwrap().1);
         let (repaired_type, added) = ensure_settings_content_type(
             "<Types><Override PartName=\"/word/settings.xml\" ContentType=\"wrong\"/></Types>",
-        ).unwrap();
+        )
+        .unwrap();
         assert!(added);
         assert!(repaired_type.contains("wordprocessingml.settings+xml"));
         assert!(ensure_settings_content_type(
             "<Types><Override PartName=\"/word/settings.xml\"/><Override PartName=\"/word/settings.xml\"/></Types>"
         ).is_err());
-        assert!(ensure_settings_content_type("<Types/>").unwrap().0.contains("<Types>"));
+        assert!(
+            ensure_settings_content_type("<Types/>")
+                .unwrap()
+                .0
+                .contains("<Types>")
+        );
 
         let relationships = "<Relationships><Relationship Id=\"rId1\" Type=\"other\" Target=\"other.xml\"/></Relationships>";
         let (with_settings_rel, added) = ensure_settings_relationship(relationships).unwrap();

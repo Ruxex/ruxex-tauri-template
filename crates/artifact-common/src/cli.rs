@@ -72,7 +72,10 @@ mod tests {
             ]
         );
         assert_eq!(required_flag(&flags, "input").unwrap(), "report.docx");
-        assert_eq!(required_flag(&flags, "output").unwrap_err().code, "invalid_arguments");
+        assert_eq!(
+            required_flag(&flags, "output").unwrap_err().code,
+            "invalid_arguments"
+        );
         reject_unknown_flags(&args(&["--json"])).unwrap();
     }
 

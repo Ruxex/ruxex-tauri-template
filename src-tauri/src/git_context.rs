@@ -193,7 +193,10 @@ mod tests {
             fs::create_dir_all(&path).unwrap();
             git(&path, &["init", "--quiet"]);
             git(&path, &["config", "user.name", "Ruxex Test"]);
-            git(&path, &["config", "user.email", "ruxex-test@example.invalid"]);
+            git(
+                &path,
+                &["config", "user.email", "ruxex-test@example.invalid"],
+            );
             fs::write(path.join("README.md"), "initial line\nsecond line\n").unwrap();
             git(&path, &["add", "README.md"]);
             git(&path, &["commit", "--quiet", "-m", "initial"]);
@@ -227,10 +230,21 @@ mod tests {
 
         let context = workspace_context(&repository.0).unwrap();
 
-        assert_eq!(context.workspace_root, repository.0.canonicalize().unwrap().display().to_string());
-        assert_eq!(context.repository_root.as_deref(), Some(context.workspace_root.as_str()));
+        assert_eq!(
+            context.workspace_root,
+            repository.0.canonicalize().unwrap().display().to_string()
+        );
+        assert_eq!(
+            context.repository_root.as_deref(),
+            Some(context.workspace_root.as_str())
+        );
         assert!(context.branch.is_some());
-        assert!(context.head_commit.as_ref().is_some_and(|sha| sha.len() >= 40));
+        assert!(
+            context
+                .head_commit
+                .as_ref()
+                .is_some_and(|sha| sha.len() >= 40)
+        );
         assert!(!context.is_linked_worktree);
         assert!(context.has_uncommitted_changes);
         assert_eq!(context.diff.as_ref().map(|diff| diff.files), Some(1));

@@ -2,7 +2,10 @@ use std::{
     collections::HashMap,
     fs, io,
     path::{Path, PathBuf},
-    sync::{Arc, atomic::{AtomicU64, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -12,7 +15,7 @@ use tauri::{AppHandle, Manager, State};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-    sync::{mpsc, oneshot, Mutex},
+    sync::{Mutex, mpsc, oneshot},
 };
 
 use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
@@ -43,28 +46,48 @@ impl BrowserUseState {
         let message = serde_json::json!({
             "kind": "call", "requestId": "", "tool": tool, "arguments": arguments
         });
-        let encoded_size = serde_json::to_vec(&message).map(|bytes| bytes.len()).unwrap_or(usize::MAX);
+        let encoded_size = serde_json::to_vec(&message)
+            .map(|bytes| bytes.len())
+            .unwrap_or(usize::MAX);
         if encoded_size > MAX_TOOL_REQUEST_BYTES {
-            return Err(command_error(DesktopAppServerErrorKind::Transport, "BrowserUse request exceeds the Native Messaging size limit"));
+            return Err(command_error(
+                DesktopAppServerErrorKind::Transport,
+                "BrowserUse request exceeds the Native Messaging size limit",
+            ));
         }
         let sender = self.outgoing.lock().await.clone().ok_or_else(|| {
-            command_error(DesktopAppServerErrorKind::Initialization, "Chrome BrowserUse extension is not connected")
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                "Chrome BrowserUse extension is not connected",
+            )
         })?;
         let id = self.next_id.fetch_add(1, Ordering::Relaxed).to_string();
         let (reply, receiver) = oneshot::channel();
         self.pending.lock().await.insert(id.clone(), reply);
-        if sender.send(serde_json::json!({
-            "kind": "call", "requestId": id, "tool": tool, "arguments": arguments
-        })).is_err() {
+        if sender
+            .send(serde_json::json!({
+                "kind": "call", "requestId": id, "tool": tool, "arguments": arguments
+            }))
+            .is_err()
+        {
             self.pending.lock().await.remove(&id);
-            return Err(command_error(DesktopAppServerErrorKind::Transport, "Chrome BrowserUse extension disconnected"));
+            return Err(command_error(
+                DesktopAppServerErrorKind::Transport,
+                "Chrome BrowserUse extension disconnected",
+            ));
         }
         match tokio::time::timeout(Duration::from_secs(90), receiver).await {
             Ok(Ok(value)) => Ok(value),
-            Ok(Err(_)) => Err(command_error(DesktopAppServerErrorKind::Transport, "Chrome BrowserUse response channel closed")),
+            Ok(Err(_)) => Err(command_error(
+                DesktopAppServerErrorKind::Transport,
+                "Chrome BrowserUse response channel closed",
+            )),
             Err(_) => {
                 self.pending.lock().await.remove(&id);
-                Err(command_error(DesktopAppServerErrorKind::Transport, "Chrome BrowserUse operation timed out"))
+                Err(command_error(
+                    DesktopAppServerErrorKind::Transport,
+                    "Chrome BrowserUse operation timed out",
+                ))
             }
         }
     }
@@ -100,7 +123,10 @@ pub fn unregister_native_messaging_host() -> io::Result<()> {
 
 async fn run_bridge(state: BrowserUseState, path: PathBuf) -> io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
-    let descriptor = BridgeDescriptor { port: listener.local_addr()?.port(), token: create_token() };
+    let descriptor = BridgeDescriptor {
+        port: listener.local_addr()?.port(),
+        token: create_token(),
+    };
     write_descriptor(&path, &descriptor)?;
     loop {
         let (stream, _) = listener.accept().await?;
@@ -120,7 +146,10 @@ async fn serve_host(mut stream: TcpStream, state: BrowserUseState, token: &str) 
         || hello.get("token").and_then(Value::as_str) != Some(token)
         || hello.get("extensionId").and_then(Value::as_str) != Some(EXTENSION_ID)
     {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "invalid BrowserUse host handshake"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "invalid BrowserUse host handshake",
+        ));
     }
     write_message(&mut stream, &serde_json::json!({ "kind": "ready" })).await?;
     let (mut reader, mut writer) = stream.into_split();
@@ -158,27 +187,44 @@ async fn serve_host(mut stream: TcpStream, state: BrowserUseState, token: &str) 
 }
 
 pub fn run_native_messaging_host(origin: &str) -> Result<(), String> {
-    let id = origin.strip_prefix("chrome-extension://").map(|value| value.trim_end_matches('/'))
+    let id = origin
+        .strip_prefix("chrome-extension://")
+        .map(|value| value.trim_end_matches('/'))
         .ok_or_else(|| "Native Messaging caller origin is invalid".to_owned())?;
     if id != EXTENSION_ID {
         return Err("Native Messaging caller extension is not allowed".to_owned());
     }
     let descriptor: BridgeDescriptor = serde_json::from_slice(
-        &fs::read(bridge_config_dir().map_err(|error| error.to_string())?.join(DESCRIPTOR))
-            .map_err(|error| format!("Ruxex Desktop bridge is unavailable: {error}"))?
-    ).map_err(|error| format!("Ruxex Desktop bridge descriptor is invalid: {error}"))?;
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()
+        &fs::read(
+            bridge_config_dir()
+                .map_err(|error| error.to_string())?
+                .join(DESCRIPTOR),
+        )
+        .map_err(|error| format!("Ruxex Desktop bridge is unavailable: {error}"))?,
+    )
+    .map_err(|error| format!("Ruxex Desktop bridge descriptor is invalid: {error}"))?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
         .map_err(|error| error.to_string())?;
     runtime.block_on(relay_native_messaging(id, descriptor))
 }
 
 async fn relay_native_messaging(id: &str, descriptor: BridgeDescriptor) -> Result<(), String> {
-    let mut stream = TcpStream::connect(("127.0.0.1", descriptor.port)).await
+    let mut stream = TcpStream::connect(("127.0.0.1", descriptor.port))
+        .await
         .map_err(|error| format!("Ruxex Desktop is not running: {error}"))?;
-    write_message(&mut stream, &serde_json::json!({
-        "kind": "hello", "token": descriptor.token, "extensionId": id
-    })).await.map_err(|error| error.to_string())?;
-    let ready = read_message(&mut stream).await.map_err(|error| error.to_string())?;
+    write_message(
+        &mut stream,
+        &serde_json::json!({
+            "kind": "hello", "token": descriptor.token, "extensionId": id
+        }),
+    )
+    .await
+    .map_err(|error| error.to_string())?;
+    let ready = read_message(&mut stream)
+        .await
+        .map_err(|error| error.to_string())?;
     if ready.get("kind").and_then(Value::as_str) != Some("ready") {
         return Err("Ruxex Desktop rejected the BrowserUse host".to_owned());
     }
@@ -196,17 +242,26 @@ async fn relay_native_messaging(id: &str, descriptor: BridgeDescriptor) -> Resul
 async fn read_message<R: AsyncReadExt + Unpin>(reader: &mut R) -> io::Result<Value> {
     let length = reader.read_u32_le().await? as usize;
     if length == 0 || length > MAX_MESSAGE_BYTES {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "BrowserUse message size is invalid"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "BrowserUse message size is invalid",
+        ));
     }
     let mut bytes = vec![0; length];
     reader.read_exact(&mut bytes).await?;
     serde_json::from_slice(&bytes).map_err(io::Error::other)
 }
 
-async fn write_message<W: AsyncWriteExt + Unpin>(writer: &mut W, message: &Value) -> io::Result<()> {
+async fn write_message<W: AsyncWriteExt + Unpin>(
+    writer: &mut W,
+    message: &Value,
+) -> io::Result<()> {
     let bytes = serde_json::to_vec(message).map_err(io::Error::other)?;
     if bytes.is_empty() || bytes.len() > MAX_NATIVE_HOST_OUTPUT_BYTES {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "BrowserUse message exceeds the size limit"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "BrowserUse message exceeds the size limit",
+        ));
     }
     writer.write_u32_le(bytes.len() as u32).await?;
     writer.write_all(&bytes).await?;
@@ -214,12 +269,21 @@ async fn write_message<W: AsyncWriteExt + Unpin>(writer: &mut W, message: &Value
 }
 
 fn bridge_config_dir() -> io::Result<PathBuf> {
-    dirs::config_dir().map(|path| path.join("com.ruxex.desktop").join("browser-use"))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "user config directory is unavailable"))
+    dirs::config_dir()
+        .map(|path| path.join("com.ruxex.desktop").join("browser-use"))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "user config directory is unavailable",
+            )
+        })
 }
 
 fn write_descriptor(path: &Path, descriptor: &BridgeDescriptor) -> io::Result<()> {
-    fs::write(path, serde_json::to_vec(descriptor).map_err(io::Error::other)?)?;
+    fs::write(
+        path,
+        serde_json::to_vec(descriptor).map_err(io::Error::other)?,
+    )?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -263,7 +327,10 @@ mod tests {
     #[test]
     fn descriptor_round_trips_and_is_private_on_unix() {
         let path = std::env::temp_dir().join(format!("browser-use-{}.json", create_token()));
-        let descriptor = BridgeDescriptor { port: 31_415, token: create_token() };
+        let descriptor = BridgeDescriptor {
+            port: 31_415,
+            token: create_token(),
+        };
         write_descriptor(&path, &descriptor).unwrap();
         let contents: BridgeDescriptor = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(contents.port, descriptor.port);
@@ -271,7 +338,10 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+            assert_eq!(
+                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
         }
         let _ = fs::remove_file(path);
     }
@@ -279,11 +349,17 @@ mod tests {
     #[tokio::test]
     async fn call_rejects_disconnected_and_oversized_requests_before_dispatch() {
         let state = BrowserUseState::default();
-        let error = state.call("tabs.list".to_owned(), serde_json::json!({})).await.unwrap_err();
+        let error = state
+            .call("tabs.list".to_owned(), serde_json::json!({}))
+            .await
+            .unwrap_err();
         assert!(error.message.contains("not connected"));
 
         let huge_arguments = serde_json::json!({"data":"x".repeat(MAX_TOOL_REQUEST_BYTES)});
-        let error = state.call("tabs.list".to_owned(), huge_arguments).await.unwrap_err();
+        let error = state
+            .call("tabs.list".to_owned(), huge_arguments)
+            .await
+            .unwrap_err();
         assert!(error.message.contains("size limit"));
     }
 
@@ -291,7 +367,11 @@ mod tests {
     async fn framing_rejects_empty_oversized_and_malformed_messages() {
         for (length, bytes, expected) in [
             (0_u32, Vec::new(), "size is invalid"),
-            ((MAX_MESSAGE_BYTES + 1) as u32, Vec::new(), "size is invalid"),
+            (
+                (MAX_MESSAGE_BYTES + 1) as u32,
+                Vec::new(),
+                "size is invalid",
+            ),
             (1_u32, vec![b'{'], "EOF while parsing"),
         ] {
             let (mut writer, mut reader) = tokio::io::duplex(64);
@@ -338,8 +418,16 @@ mod tests {
 
     #[test]
     fn native_host_rejects_origins_outside_the_configured_extension() {
-        assert!(run_native_messaging_host("https://example.com").unwrap_err().contains("origin is invalid"));
-        assert!(run_native_messaging_host("chrome-extension://another-extension/").unwrap_err().contains("not allowed"));
+        assert!(
+            run_native_messaging_host("https://example.com")
+                .unwrap_err()
+                .contains("origin is invalid")
+        );
+        assert!(
+            run_native_messaging_host("chrome-extension://another-extension/")
+                .unwrap_err()
+                .contains("not allowed")
+        );
     }
 
     #[tokio::test]
@@ -375,24 +463,39 @@ mod tests {
             })
         };
         let mut host = TcpStream::connect(address).await.unwrap();
-        write_message(&mut host, &serde_json::json!({
-            "kind":"hello", "token":"private-token", "extensionId":EXTENSION_ID
-        })).await.unwrap();
+        write_message(
+            &mut host,
+            &serde_json::json!({
+                "kind":"hello", "token":"private-token", "extensionId":EXTENSION_ID
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(read_message(&mut host).await.unwrap()["kind"], "ready");
 
         let call_state = state.clone();
         let call = tokio::spawn(async move {
-            call_state.call("tabs.get".to_owned(), serde_json::json!({"tabId":7})).await
+            call_state
+                .call("tabs.get".to_owned(), serde_json::json!({"tabId":7}))
+                .await
         });
         let request = read_message(&mut host).await.unwrap();
         assert_eq!(request["kind"], "call");
         assert_eq!(request["tool"], "tabs.get");
         assert_eq!(request["arguments"]["tabId"], 7);
         let request_id = request["requestId"].as_str().unwrap().to_owned();
-        write_message(&mut host, &serde_json::json!({
-            "kind":"result", "requestId":request_id, "payload":{"title":"Review"}
-        })).await.unwrap();
-        assert_eq!(call.await.unwrap().unwrap(), serde_json::json!({"title":"Review"}));
+        write_message(
+            &mut host,
+            &serde_json::json!({
+                "kind":"result", "requestId":request_id, "payload":{"title":"Review"}
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            call.await.unwrap().unwrap(),
+            serde_json::json!({"title":"Review"})
+        );
 
         drop(host);
         let _ = server.await;

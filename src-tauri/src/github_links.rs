@@ -570,7 +570,10 @@ mod tests {
         .unwrap();
         assert_eq!(link.thread.thread_id, "thread");
         assert_eq!(link.branch.as_deref(), Some("feature/update"));
-        assert_eq!(link.checkout_path.as_deref(), Some(cwd.display().to_string().as_str()));
+        assert_eq!(
+            link.checkout_path.as_deref(),
+            Some(cwd.display().to_string().as_str())
+        );
 
         let mut invalid = link;
         invalid.thread.thread_id.clear();
@@ -592,9 +595,13 @@ mod tests {
             repository_id: Some("123".to_owned()),
         };
         assert!(same_repository(&by_id, &renamed));
-        assert!(!same_repository(&by_id, &GitHubRepository {
-            repository_id: Some("456".to_owned()), ..renamed.clone()
-        }));
+        assert!(!same_repository(
+            &by_id,
+            &GitHubRepository {
+                repository_id: Some("456".to_owned()),
+                ..renamed.clone()
+            }
+        ));
 
         let mut issue_a = object(GitHubObjectKind::Issue, 12);
         issue_a.node_id = Some("NODE-1".to_owned());
@@ -612,10 +619,18 @@ mod tests {
 
         fs::create_dir_all(home.path()).unwrap();
         fs::write(links_path(home.path()), r#"{"schemaVersion":0}"#).unwrap();
-        assert_eq!(load(home.path()).unwrap().schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(
+            load(home.path()).unwrap().schema_version,
+            CURRENT_SCHEMA_VERSION
+        );
 
         fs::write(links_path(home.path()), r#"{"schemaVersion":2}"#).unwrap();
-        assert!(load(home.path()).unwrap_err().message.contains("newer Ruxex version"));
+        assert!(
+            load(home.path())
+                .unwrap_err()
+                .message
+                .contains("newer Ruxex version")
+        );
         fs::write(links_path(home.path()), "not json").unwrap();
         assert!(load(home.path()).is_err());
     }
@@ -666,14 +681,12 @@ mod tests {
 
         let pull_request = object(GitHubObjectKind::PullRequest, 84);
         let issue = object(GitHubObjectKind::Issue, 51);
-        let relation = add_pull_request_issue_link_record(
-            &state,
-            pull_request.clone(),
-            issue.clone(),
-        )
-        .unwrap();
+        let relation =
+            add_pull_request_issue_link_record(&state, pull_request.clone(), issue.clone())
+                .unwrap();
         assert_eq!(
-            add_pull_request_issue_link_record(&state, pull_request.clone(), issue.clone()).unwrap(),
+            add_pull_request_issue_link_record(&state, pull_request.clone(), issue.clone())
+                .unwrap(),
             relation
         );
         let saved = load(home.path()).unwrap();
@@ -720,9 +733,11 @@ mod tests {
             github_repository_bindings_list(app.state(), Some(root.clone())).unwrap(),
             [replacement]
         );
-        assert!(github_repository_bindings_list(app.state(), Some("/elsewhere".to_string()))
-            .unwrap()
-            .is_empty());
+        assert!(
+            github_repository_bindings_list(app.state(), Some("/elsewhere".to_string()))
+                .unwrap()
+                .is_empty()
+        );
 
         let issue = object(GitHubObjectKind::Issue, 51);
         let thread = AgentThreadReference {
@@ -738,17 +753,47 @@ mod tests {
         })
         .unwrap();
         github_object_thread_link_add(app.state(), link.clone()).unwrap();
-        assert_eq!(github_object_thread_links_list(app.state(), issue.clone()).unwrap(), [link.clone()]);
-        assert_eq!(github_thread_links_list(app.state(), thread.clone()).unwrap(), [link]);
+        assert_eq!(
+            github_object_thread_links_list(app.state(), issue.clone()).unwrap(),
+            [link.clone()]
+        );
+        assert_eq!(
+            github_thread_links_list(app.state(), thread.clone()).unwrap(),
+            [link]
+        );
         github_object_thread_link_remove(app.state(), issue.clone(), thread).unwrap();
-        assert!(github_object_thread_links_list(app.state(), issue.clone()).unwrap().is_empty());
+        assert!(
+            github_object_thread_links_list(app.state(), issue.clone())
+                .unwrap()
+                .is_empty()
+        );
 
         let pull_request = object(GitHubObjectKind::PullRequest, 84);
-        github_pull_request_issue_link_add(app.state(), pull_request.clone(), issue.clone()).unwrap();
-        assert_eq!(github_pull_request_issue_links_list(app.state(), pull_request.clone()).unwrap().len(), 1);
-        assert_eq!(github_issue_pull_request_links_list(app.state(), issue.clone()).unwrap().len(), 1);
-        assert!(github_pull_request_issue_links_list(app.state(), issue).unwrap_err().message.contains("must be a pull request"));
-        assert!(github_issue_pull_request_links_list(app.state(), pull_request).unwrap_err().message.contains("must be an Issue"));
+        github_pull_request_issue_link_add(app.state(), pull_request.clone(), issue.clone())
+            .unwrap();
+        assert_eq!(
+            github_pull_request_issue_links_list(app.state(), pull_request.clone())
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            github_issue_pull_request_links_list(app.state(), issue.clone())
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            github_pull_request_issue_links_list(app.state(), issue)
+                .unwrap_err()
+                .message
+                .contains("must be a pull request")
+        );
+        assert!(
+            github_issue_pull_request_links_list(app.state(), pull_request)
+                .unwrap_err()
+                .message
+                .contains("must be an Issue")
+        );
     }
-
 }

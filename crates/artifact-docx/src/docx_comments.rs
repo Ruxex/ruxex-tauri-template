@@ -1268,20 +1268,18 @@ mod tests {
     fn comment_attribute_removal_only_changes_the_requested_element() {
         let xml = r#"<w:comments><w:comment w:id="1" w:done="1"/><w:comment w:id="2" w:done="0"/></w:comments>"#;
 
-        let updated = remove_attribute_from_tag(xml, "w:comment", "w:id", "2", "w:done")
-            .unwrap();
+        let updated = remove_attribute_from_tag(xml, "w:comment", "w:id", "2", "w:done").unwrap();
 
         assert!(updated.contains(r#"<w:comment w:id="1" w:done="1"/>"#));
         assert!(updated.contains(r#"<w:comment w:id="2"/>"#));
         assert_eq!(
-            remove_attribute_from_tag(&updated, "w:comment", "w:id", "2", "w:done")
-                .unwrap(),
+            remove_attribute_from_tag(&updated, "w:comment", "w:id", "2", "w:done").unwrap(),
             updated
         );
-        assert!(remove_attribute_from_tag(xml, "w:comment", "w:id", "missing", "w:done")
-            .is_err());
-        assert!(remove_attribute_from_tag("<w:comment", "w:comment", "w:id", "1", "w:done")
-            .is_err());
+        assert!(remove_attribute_from_tag(xml, "w:comment", "w:id", "missing", "w:done").is_err());
+        assert!(
+            remove_attribute_from_tag("<w:comment", "w:comment", "w:id", "1", "w:done").is_err()
+        );
     }
 
     #[test]
@@ -1291,7 +1289,10 @@ mod tests {
         let (text, markers) = docx_paragraph_text_and_comment_markers(paragraph).unwrap();
 
         assert_eq!(text, "A and B\tC\nD");
-        assert_eq!(markers, vec![("7".to_owned(), "start"), ("7".to_owned(), "end")]);
+        assert_eq!(
+            markers,
+            vec![("7".to_owned(), "start"), ("7".to_owned(), "end")]
+        );
     }
 
     #[test]

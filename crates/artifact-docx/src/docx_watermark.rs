@@ -588,12 +588,13 @@ mod tests {
     #[test]
     fn watermark_insertion_handles_self_closing_roots_and_existing_vml_namespace() {
         let empty = r#"<w:hdr xmlns:w="word"/>"#;
-        let inserted = insert_header_watermark(empty, "w:hdr", "ruxexv", "<ruxexv:shape/>")
-            .unwrap();
+        let inserted =
+            insert_header_watermark(empty, "w:hdr", "ruxexv", "<ruxexv:shape/>").unwrap();
         assert!(inserted.contains("xmlns:ruxexv=\"urn:schemas-microsoft-com:vml\""));
         assert!(inserted.contains("<ruxexv:shape/></w:hdr>"));
 
-        let existing = r#"<w:hdr xmlns:w="word" xmlns:v="urn:schemas-microsoft-com:vml"><w:p/></w:hdr>"#;
+        let existing =
+            r#"<w:hdr xmlns:w="word" xmlns:v="urn:schemas-microsoft-com:vml"><w:p/></w:hdr>"#;
         let inserted = insert_header_watermark(existing, "w:hdr", "v", "<v:shape/>").unwrap();
         assert_eq!(inserted.matches("xmlns:v=").count(), 1);
         assert!(inserted.contains("<w:p/><v:shape/></w:hdr>"));

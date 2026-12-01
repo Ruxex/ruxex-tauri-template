@@ -920,10 +920,13 @@ mod tests {
         assert!(inserted.contains("<w:updateFields w:val=\"true\"/>"));
         assert_eq!(enable_docx_update_fields(&inserted).unwrap(), inserted);
 
-        let disabled = r#"<w:settings xmlns:w="urn:word"><w:updateFields w:val="false"/></w:settings>"#;
-        assert!(enable_docx_update_fields(disabled)
-            .unwrap()
-            .contains("w:val=\"true\""));
+        let disabled =
+            r#"<w:settings xmlns:w="urn:word"><w:updateFields w:val="false"/></w:settings>"#;
+        assert!(
+            enable_docx_update_fields(disabled)
+                .unwrap()
+                .contains("w:val=\"true\"")
+        );
         for malformed in [
             "<settings/>",
             r#"<w:settings><w:updateFields/><w:updateFields/></w:settings>"#,
@@ -937,10 +940,8 @@ mod tests {
     fn heading_level_prefers_outline_and_recognizes_word_heading_style_names() {
         assert_eq!(docx_heading_level("<w:p><w:r/></w:p>").unwrap(), None);
         assert_eq!(
-            docx_heading_level(
-                r#"<w:p><w:pPr><w:pStyle w:val="Heading 3"/></w:pPr></w:p>"#
-            )
-            .unwrap(),
+            docx_heading_level(r#"<w:p><w:pPr><w:pStyle w:val="Heading 3"/></w:pPr></w:p>"#)
+                .unwrap(),
             Some(3)
         );
         assert_eq!(
@@ -963,7 +964,8 @@ mod tests {
         assert_eq!(unique_docx_bookmark_name("section", &names), "section_3");
         assert_eq!(unique_docx_bookmark_name("Other", &names), "Other");
 
-        let paragraph = r#"<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>"#;
+        let paragraph =
+            r#"<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>"#;
         let updated = update_nav_paragraph(
             paragraph,
             &[("sec&amp;1".to_owned(), 4)],
