@@ -40,8 +40,8 @@ use self::connection::{clear_connection_state, connect_local_endpoint, install_c
 use self::daemon::*;
 
 use crate::desktop::{
-    remove_vendored_skill, ruxex_home, select_vendored_skills_source, sync_vendored_skill,
-    sync_vendored_skills,
+    install_vendored_artifact_runtime, remove_vendored_skill, ruxex_home,
+    select_vendored_skills_source, sync_vendored_skill, sync_vendored_skills,
 };
 use crate::desktop_config::DesktopConfig;
 use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
@@ -154,6 +154,7 @@ fn sync_default_browser_skills(
 
 pub(crate) struct AppServerState {
     initialization: tauri::async_runtime::Mutex<()>,
+    configuration_complete: tauri::async_runtime::Mutex<bool>,
     request_handle: tauri::async_runtime::Mutex<Option<AppServerRequestHandle>>,
     status: tauri::async_runtime::Mutex<Option<AppServerStatus>>,
     shutdown: tauri::async_runtime::Mutex<Option<tauri::async_runtime::Sender<()>>>,
@@ -172,6 +173,7 @@ impl AppServerState {
     ) -> Self {
         Self {
             initialization: tauri::async_runtime::Mutex::new(()),
+            configuration_complete: tauri::async_runtime::Mutex::new(false),
             request_handle: tauri::async_runtime::Mutex::new(None),
             status: tauri::async_runtime::Mutex::new(None),
             shutdown: tauri::async_runtime::Mutex::new(None),
@@ -323,29 +325,6 @@ fn effective_desktop_skill_policy_state(response: &Value) -> Option<bool> {
     response.get("effectiveEnabled").and_then(Value::as_bool)
 }
 
-async fn apply_desktop_skill_policy(
-    client: &AppServerClient,
-    config: &DesktopConfig,
-) -> anyhow::Result<()> {
-    for (index, name) in config
-        .skill_policy
-        .ui_policy()
-        .hidden_skills
-        .iter()
-        .enumerate()
-    {
-        let request = desktop_skill_policy_request(name, index)?;
-        let response = client
-            .request_typed::<Value>(request)
-            .await
-            .map_err(|error| anyhow::Error::msg(error.to_string()))?;
-        if effective_desktop_skill_policy_state(&response) != Some(false) {
-            anyhow::bail!("App Server did not apply Skill `{name}` as disabled");
-        }
-    }
-    Ok(())
-}
-
 fn desktop_vendored_skills_request(
     root: &Path,
     user_roots: &[PathBuf],
@@ -388,19 +367,6 @@ fn desktop_user_skill_roots_from_request(
             unique
         });
     Ok(Some(roots))
-}
-
-async fn apply_desktop_vendored_skills(
-    client: &AppServerClient,
-    root: &Path,
-    user_roots: &[PathBuf],
-) -> anyhow::Result<()> {
-    let request = desktop_vendored_skills_request(root, user_roots)?;
-    client
-        .request_typed::<Value>(request)
-        .await
-        .map_err(|error| anyhow::Error::msg(error.to_string()))?;
-    Ok(())
 }
 
 #[tauri::command]
@@ -481,13 +447,13 @@ pub(crate) async fn app_server_daemon_control(
 }
 
 #[tauri::command]
-pub(crate) async fn ensure_app_server(
+pub(crate) async fn prepare_app_server(
     app: AppHandle,
     state: State<'_, AppServerState>,
-) -> CommandResult<AppServerStatus> {
+) -> CommandResult<()> {
     let _initialization = state.initialization.lock().await;
-    if let Some(status) = state.status.lock().await.clone() {
-        return Ok(status);
+    if state.vendored_skill_root.lock().await.is_some() {
+        return Ok(());
     }
     let resource_dir = app.path().resource_dir().map_err(|error| {
         command_error(
@@ -511,6 +477,8 @@ pub(crate) async fn ensure_app_server(
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
     let vendored_skills_root = sync_vendored_skills(&skill_source, &home)
+        .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
+    install_vendored_artifact_runtime(&skill_source, &vendored_skills_root)
         .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     let github_skill_candidates = packaged_skill_sources
         .iter()
@@ -543,16 +511,112 @@ pub(crate) async fn ensure_app_server(
         cfg!(debug_assertions),
     )
     .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
-    *state.vendored_skill_root.lock().await = Some(vendored_skills_root.clone());
-    let user_skill_roots = state.user_skill_roots.lock().await.clone();
-    let (client, status) = connect_local_endpoint(
-        state.arg0_paths.clone(),
-        &state.config,
-        &vendored_skills_root,
-        &user_skill_roots,
-    )
-    .await?;
+    if configured_app_server_mode().map_err(|error| {
+        command_error(DesktopAppServerErrorKind::Initialization, error)
+    })? != AppServerMode::Daemon
+    {
+        return Err(command_error(
+            DesktopAppServerErrorKind::Initialization,
+            "Desktop requires the AppServer daemon mode",
+        ));
+    }
+    run_desktop_app_server_lifecycle(LifecycleCommand::Start)
+        .await
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Lifecycle,
+                format!("failed to start the AppServer daemon: {error:#}"),
+            )
+        })?;
+    *state.vendored_skill_root.lock().await = Some(vendored_skills_root);
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) async fn ensure_app_server(
+    app: AppHandle,
+    state: State<'_, AppServerState>,
+) -> CommandResult<AppServerStatus> {
+    let _initialization = state.initialization.lock().await;
+    if let Some(status) = state.status.lock().await.clone() {
+        return Ok(status);
+    }
+    if state.vendored_skill_root.lock().await.is_none() {
+        return Err(command_error(
+            DesktopAppServerErrorKind::Initialization,
+            "AppServer resources have not been prepared",
+        ));
+    };
+    let (client, status) = connect_local_endpoint(&state.config)
+        .await?;
     install_connection(&app, &state, client, status).await
+}
+
+#[tauri::command]
+pub(crate) async fn configure_app_server(
+    state: State<'_, AppServerState>,
+) -> CommandResult<()> {
+    let _initialization = state.initialization.lock().await;
+    if *state.configuration_complete.lock().await {
+        return Ok(());
+    }
+    let request_handle = request_handle(&state).await?;
+    for (index, name) in state
+        .config
+        .skill_policy
+        .ui_policy()
+        .hidden_skills
+        .iter()
+        .enumerate()
+    {
+        let request = desktop_skill_policy_request(name, index).map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to build desktop Skill policy request: {error}"),
+            )
+        })?;
+        let response = request_handle.request(request).await.map_err(|error| {
+            command_error(DesktopAppServerErrorKind::Transport, error.to_string())
+        })?;
+        let response = response.map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Server,
+                format!("failed to apply desktop Skill policy: {}", error.message),
+            )
+        })?;
+        if effective_desktop_skill_policy_state(&response) != Some(false) {
+            return Err(command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("App Server did not apply Skill `{name}` as disabled"),
+            ));
+        }
+    }
+
+    let vendored_root = state.vendored_skill_root.lock().await.clone().ok_or_else(|| {
+        command_error(
+            DesktopAppServerErrorKind::Initialization,
+            "AppServer resources have not been prepared",
+        )
+    })?;
+    let user_roots = state.user_skill_roots.lock().await.clone();
+    let request = desktop_vendored_skills_request(&vendored_root, &user_roots).map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Initialization,
+            format!("failed to build vendored Skills request: {error}"),
+        )
+    })?;
+    request_handle
+        .request(request)
+        .await
+        .map_err(|error| command_error(DesktopAppServerErrorKind::Transport, error.to_string()))?
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Server,
+                format!("failed to register bundled Skills root: {}", error.message),
+            )
+        })?;
+    *state.configuration_complete.lock().await = true;
+    Ok(())
 }
 
 fn create_chat_workspace_in(home: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
@@ -1288,12 +1352,9 @@ mod tests {
                         ruxex_self_exe: Some(std::env::current_exe().unwrap()),
                         ..Arg0DispatchPaths::default()
                     };
-                    let vendored_root = home.join("vendored-skills");
-                    let (client, status) = super::connection::connect_local_endpoint(
+                    let (client, status) = super::connection::connect_in_process_endpoint(
                         paths,
                         &desktop_config,
-                        &vendored_root,
-                        &[home.join("team-skills"), vendored_root.clone()],
                     )
                     .await
                     .unwrap();

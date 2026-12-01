@@ -31,6 +31,20 @@ export function ensureAppServer(): Promise<AppServerStatus> {
   return invoke<AppServerStatus>("ensure_app_server");
 }
 
+export function prepareAppServer(): Promise<void> {
+  if (isMockAppServerRuntime) {
+    return Promise.resolve();
+  }
+  return invoke("prepare_app_server");
+}
+
+export function configureAppServer(): Promise<void> {
+  if (isMockAppServerRuntime) {
+    return Promise.resolve();
+  }
+  return invoke("configure_app_server");
+}
+
 export function requestAppServer<Request extends ClientRequest>(request: Request): Promise<ResponseFor<Request>> {
   if (isMockAppServerRuntime) {
     return getMockAppServer().invoke("app_server_request", {

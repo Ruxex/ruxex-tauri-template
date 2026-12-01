@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 const ensureAppServer = vi.hoisted(() => vi.fn());
+const prepareAppServer = vi.hoisted(() => vi.fn());
+const configureAppServer = vi.hoisted(() => vi.fn());
 const startAppServerEventStore = vi.hoisted(() => vi.fn());
 
-vi.mock("./api", () => ({ ensureAppServer }));
+vi.mock("./api", () => ({ ensureAppServer, prepareAppServer, configureAppServer }));
 vi.mock("./event-store", () => ({ startAppServerEventStore }));
 vi.mock("./runtime", () => ({ isMockAppServerRuntime: true }));
 

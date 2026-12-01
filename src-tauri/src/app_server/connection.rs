@@ -206,6 +206,7 @@ pub(super) async fn clear_connection_state(state: &AppServerState) {
     }
     *state.request_handle.lock().await = None;
     *state.status.lock().await = None;
+    *state.configuration_complete.lock().await = false;
 }
 
 async fn connect_daemon_endpoint(
@@ -257,41 +258,10 @@ async fn connect_daemon_endpoint(
                         connected_version,
                     )
                 } else {
-                    let lifecycle = run_desktop_app_server_lifecycle(LifecycleCommand::Start)
-                        .await
-                        .map_err(|error| {
-                            command_error(
-                                DesktopAppServerErrorKind::Lifecycle,
-                                format!(
-                                    "failed to start the {} provider app-server: {error:#}",
-                                    config.provider_factory.1.provider_kind
-                                ),
-                            )
-                        })?;
-                    let effective_socket_path =
-                        AbsolutePathBuf::from_absolute_path(lifecycle.socket_path.clone())
-                            .map_err(|error| {
-                                command_error(
-                                    DesktopAppServerErrorKind::Initialization,
-                                    error.to_string(),
-                                )
-                            })?;
-                    let client = connect_unix_socket(effective_socket_path.clone(), config)
-                        .await
-                        .map_err(|error| {
-                            command_error(
-                                DesktopAppServerErrorKind::Initialization,
-                                error.to_string(),
-                            )
-                        })?;
-                    (
-                        AppServerClient::Remote(client),
-                        effective_socket_path,
-                        lifecycle
-                            .app_server_version
-                            .or_else(|| Some("0.4.2".to_string())),
-                        None,
-                    )
+                    return Err(command_error(
+                        DesktopAppServerErrorKind::Lifecycle,
+                        "AppServer daemon is not running",
+                    ));
                 }
             }
         };
@@ -306,7 +276,7 @@ async fn connect_daemon_endpoint(
     Ok((client, status))
 }
 
-async fn connect_in_process_endpoint(
+pub(super) async fn connect_in_process_endpoint(
     arg0_paths: Arg0DispatchPaths,
     desktop_config: &DesktopConfig,
 ) -> CommandResult<(AppServerClient, AppServerStatus)> {
@@ -418,38 +388,15 @@ pub(super) async fn initialize_in_process_runtime(
 }
 
 pub(super) async fn connect_local_endpoint(
-    arg0_paths: Arg0DispatchPaths,
     config: &DesktopConfig,
-    vendored_skills_root: &Path,
-    user_skill_roots: &[std::path::PathBuf],
 ) -> CommandResult<(AppServerClient, AppServerStatus)> {
-    let (client, status) = match configured_app_server_mode()? {
-        AppServerMode::Daemon => connect_daemon_endpoint(config).await,
-        AppServerMode::InProcess => connect_in_process_endpoint(arg0_paths, config).await,
-    }?;
-    apply_desktop_skill_policy(&client, config)
-        .await
-        .map_err(|error| {
-            command_error(
-                DesktopAppServerErrorKind::Initialization,
-                format!("failed to apply desktop Skill policy: {error}"),
-            )
-        })?;
-    apply_desktop_vendored_skills(&client, vendored_skills_root, user_skill_roots)
-        .await
-        .map_err(|error| {
-            command_error(
-                DesktopAppServerErrorKind::Initialization,
-                format!("failed to register bundled Skills root: {error}"),
-            )
-        })?;
-    Ok((client, status))
+    connect_daemon_endpoint(config).await
 }
 
 #[cfg(all(test, unix))]
 mod tests {
     #[tokio::test]
-    async fn daemon_endpoint_reports_bootstrap_failure_when_no_socket_is_available() {
+    async fn daemon_endpoint_reports_not_running_when_no_socket_is_available() {
         let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
         let home = std::env::temp_dir().join(format!(
             "ruxex-daemon-connect-failure-{}-{}",
@@ -471,11 +418,7 @@ mod tests {
             error.kind,
             crate::error::DesktopAppServerErrorKind::Lifecycle
         ));
-        assert!(
-            error.message.contains("failed to start"),
-            "{}",
-            error.message
-        );
+        assert_eq!(error.message, "AppServer daemon is not running");
         drop(_home_override);
         std::fs::remove_dir_all(home).unwrap();
     }

@@ -124,7 +124,9 @@ pub fn run_with_config(config: DesktopConfig) {
         .invoke_handler(tauri::generate_handler![
             branding::get_branding,
             desktop_config::get_desktop_ui_policy,
+            app_server::prepare_app_server,
             app_server::ensure_app_server,
+            app_server::configure_app_server,
             app_server::create_chat_workspace,
             app_server::app_server_daemon_control,
             artifact_preview::preview_artifact,

@@ -361,9 +361,14 @@ pub(crate) fn sync_vendored_skills(source_root: &Path, home: &Path) -> Result<Pa
         )
     })?;
 
-    sync_vendored_artifact_runtime(source_root, &skills_dir)?;
-
     Ok(skills_dir)
+}
+
+pub(crate) fn install_vendored_artifact_runtime(
+    source_root: &Path,
+    skills_dir: &Path,
+) -> Result<(), String> {
+    install_or_update_vendored_artifact_runtime(source_root, skills_dir)
 }
 
 pub(crate) fn sync_vendored_skill(
@@ -420,18 +425,25 @@ pub(crate) fn remove_vendored_skill(home: &Path, skill_name: &str) -> Result<(),
     remove_path_if_exists(&skills.join(skill_name))
 }
 
-fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Result<(), String> {
+fn install_or_update_vendored_artifact_runtime(
+    source_root: &Path,
+    skills_dir: &Path,
+) -> Result<(), String> {
     let Some(package_root) = source_root
         .ancestors()
         .find(|candidate| candidate.join("ruxex-package.json").is_file())
     else {
         #[cfg(debug_assertions)]
-        sync_development_artifact_tools(skills_dir)?;
+        install_or_update_development_artifact_tools(skills_dir)?;
         return Ok(());
     };
 
     let resources_source = package_root.join("ruxex-resources");
     let path_source = package_root.join("ruxex-path");
+    let resources_destination = skills_dir.join("ruxex-resources");
+    if artifact_runtime_version_matches(&resources_source, &resources_destination)? {
+        return Ok(());
+    }
     for path in [
         resources_source.join("node"),
         resources_source.join("native"),
@@ -460,26 +472,23 @@ fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Resu
         ));
     }
 
-    let resources_destination = skills_dir.join("ruxex-resources");
-    reject_symlink(&resources_destination)?;
-    if !artifact_runtime_matches(&resources_source, &resources_destination)? {
-        remove_path_if_exists(&resources_destination)?;
-        fs::create_dir_all(&resources_destination)
-            .map_err(|error| format!("failed to create artifact runtime resources: {error}"))?;
-        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
-            copy_directory_tree(
-                &resources_source.join(name),
-                &resources_destination.join(name),
-            )
-            .map_err(|error| {
-                format!("failed to sync artifact runtime resource `{name}`: {error}")
-            })?;
-        }
-        fs::copy(
-            resources_source.join("runtime-manifest.json"),
-            resources_destination.join("runtime-manifest.json"),
+    remove_path_if_exists(&resources_destination)?;
+    fs::create_dir_all(&resources_destination)
+        .map_err(|error| format!("failed to create artifact runtime resources: {error}"))?;
+    for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+        copy_directory_tree(
+            &resources_source.join(name),
+            &resources_destination.join(name),
         )
-        .map_err(|error| format!("failed to sync artifact runtime manifest: {error}"))?;
+        .map_err(|error| format!("failed to sync artifact runtime resource `{name}`: {error}"))?;
+    }
+    fs::copy(
+        resources_source.join("runtime-manifest.json"),
+        resources_destination.join("runtime-manifest.json"),
+    )
+    .map_err(|error| format!("failed to sync artifact runtime manifest: {error}"))?;
+    if !artifact_runtime_matches(&resources_source, &resources_destination)? {
+        return Err("installed artifact runtime failed integrity verification".to_string());
     }
 
     let path_destination = skills_dir.join("ruxex-path");
@@ -494,7 +503,18 @@ fn sync_vendored_artifact_runtime(source_root: &Path, skills_dir: &Path) -> Resu
 }
 
 #[cfg(debug_assertions)]
-fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
+fn install_or_update_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
+    let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../target/development-artifact-runtime/ruxex-resources");
+    let resources_destination = skills_dir.join("ruxex-resources");
+    if development_resources
+        .join("runtime-manifest.json")
+        .is_file()
+        && artifact_runtime_version_matches(&development_resources, &resources_destination)?
+    {
+        return Ok(());
+    }
+
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
     let target_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug");
     let cli_source = target_dir.join(format!("ruxex-artifacts{executable_suffix}"));
@@ -530,8 +550,6 @@ fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
         )
     })?;
 
-    let development_resources = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../target/development-artifact-runtime/ruxex-resources");
     if development_resources
         .join("runtime-manifest.json")
         .is_file()
@@ -544,42 +562,43 @@ fn sync_development_artifact_tools(skills_dir: &Path) -> Result<(), String> {
                 ));
             }
         }
-        let resources_destination = skills_dir.join("ruxex-resources");
-        reject_symlink(&resources_destination)?;
-        if !artifact_runtime_matches(&development_resources, &resources_destination)? {
-            remove_path_if_exists(&resources_destination)?;
-            fs::create_dir_all(&resources_destination).map_err(|error| {
-                format!("failed to create development artifact runtime resources: {error}")
-            })?;
-            for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
-                copy_directory_tree(
-                    &development_resources.join(name),
-                    &resources_destination.join(name),
-                )
-                .map_err(|error| {
-                    format!(
-                        "failed to sync development artifact runtime resource `{name}`: {error}"
-                    )
-                })?;
-            }
-            fs::copy(
-                development_resources.join("runtime-manifest.json"),
-                resources_destination.join("runtime-manifest.json"),
+        remove_path_if_exists(&resources_destination)?;
+        fs::create_dir_all(&resources_destination).map_err(|error| {
+            format!("failed to create development artifact runtime resources: {error}")
+        })?;
+        for name in ["node", "native", "bin", "licenses", "ruxex-artifact-tool"] {
+            copy_directory_tree(
+                &development_resources.join(name),
+                &resources_destination.join(name),
             )
             .map_err(|error| {
-                format!("failed to sync development artifact runtime manifest: {error}")
+                format!("failed to sync development artifact runtime resource `{name}`: {error}")
             })?;
+        }
+        fs::copy(
+            development_resources.join("runtime-manifest.json"),
+            resources_destination.join("runtime-manifest.json"),
+        )
+        .map_err(|error| {
+            format!("failed to sync development artifact runtime manifest: {error}")
+        })?;
+        if !artifact_runtime_matches(&development_resources, &resources_destination)? {
+            return Err(
+                "installed development artifact runtime failed integrity verification".to_string(),
+            );
         }
     }
     Ok(())
 }
 
-fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, String> {
-    if destination.join("python").exists() {
-        return Ok(false);
-    }
-    let source_manifest = fs::read(source.join("runtime-manifest.json"))
-        .map_err(|error| format!("failed to read artifact runtime manifest: {error}"))?;
+fn artifact_runtime_version_matches(source: &Path, destination: &Path) -> Result<bool, String> {
+    let source_manifest_path = source.join("runtime-manifest.json");
+    let source_manifest = fs::read(&source_manifest_path).map_err(|error| {
+        format!(
+            "failed to read artifact runtime manifest {}: {error}",
+            source_manifest_path.display()
+        )
+    })?;
     let destination_manifest = match fs::read(destination.join("runtime-manifest.json")) {
         Ok(manifest) => manifest,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -589,9 +608,16 @@ fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, S
             ));
         }
     };
-    if source_manifest != destination_manifest {
+    Ok(Sha256::digest(source_manifest) == Sha256::digest(destination_manifest))
+}
+
+fn artifact_runtime_matches(source: &Path, destination: &Path) -> Result<bool, String> {
+    if !artifact_runtime_version_matches(source, destination)? || destination.join("python").exists()
+    {
         return Ok(false);
     }
+    let source_manifest = fs::read(source.join("runtime-manifest.json"))
+        .map_err(|error| format!("failed to read artifact runtime manifest: {error}"))?;
     let manifest: serde_json::Value = serde_json::from_slice(&source_manifest)
         .map_err(|error| format!("failed to parse artifact runtime manifest: {error}"))?;
     for (manifest_path, relative) in [
@@ -661,7 +687,7 @@ fn hash_artifact_runtime_tree(root: &Path) -> Result<String, String> {
             let file_type = entry.file_type()?;
             if file_type.is_dir() {
                 collect_files(root, &path, files)?;
-            } else if file_type.is_file() {
+            } else if file_type.is_file() || file_type.is_symlink() {
                 files.push(path.strip_prefix(root).unwrap_or(&path).to_path_buf());
             }
         }
@@ -684,13 +710,22 @@ fn hash_artifact_runtime_tree(root: &Path) -> Result<String, String> {
             .to_str()
             .ok_or_else(|| format!("runtime path is not valid UTF-8: {}", path.display()))?
             .replace('\\', "/");
-        let metadata = fs::metadata(&path).map_err(|error| {
+        let metadata = fs::symlink_metadata(&path).map_err(|error| {
             format!("failed to inspect runtime file {}: {error}", path.display())
         })?;
         digest.update(relative.as_bytes());
         digest.update([0]);
         digest.update(runtime_file_mode(&metadata).to_be_bytes());
 
+        if metadata.file_type().is_symlink() {
+            digest.update(b"symlink\0");
+            let target = fs::read_link(&path).map_err(|error| {
+                format!("failed to read runtime symlink {}: {error}", path.display())
+            })?;
+            digest.update(target.as_os_str().to_string_lossy().as_bytes());
+            digest.update([0]);
+            continue;
+        }
         let mut file = fs::File::open(&path)
             .map_err(|error| format!("failed to read runtime file {}: {error}", path.display()))?;
         let mut buffer = [0; 64 * 1024];
@@ -769,6 +804,23 @@ fn copy_directory_tree(source: &Path, destination: &Path) -> std::io::Result<()>
             copy_directory_tree(&source_path, &destination_path)?;
         } else if file_type.is_file() {
             fs::copy(source_path, destination_path)?;
+        } else if file_type.is_symlink() {
+            let target = fs::read_link(&source_path)?;
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(target, destination_path)?;
+            #[cfg(windows)]
+            {
+                let resolved_target = if target.is_absolute() {
+                    target.clone()
+                } else {
+                    source_path.parent().unwrap_or(source).join(&target)
+                };
+                if fs::metadata(resolved_target).is_ok_and(|metadata| metadata.is_dir()) {
+                    std::os::windows::fs::symlink_dir(target, destination_path)?;
+                } else {
+                    std::os::windows::fs::symlink_file(target, destination_path)?;
+                }
+            }
         }
     }
     Ok(())
@@ -781,7 +833,8 @@ mod tests {
 
     use super::{
         TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree, product_identity,
-        read_image_file_from_roots, read_image_file_sync, ruxex_home_from_user_home,
+        install_vendored_artifact_runtime, read_image_file_from_roots, read_image_file_sync,
+        ruxex_home_from_user_home,
         select_vendored_skills_source, sync_vendored_skills,
     };
     use crate::desktop_config::DesktopConfig;
@@ -1049,6 +1102,7 @@ mod tests {
         fs::write(&engine, "engine").unwrap();
 
         let staged = sync_vendored_skills(&source, &home).unwrap();
+        install_vendored_artifact_runtime(&source, &staged).unwrap();
 
         assert_eq!(
             fs::read_to_string(staged.join("ruxex-resources/node/bin/node")).unwrap(),
@@ -1070,35 +1124,47 @@ mod tests {
         );
         let runtime_marker = staged.join("ruxex-resources/install-sentinel");
         fs::write(&runtime_marker, "preserved").unwrap();
-        sync_vendored_skills(&source, &home).unwrap();
+        let staged = sync_vendored_skills(&source, &home).unwrap();
+        install_vendored_artifact_runtime(&source, &staged).unwrap();
         assert_eq!(fs::read_to_string(&runtime_marker).unwrap(), "preserved");
         let stale_python = staged.join("ruxex-resources/python/bin/python3");
         fs::create_dir_all(stale_python.parent().unwrap()).unwrap();
         fs::write(&stale_python, "old runtime").unwrap();
-        sync_vendored_skills(&source, &home).unwrap();
-        assert!(!stale_python.exists());
-        assert!(!runtime_marker.exists());
-        fs::write(&runtime_marker, "preserved").unwrap();
+        let staged = sync_vendored_skills(&source, &home).unwrap();
+        install_vendored_artifact_runtime(&source, &staged).unwrap();
+        assert!(stale_python.exists());
+        assert_eq!(fs::read_to_string(&runtime_marker).unwrap(), "preserved");
         fs::write(
             staged.join("ruxex-resources/node/bin/node"),
             "corrupted runtime",
         )
         .unwrap();
-        sync_vendored_skills(&source, &home).unwrap();
+        let staged = sync_vendored_skills(&source, &home).unwrap();
+        install_vendored_artifact_runtime(&source, &staged).unwrap();
+        assert_eq!(fs::read_to_string(&runtime_marker).unwrap(), "preserved");
+        assert_eq!(
+            fs::read_to_string(staged.join("ruxex-resources/node/bin/node")).unwrap(),
+            "corrupted runtime"
+        );
+        let manifest_path = resources.join("runtime-manifest.json");
+        let mut manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+        manifest["buildId"] = serde_json::json!("next");
+        fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
+        fs::write(&runtime_marker, "preserved").unwrap();
+        let staged = sync_vendored_skills(&source, &home).unwrap();
+        install_vendored_artifact_runtime(&source, &staged).unwrap();
         assert!(!runtime_marker.exists());
+        assert!(!stale_python.exists());
         assert_eq!(
             fs::read_to_string(staged.join("ruxex-resources/node/bin/node")).unwrap(),
             "runtime"
         );
-        fs::write(&runtime_marker, "preserved").unwrap();
-        fs::write(resources.join("runtime-manifest.json"), "updated runtime\n").unwrap();
-        sync_vendored_skills(&source, &home).unwrap();
-        assert!(!runtime_marker.exists());
         let _ = fs::remove_dir_all(root);
     }
 
     #[test]
-    fn artifact_runtime_staging_reports_missing_assets_and_rejects_symlinks() {
+    fn artifact_runtime_install_reports_missing_manifest() {
         let root = std::env::temp_dir().join(format!(
             "ruxex-vendored-runtime-errors-{}-{}",
             std::process::id(),
@@ -1109,32 +1175,13 @@ mod tests {
         ));
         let package = root.join("ruxex-package");
         let source = package.join("ruxex-resources/vendored/skills");
-        let resources = package.join("ruxex-resources");
         let home = root.join("home");
         write_vendored_skill_fixture(&source, "bundled");
         fs::write(package.join("ruxex-package.json"), "{}").unwrap();
 
-        let missing_runtime = sync_vendored_skills(&source, &home).unwrap_err();
-        assert!(missing_runtime.contains("node"));
-
-        fs::create_dir_all(resources.join("node")).unwrap();
-        fs::create_dir_all(resources.join("ruxex-artifact-tool")).unwrap();
-        write_artifact_runtime_fixture(&resources);
-        let missing_engine = sync_vendored_skills(&source, &home).unwrap_err();
-        assert!(missing_engine.contains("ruxex-artifacts-engine"));
-
-        let engine_dir = package.join("ruxex-path");
-        fs::create_dir_all(&engine_dir).unwrap();
-        fs::write(engine_dir.join("ruxex-artifacts-engine"), "engine").unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::symlink;
-            let staged_resources = home.join("vendored/skills/ruxex-resources");
-            fs::create_dir_all(home.join("vendored/skills")).unwrap();
-            symlink(&resources, &staged_resources).unwrap();
-            let error = sync_vendored_skills(&source, &home).unwrap_err();
-            assert!(error.contains("must not be a symlink"));
-        }
+        let staged = sync_vendored_skills(&source, &home).unwrap();
+        let error = install_vendored_artifact_runtime(&source, &staged).unwrap_err();
+        assert!(error.contains("runtime-manifest.json"));
         let _ = fs::remove_dir_all(root);
     }
 
