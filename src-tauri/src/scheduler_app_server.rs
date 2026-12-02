@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 
 use ruxex_scheduler::{ScheduleDispatcher, ScheduleRecord};
 
+use crate::system_prompt::system_prompt_for_new_thread;
+
 static NEXT_REQUEST_ID: AtomicI64 = AtomicI64::new(10_000_000);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +101,17 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
         schedule: ScheduleRecord,
     ) -> impl Future<Output = Result<Option<String>, String>> + Send {
         async move {
-            let response = send_request(self.handle, build_thread_request(None)?).await?;
+            let base_instructions = system_prompt_for_new_thread()
+                .await
+                .map_err(|error| error.message)?;
+            let response = send_request(
+                self.handle,
+                build_thread_request_with_base_instructions(
+                    None,
+                    base_instructions.as_deref(),
+                )?,
+            )
+            .await?;
             let thread_id = response
                 .get("thread")
                 .and_then(|thread| thread.get("id"))
@@ -118,12 +130,25 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
 }
 
 pub fn build_thread_request(thread_id: Option<&str>) -> Result<ClientRequest, String> {
+    build_thread_request_with_base_instructions(thread_id, None)
+}
+
+pub fn build_thread_request_with_base_instructions(
+    thread_id: Option<&str>,
+    base_instructions: Option<&str>,
+) -> Result<ClientRequest, String> {
     match thread_id {
         Some(thread_id) => schedule_request(
             "thread/resume",
             serde_json::json!({ "threadId": thread_id, "excludeTurns": true }),
         ),
-        None => schedule_request("thread/start", serde_json::json!({})),
+        None => {
+            let mut params = serde_json::json!({});
+            if let Some(base_instructions) = base_instructions {
+                params["baseInstructions"] = Value::String(base_instructions.to_string());
+            }
+            schedule_request("thread/start", params)
+        }
     }
 }
 

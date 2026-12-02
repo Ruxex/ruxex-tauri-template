@@ -102,7 +102,7 @@ describe("ui preferences", () => {
     expect(system).toBeTruthy();
     if (!system) throw new Error("System theme preset missing");
     const lightPreview = getUiThemePresetPreview(system, "light");
-    expect(lightPreview.primary).toBe("#3b82f6");
+    expect(lightPreview.primary).toBe("#2563eb");
     expect(lightPreview.secondary).toBe("#8b5cf6");
     expect(lightPreview.accent).toBe("#14b8a6");
     expect(lightPreview.surface).toBe("#fefefe");

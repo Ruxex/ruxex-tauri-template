@@ -365,7 +365,7 @@ mod tests {
             fs::write(path.join(".gitignore"), "ignored.txt\n").unwrap();
             fs::write(path.join("tracked.txt"), "one\ntwo\nthree\n").unwrap();
             run_git(&path, &["add", "tracked.txt", ".gitignore"]);
-            run_git(&path, &["commit", "-qm", "initial"]);
+            run_git(&path, &["commit", "--no-gpg-sign", "-qm", "initial"]);
             Self(path)
         }
     }

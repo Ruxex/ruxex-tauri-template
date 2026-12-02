@@ -7,6 +7,7 @@ import {
   LanguageCard,
   NotificationsCard,
   QuickPanelCard,
+  SystemPromptCard,
   TerminalSessionCard,
 } from "@/components/feature/settings/SettingsCards";
 import { readQuickPanelShortcut, updateQuickPanelShortcut } from "@/platform/native";
@@ -103,6 +104,7 @@ export function SettingsOverviewPage() {
         command={preferences.editorCommand}
         onCommandChange={(editorCommand) => update({ editorCommand })}
       />
+      <SystemPromptCard />
       <TerminalSessionCard />
       <QuickPanelCard
         defaultShortcut={defaultShortcut}

@@ -6,11 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const readQuickPanelShortcut = vi.hoisted(() => vi.fn());
 const updateQuickPanelShortcut = vi.hoisted(() => vi.fn());
 const detectEditorCommand = vi.hoisted(() => vi.fn());
+const readSystemPrompt = vi.hoisted(() => vi.fn());
+const updateSystemPrompt = vi.hoisted(() => vi.fn());
 
 vi.mock("@/platform/native", () => ({
   readQuickPanelShortcut,
   updateQuickPanelShortcut,
   detectEditorCommand,
+  readSystemPrompt,
+  updateSystemPrompt,
 }));
 
 import { DEFAULT_UI_PREFERENCES, UI_PREFERENCES_KEY, UiPreferencesProvider } from "@/app/ui-preferences";
@@ -32,6 +36,8 @@ describe("SettingsOverviewPage", () => {
     readQuickPanelShortcut.mockReset();
     updateQuickPanelShortcut.mockReset();
     detectEditorCommand.mockReset().mockResolvedValue(null);
+    readSystemPrompt.mockReset().mockResolvedValue("");
+    updateSystemPrompt.mockReset().mockResolvedValue(undefined);
     readQuickPanelShortcut.mockResolvedValue({
       shortcut: "CmdOrCtrl+Alt+R",
       defaultShortcut: "CmdOrCtrl+Shift+Space",
@@ -79,6 +85,19 @@ describe("SettingsOverviewPage", () => {
 
     await waitFor(() => expect(updateQuickPanelShortcut).toHaveBeenCalledWith("CmdOrCtrl+Alt+T"));
     expect(input).toHaveProperty("value", "CmdOrCtrl+Alt+T");
+  });
+
+  it("loads and saves the system prompt", async () => {
+    readSystemPrompt.mockResolvedValue("Existing prompt");
+    renderPage();
+
+    const prompt = await screen.findByRole("textbox", { name: "System prompt" });
+    expect(prompt).toHaveProperty("value", "Existing prompt");
+    fireEvent.change(prompt, { target: { value: "Updated prompt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save system prompt" }));
+
+    await waitFor(() => expect(updateSystemPrompt).toHaveBeenCalledWith("Updated prompt"));
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("records a shortcut from the keys the user presses", async () => {

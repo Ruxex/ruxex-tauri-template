@@ -791,7 +791,7 @@ esac
             run(&["config", "user.email", "issue-drafts@example.com"]);
             std::fs::write(path.join("README.md"), "draft test repository\n").unwrap();
             run(&["add", "README.md"]);
-            run(&["commit", "--quiet", "-m", "initial"]);
+            run(&["commit", "--no-gpg-sign", "--quiet", "-m", "initial"]);
             run(&[
                 "remote",
                 "add",

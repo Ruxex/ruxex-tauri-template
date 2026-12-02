@@ -226,7 +226,9 @@ describe("ChatActivityTimeline", () => {
     expect(Array.from(timeline.children).map((child) => child.getAttribute("data-testid"))).toEqual([
       "conversation-item",
       "pending-request",
+      null,
     ]);
+    expect(timeline.lastElementChild?.getAttribute("data-reply-space")).toBe("true");
   });
 
   it("does not show a working indicator while waiting for a pending request", () => {
@@ -257,7 +259,8 @@ describe("ChatActivityTimeline", () => {
     const timeline = screen.getByRole("region", { name: "Chat activity" });
     expect(timeline.children[0]?.getAttribute("data-testid")).toBe("conversation-item");
     expect(timeline.children[1]?.getAttribute("data-testid")).toBe("conversation-item");
-    expect(timeline.lastElementChild).toBe(screen.getByTestId("pending-request"));
+    expect(timeline.children[2]).toBe(screen.getByTestId("pending-request"));
+    expect(timeline.lastElementChild?.getAttribute("data-reply-space")).toBe("true");
   });
 
   it("shows loading dots while running without a pending request", () => {

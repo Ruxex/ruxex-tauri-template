@@ -103,7 +103,7 @@ mod tests {
         git(&root, &["config", "user.name", "Ruxex Tests"]);
         fs::write(root.join("README.md"), "test\n").unwrap();
         git(&root, &["add", "README.md"]);
-        git(&root, &["commit", "-qm", "initial"]);
+        git(&root, &["commit", "--no-gpg-sign", "-qm", "initial"]);
         root
     }
 

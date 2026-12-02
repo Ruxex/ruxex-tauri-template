@@ -127,7 +127,7 @@ export function useTimelineAutoScroll({
       scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
     wasAtBottomRef.current = true;
-  }, [contentSignature, itemKeys, items, liveStatus, timelineRef]);
+  }, [contentSignature, itemKeys, items, timelineRef]);
 
   return timelineRef;
 }

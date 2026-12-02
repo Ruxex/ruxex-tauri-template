@@ -5,6 +5,7 @@ export { LanguageCard } from "./LanguageCard";
 export { NotificationsCard } from "./NotificationsCard";
 export { ProviderAccountCard } from "./ProviderAccountCard";
 export { QuickPanelCard } from "./QuickPanelCard";
+export { SystemPromptCard } from "./SystemPromptCard";
 export { RuntimeSummary } from "./RuntimeSummary";
 export { SettingRow, SettingsPanel } from "./SettingsPanel";
 export { ThemeColorsCard } from "./ThemeColorsCard";

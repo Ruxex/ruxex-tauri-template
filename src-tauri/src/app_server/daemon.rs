@@ -433,9 +433,11 @@ mod tests {
     #[test]
     fn resolves_a_socket_path_with_not_yet_created_parent_directories() {
         let root = temp_dir("canonical-path");
+        let canonical_root = root.canonicalize().unwrap();
         let missing_path = root.join("nested").join("app-server.sock");
         let canonical = canonicalize_existing_prefix(&missing_path).unwrap();
-        assert_eq!(canonical, missing_path);
+        let expected = canonical_root.join("nested").join("app-server.sock");
+        assert_eq!(canonical, expected);
         fs::remove_dir_all(root).unwrap();
     }
 

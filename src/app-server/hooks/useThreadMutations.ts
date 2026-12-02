@@ -13,14 +13,20 @@ import {
 } from "@/app-server/query-invalidation";
 import { ensureThreadResumed, markThreadStarted } from "@/app-server/thread-session";
 import { archivedThreadListParams } from "./useThreadQueries";
+import { readSystemPrompt } from "@/platform/native";
 
 export function useCreateThread() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (params: v2.ThreadStartParams = {}) => {
+      const systemPrompt =
+        params.baseInstructions === undefined && typeof readSystemPrompt === "function"
+          ? await readSystemPrompt()
+          : "";
       const response = await requestAppServerMethod("thread/start", {
         ...params,
+        ...(systemPrompt && params.baseInstructions === undefined ? { baseInstructions: systemPrompt } : {}),
       });
       return response.response;
     },

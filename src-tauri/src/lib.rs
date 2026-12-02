@@ -22,6 +22,7 @@ mod platform;
 mod quick_panel;
 mod schedule_commands;
 mod scheduler_app_server;
+mod system_prompt;
 mod terminal;
 mod visualization;
 mod worktree;
@@ -123,6 +124,8 @@ pub fn run_with_config(config: DesktopConfig) {
         .invoke_handler(tauri::generate_handler![
             branding::get_branding,
             desktop_config::get_desktop_ui_policy,
+            system_prompt::system_prompt_read,
+            system_prompt::system_prompt_update,
             app_server::prepare_app_server,
             app_server::ensure_app_server,
             app_server::configure_app_server,

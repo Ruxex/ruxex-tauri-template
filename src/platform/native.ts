@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 
 export type QuickPanelShortcutSettings = {
   shortcut: string;
@@ -81,4 +81,13 @@ export function updateQuickPanelShortcut(shortcut: string): Promise<QuickPanelSh
   return invoke<QuickPanelShortcutSettings>("quick_panel_shortcut_update", {
     shortcut,
   });
+}
+
+export function readSystemPrompt(): Promise<string> {
+  return isTauri() ? invoke<string>("system_prompt_read") : Promise.resolve("");
+}
+
+export function updateSystemPrompt(prompt: string): Promise<void> {
+  if (!isTauri()) return Promise.reject(new Error("System prompt settings require the desktop app."));
+  return invoke<void>("system_prompt_update", { prompt });
 }

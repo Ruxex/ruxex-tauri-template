@@ -9,10 +9,10 @@ import { AccountPage } from "@/pages/AccountPage";
 import { HomePage } from "@/pages/HomePage";
 import { MockAppServer } from "@/test-support/mock-app-server";
 
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+const { invoke, isTauri } = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn(() => true) }));
 const { listen } = vi.hoisted(() => ({ listen: vi.fn() }));
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri }));
 vi.mock("@tauri-apps/api/event", () => ({ listen }));
 vi.mock("@/components/feature/conversation/ComposerMessageInput", () => ({
   ComposerMessageInput: ({
@@ -46,6 +46,8 @@ describe("desktop app-server flow", () => {
     server = new MockAppServer();
     invoke.mockReset();
     invoke.mockImplementation((command: string, args: unknown) => {
+      if (command === "system_prompt_read") return Promise.resolve("");
+      if (command === "system_prompt_update") return Promise.resolve(undefined);
       if (command === "create_chat_workspace") {
         return Promise.resolve("/home/test/.ruxex/workspaces/chat-1");
       }

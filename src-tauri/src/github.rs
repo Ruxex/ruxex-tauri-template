@@ -18,6 +18,7 @@ use crate::github_links::{
     AgentThreadReference, GitHubLinkState, GitHubObject, GitHubObjectKind, GitHubObjectThreadLink,
     GitHubRepository, add_object_thread_link, add_pull_request_issue_link_record,
 };
+use crate::system_prompt::system_prompt_for_new_thread;
 
 static NEXT_APP_SERVER_REQUEST_ID: AtomicI64 = AtomicI64::new(20_000_000);
 const PULL_REQUEST_JSON_FIELDS: &str = "number,title,body,state,url,isDraft,reviewDecision,mergeable,mergeStateStatus,headRefName,baseRefName,headRefOid,statusCheckRollup";
@@ -1047,12 +1048,16 @@ pub(crate) async fn github_issue_thread_start(
     let workspace_root = PathBuf::from(&discovery.workspace_root);
     let context = git_context::workspace_context(&workspace_root)?;
     let handle = request_handle(&app_server).await?;
+    let base_instructions = system_prompt_for_new_thread().await?;
 
     let mut thread_params = serde_json::json!({
         "cwd": workspace_root.display().to_string(),
         "approvalPolicy": "on-request",
         "sandbox": "workspace-write",
     });
+    if let Some(base_instructions) = base_instructions {
+        thread_params["baseInstructions"] = Value::String(base_instructions);
+    }
     if let Some(project_id) = project_id
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -1819,7 +1824,7 @@ esac
         configure(&["config", "user.email", "test@example.com"]);
         std::fs::write(repo.path().join("README.md"), "repository base\n").unwrap();
         configure(&["add", "README.md"]);
-        configure(&["commit", "--quiet", "-m", "base"]);
+        configure(&["commit", "--no-gpg-sign", "--quiet", "-m", "base"]);
         let head = git_text(repo.path(), &["rev-parse", "HEAD"]).unwrap();
         configure(&["update-ref", "refs/remotes/upstream/main", &head]);
         configure(&[
@@ -1862,7 +1867,7 @@ esac
         git(&["checkout", "-b", "main"]);
         std::fs::write(repo.path().join("README.md"), "base\n").unwrap();
         git(&["add", "README.md"]);
-        git(&["commit", "--quiet", "-m", "base commit"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "base commit"]);
         let base = git_text(repo.path(), &["rev-parse", "HEAD"]).unwrap();
         git(&[
             "remote",
@@ -1879,7 +1884,7 @@ esac
         git(&["checkout", "-b", "feature/summary"]);
         std::fs::write(repo.path().join("SUMMARY.md"), "committed behavior\n").unwrap();
         git(&["add", "SUMMARY.md"]);
-        git(&["commit", "--quiet", "-m", "add summary"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "add summary"]);
         std::fs::write(repo.path().join("README.md"), "working tree behavior\n").unwrap();
 
         let prepared =
@@ -1920,7 +1925,7 @@ esac
         git(&["checkout", "-b", "main"]);
         std::fs::write(repo.path().join("README.md"), "base\n").unwrap();
         git(&["add", "README.md"]);
-        git(&["commit", "--quiet", "-m", "base"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "base"]);
         let base = git_text(repo.path(), &["rev-parse", "HEAD"]).unwrap();
         git(&[
             "remote",
@@ -1937,7 +1942,7 @@ esac
         git(&["checkout", "-b", "feature/validation"]);
         std::fs::write(repo.path().join("CHANGELOG.md"), "feature\n").unwrap();
         git(&["add", "CHANGELOG.md"]);
-        git(&["commit", "--quiet", "-m", "feature"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "feature"]);
 
         let app = tauri::test::mock_app();
         app.manage(GitHubLinkState::default());
@@ -2155,7 +2160,7 @@ esac
         git(&["checkout", "-b", "main"]);
         std::fs::write(repo.path().join("README.md"), "base\n").unwrap();
         git(&["add", "README.md"]);
-        git(&["commit", "--quiet", "-m", "base"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "base"]);
         git(&[
             "remote",
             "add",
@@ -2179,7 +2184,7 @@ esac
         git(&["checkout", "-b", "feature/summary"]);
         std::fs::write(repo.path().join("SUMMARY.md"), "new behavior\n").unwrap();
         git(&["add", "SUMMARY.md"]);
-        git(&["commit", "--quiet", "-m", "add summary"]);
+        git(&["commit", "--no-gpg-sign", "--quiet", "-m", "add summary"]);
 
         let app = tauri::test::mock_app();
         app.manage(GitHubLinkState::default());

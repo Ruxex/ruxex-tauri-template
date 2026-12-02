@@ -8,9 +8,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetThreadSessionState } from "@/app-server/thread-session";
 
 const requestAppServerMethod = vi.hoisted(() => vi.fn());
+const readSystemPrompt = vi.hoisted(() => vi.fn());
 
 vi.mock("@/app-server/api", () => ({ requestAppServerMethod }));
 vi.mock("@/app-server/runtime", () => ({ isDesktopRuntime: true }));
+vi.mock("@/platform/native", () => ({ readSystemPrompt }));
 
 function createWrapper(
   client = new QueryClient({
@@ -26,6 +28,7 @@ describe("thread mutation hooks", () => {
   beforeEach(() => {
     resetThreadSessionState();
     requestAppServerMethod.mockReset();
+    readSystemPrompt.mockReset().mockResolvedValue("");
     requestAppServerMethod.mockResolvedValue({ response: { ok: true } });
   });
 
@@ -139,6 +142,35 @@ describe("thread mutation hooks", () => {
     });
 
     await expect(act(async () => result.current.mutateAsync({}))).resolves.toEqual(response);
+  });
+
+  it("applies the saved system prompt to new threads", async () => {
+    readSystemPrompt.mockResolvedValue("Keep responses concise.");
+    const { useCreateThread } = await import("./useThreadMutations");
+    const { result } = renderHook(() => useCreateThread(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => result.current.mutateAsync({ cwd: "/workspace" }));
+
+    expect(requestAppServerMethod).toHaveBeenCalledWith("thread/start", {
+      cwd: "/workspace",
+      baseInstructions: "Keep responses concise.",
+    });
+  });
+
+  it("keeps explicit base instructions when starting a thread", async () => {
+    const { useCreateThread } = await import("./useThreadMutations");
+    const { result } = renderHook(() => useCreateThread(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => result.current.mutateAsync({ baseInstructions: "Use this prompt." }));
+
+    expect(readSystemPrompt).not.toHaveBeenCalled();
+    expect(requestAppServerMethod).toHaveBeenCalledWith("thread/start", {
+      baseInstructions: "Use this prompt.",
+    });
   });
 
   it("does not resume a newly created thread before its first turn", async () => {
