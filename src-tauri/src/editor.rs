@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn launches_the_configured_editor_from_the_workspace() {
         let workspace = test_workspace("launch");
-        open_workspace_in_editor_sync(workspace.display().to_string(), Some("/bin/true".into()))
+        open_workspace_in_editor_sync(workspace.display().to_string(), Some("true".into()))
             .unwrap();
         fs::remove_dir_all(workspace).unwrap();
     }

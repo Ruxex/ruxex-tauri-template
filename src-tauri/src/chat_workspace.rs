@@ -39,6 +39,8 @@ mod tests {
                 .expect("test clock should be after the Unix epoch")
                 .as_nanos()
         ));
+        std::fs::create_dir_all(&home).expect("test data home should be created");
+        let home = std::fs::canonicalize(home).expect("test data home should be canonicalized");
 
         let first = create_chat_workspace_in(&home).expect("first workspace should be created");
         let second = create_chat_workspace_in(&home).expect("second workspace should be created");

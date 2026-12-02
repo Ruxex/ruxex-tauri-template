@@ -263,7 +263,7 @@ mod tests {
         fs::write(root.join("README.md"), "test\n").unwrap();
         git(&root, &["add", "README.md"]);
         git(&root, &["commit", "--no-gpg-sign", "-qm", "initial"]);
-        root
+        fs::canonicalize(root).unwrap()
     }
 
     #[test]
