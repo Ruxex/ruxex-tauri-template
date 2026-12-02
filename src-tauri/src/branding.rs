@@ -1,5 +1,4 @@
 use serde::Serialize;
-use tauri::State;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,13 +43,6 @@ impl Branding {
             "ruxex-home.json",
         )
     }
-}
-
-#[tauri::command]
-pub(crate) fn get_branding(
-    state: State<'_, crate::desktop_config::DesktopRuntimeState>,
-) -> Branding {
-    state.config().branding.clone()
 }
 
 #[cfg(test)]

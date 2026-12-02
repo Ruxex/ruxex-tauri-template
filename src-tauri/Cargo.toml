@@ -8,8 +8,9 @@ build = "build.rs"
 default-run = "ruxex-desktop"
 
 [features]
-default = ["example"]
-example = ["dep:ruxex-provider-host-example"]
+default = ["runtime", "example"]
+runtime = ["dep:ruxex"]
+example = ["runtime", "dep:ruxex-provider-host-example"]
 e2e = ["dep:tauri-plugin-wdio", "dep:cairo-rs", "dep:webkit2gtk"]
 
 [lib]
@@ -36,7 +37,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "serd
 ruxex-scheduler = { path = "../crates/ruxex-scheduler" }
 ruxex-artifact-engine = { path = "../crates/artifact-engine" }
 # Pin runtime and example-provider dependencies to the same Ruxex 0.9.0 revision.
-ruxex = { git = "https://github.com/Ruxex/ruxex.git", rev = "36dcd6c9183001e89f6853d96239e9f74b4273ba", version = "=0.9.0", default-features = false, features = ["desktop"] }
+ruxex = { git = "https://github.com/Ruxex/ruxex.git", rev = "36dcd6c9183001e89f6853d96239e9f74b4273ba", version = "=0.9.0", default-features = false, features = ["desktop"], optional = true }
 ruxex-provider-host-example = { git = "https://github.com/Ruxex/ruxex.git", rev = "36dcd6c9183001e89f6853d96239e9f74b4273ba", package = "ruxex-provider-host-example", version = "=0.8.0", features = ["dummy-provider", "cloudflare-provider"], optional = true }
 dirs = "6"
 rand = "0.9"

@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use ruxex::arg0::{Arg0DispatchPaths, Arg0PathEntryGuard};
 use ruxex::desktop::config::LoaderOverrides;
@@ -34,7 +33,12 @@ use crate::scheduler_app_server::{AppServerLogDirection, log_app_server_io};
 mod connection;
 mod daemon;
 mod daemon_host;
+mod skill_protocol;
 mod tool_output;
+use self::skill_protocol::{
+    desktop_skill_policy_request, desktop_user_skill_roots_from_request,
+    desktop_vendored_skills_request, effective_desktop_skill_policy_state,
+};
 use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
 use self::daemon::*;
 pub use daemon_host::run_host_app_server_daemon_with_config;
@@ -320,65 +324,6 @@ enum DesktopAppServerEvent {
     },
 }
 
-fn desktop_skill_policy_request(
-    name: &str,
-    index: usize,
-) -> Result<ClientRequest, serde_json::Error> {
-    serde_json::from_value(serde_json::json!({
-        "method": "skills/config/write",
-        "id": format!("desktop-skill-policy-{index}"),
-        "params": {"name": name, "enabled": false}
-    }))
-}
-
-fn effective_desktop_skill_policy_state(response: &Value) -> Option<bool> {
-    response.get("effectiveEnabled").and_then(Value::as_bool)
-}
-
-fn desktop_vendored_skills_request(
-    root: &Path,
-    user_roots: &[PathBuf],
-) -> Result<ClientRequest, serde_json::Error> {
-    let mut roots = vec![root.to_string_lossy().into_owned()];
-    for user_root in user_roots {
-        let path = user_root.to_string_lossy().into_owned();
-        if !roots.contains(&path) {
-            roots.push(path);
-        }
-    }
-    serde_json::from_value(serde_json::json!({
-        "method": "skills/extraRoots/set",
-        "id": "desktop-vendored-skills",
-        "params": { "extraRoots": roots }
-    }))
-}
-
-fn desktop_user_skill_roots_from_request(
-    request: &ClientRequest,
-    vendored_root: &Path,
-) -> Result<Option<Vec<PathBuf>>, serde_json::Error> {
-    if request.method_name() != "skills/extraRoots/set" {
-        return Ok(None);
-    }
-    let value = serde_json::to_value(request)?;
-    let roots = value
-        .get("params")
-        .and_then(|params| params.get("extraRoots"))
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(PathBuf::from)
-        .filter(|path| path != vendored_root)
-        .fold(Vec::new(), |mut unique, path| {
-            if !unique.contains(&path) {
-                unique.push(path);
-            }
-            unique
-        });
-    Ok(Some(roots))
-}
-
 #[tauri::command]
 pub(crate) async fn app_server_daemon_control(
     state: State<'_, AppServerState>,
@@ -629,30 +574,6 @@ pub(crate) async fn configure_app_server(state: State<'_, AppServerState>) -> Co
     Ok(())
 }
 
-fn create_chat_workspace_in(home: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
-    static NEXT_WORKSPACE_ID: AtomicU64 = AtomicU64::new(0);
-
-    let workspaces = home.join("workspaces");
-    std::fs::create_dir_all(&workspaces)?;
-    let timestamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-
-    loop {
-        let sequence = NEXT_WORKSPACE_ID.fetch_add(1, Ordering::Relaxed);
-        let candidate = workspaces.join(format!(
-            "chat-{timestamp}-{}-{sequence}",
-            std::process::id()
-        ));
-        match std::fs::create_dir(&candidate) {
-            Ok(()) => return std::fs::canonicalize(candidate),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(error),
-        }
-    }
-}
-
 #[tauri::command]
 pub(crate) async fn create_chat_workspace() -> CommandResult<String> {
     tauri::async_runtime::spawn_blocking(create_chat_workspace_sync)
@@ -668,7 +589,7 @@ pub(crate) async fn create_chat_workspace() -> CommandResult<String> {
 fn create_chat_workspace_sync() -> CommandResult<String> {
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
-    let workspace = create_chat_workspace_in(&home).map_err(|error| {
+    let workspace = crate::chat_workspace::create_chat_workspace_in(&home).map_err(|error| {
         command_error(
             DesktopAppServerErrorKind::Lifecycle,
             format!("failed to create chat workspace: {error}"),
@@ -809,7 +730,7 @@ mod tests {
         AppServerDaemonAction, AppServerMode, AppServerState, AppServerStatus,
         DESKTOP_EXPERIMENTAL_API, DesktopAppServerEvent, HOST_APP_SERVER_DAEMON_MODE_ARG,
         app_server_reject_server_request, app_server_request, app_server_resolve_server_request,
-        clear_connection_state, create_chat_workspace_in, desktop_app_server_daemon_args,
+        clear_connection_state, desktop_app_server_daemon_args,
         parse_app_server_mode, resolve_in_process_paths, sync_default_browser_skills,
     };
     use tauri::Manager;
@@ -918,47 +839,6 @@ mod tests {
 
     #[cfg(feature = "example")]
     static APP_SERVER_MODE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    #[test]
-    fn chat_workspaces_are_unique_children_of_the_data_home() {
-        let home = std::env::temp_dir().join(format!(
-            "ruxex workspace-日本-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("test clock should be after the Unix epoch")
-                .as_nanos()
-        ));
-
-        let first = create_chat_workspace_in(&home).expect("first workspace should be created");
-        let second = create_chat_workspace_in(&home).expect("second workspace should be created");
-
-        assert_ne!(first, second);
-        assert!(first.starts_with(home.join("workspaces")));
-        assert!(second.starts_with(home.join("workspaces")));
-        assert!(first.is_dir());
-        assert!(second.is_dir());
-
-        std::fs::remove_dir_all(home).expect("test data home should be removed");
-    }
-
-    #[test]
-    fn chat_workspace_creation_returns_filesystem_errors() {
-        let blocked_home = std::env::temp_dir().join(format!(
-            "ruxex-workspace-blocked-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("test clock should be after the Unix epoch")
-                .as_nanos()
-        ));
-        std::fs::write(&blocked_home, "file blocks a directory").expect("blocker file created");
-
-        let result = create_chat_workspace_in(&blocked_home);
-
-        assert!(result.is_err());
-        std::fs::remove_file(blocked_home).expect("blocker file should be removed");
-    }
 
     #[cfg(unix)]
     #[test]

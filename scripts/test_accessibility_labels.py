@@ -46,6 +46,19 @@ def is_wrapped_by_label(source, index):
     return source.rfind("<label", 0, index) > source.rfind("</label>", 0, index)
 
 
+def is_labeled_by_form_field_row(source, index, tag_end):
+    component_start = source.rfind("<FormFieldRow", 0, index)
+    component_close = source.rfind("</FormFieldRow>", 0, index)
+    if component_start < 0 or component_start < component_close:
+        return False
+
+    component_end = source.find(">", component_start)
+    component_props = source[component_start:component_end]
+    component_id = re.search(r'\bcontrolId="([^"]+)"', component_props)
+    control_id = re.search(r'\bid="([^"]+)"', source[index:tag_end])
+    return bool(component_id and control_id and component_id.group(1) == control_id.group(1))
+
+
 def button_has_visible_name(source, tag_end):
     closing = source.find("</button", tag_end)
     if closing < 0:
@@ -69,7 +82,10 @@ class AccessibilityLabelTests(unittest.TestCase):
             )
             and (
                 source[index + 1 : index + 7] == "button"
-                or not is_wrapped_by_label(source, index)
+                or not (
+                    is_wrapped_by_label(source, index)
+                    or is_labeled_by_form_field_row(source, index, tag_end)
+                )
             )
         ]
         self.assertEqual([], unlabeled, "Controls without an accessible name:\n" + "\n".join(unlabeled))

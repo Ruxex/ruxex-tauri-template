@@ -1,9 +1,7 @@
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use serde::Serialize;
 use tauri::State;
 
 #[cfg(not(feature = "example"))]
@@ -12,6 +10,7 @@ use ruxex::ProductIdentity;
 use ruxex::desktop::ProviderRuntimeFactory;
 
 use crate::branding::Branding;
+use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 
 /// Runtime composition root for the Tauri template.
 ///
@@ -24,37 +23,6 @@ pub struct DesktopConfig {
     pub provider_factory: ProviderRuntimeFactory,
     pub skill_policy: SkillPolicy,
     pub system_prompt_profile: Option<Arc<dyn ruxex::SystemPromptProfile>>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SkillPolicy {
-    disabled_skills: BTreeSet<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DesktopUiPolicy {
-    pub hidden_skills: Vec<String>,
-    pub default_skill_roots: Vec<String>,
-    pub user_skill_roots: Vec<String>,
-}
-
-impl SkillPolicy {
-    pub fn disable(mut self, name: impl Into<String>) -> Self {
-        let name = name.into().trim().to_string();
-        if !name.is_empty() {
-            self.disabled_skills.insert(name);
-        }
-        self
-    }
-
-    pub fn ui_policy(&self) -> DesktopUiPolicy {
-        DesktopUiPolicy {
-            hidden_skills: self.disabled_skills.iter().cloned().collect(),
-            default_skill_roots: Vec::new(),
-            user_skill_roots: Vec::new(),
-        }
-    }
 }
 
 /// Builder for the Tauri template's runtime composition root.
@@ -263,8 +231,7 @@ pub fn default_config() -> DesktopConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::{DesktopConfig, DesktopRuntimeState, SkillPolicy};
-    use serde_json::json;
+    use super::{DesktopConfig, DesktopRuntimeState};
     use std::sync::Arc;
 
     #[cfg(not(feature = "example"))]
@@ -372,31 +339,6 @@ mod tests {
         assert_eq!(
             home.as_path(),
             std::path::Path::new("/home/test-user/.ruxex_desktop")
-        );
-    }
-
-    #[test]
-    fn skill_policy_deduplicates_disabled_names_and_exposes_ui_projection() {
-        let policy = SkillPolicy::default()
-            .disable("imagegen")
-            .disable("imagegen")
-            .disable("review");
-
-        assert_eq!(
-            policy.ui_policy(),
-            super::DesktopUiPolicy {
-                hidden_skills: vec!["imagegen".to_string(), "review".to_string()],
-                default_skill_roots: Vec::new(),
-                user_skill_roots: Vec::new(),
-            }
-        );
-        assert_eq!(
-            serde_json::to_value(policy.ui_policy()).unwrap(),
-            json!({
-                "hiddenSkills": ["imagegen", "review"],
-                "defaultSkillRoots": [],
-                "userSkillRoots": []
-            })
         );
     }
 

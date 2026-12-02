@@ -1,45 +1,68 @@
+#[cfg(feature = "runtime")]
 use tauri::Manager;
 
+#[cfg(feature = "runtime")]
 mod app_server;
+#[cfg(feature = "runtime")]
 pub use app_server::run_host_app_server_daemon_with_config;
+mod chat_workspace;
+#[cfg(feature = "runtime")]
 mod artifact_preview;
 mod branding;
+#[cfg(feature = "runtime")]
+mod branding_commands;
+#[cfg(feature = "runtime")]
 mod desktop;
+#[cfg(feature = "runtime")]
 mod desktop_config;
-#[cfg(all(feature = "e2e", target_os = "linux"))]
+#[cfg(all(feature = "runtime", feature = "e2e", target_os = "linux"))]
 mod e2e_screenshot;
 mod editor;
 mod error;
 mod git_context;
 mod git_diff;
 mod git_diff_commands;
+#[cfg(feature = "runtime")]
 mod github;
+#[cfg(feature = "runtime")]
 mod github_issue_drafts;
+#[cfg(feature = "runtime")]
 mod github_links;
 mod legacy_browser_extension_cleanup;
+#[cfg(feature = "runtime")]
 mod marketplace_assets;
 mod platform;
 mod quick_panel;
+#[cfg(feature = "runtime")]
 mod schedule_commands;
+#[cfg(feature = "runtime")]
 mod scheduler_app_server;
+mod skill_policy;
+#[cfg(feature = "runtime")]
 mod system_prompt;
 mod terminal;
+#[cfg(feature = "runtime")]
 mod visualization;
 mod worktree;
 mod worktree_commands;
 
 pub use crate::branding::Branding;
+#[cfg(feature = "runtime")]
 pub use crate::desktop_config::{
-    DesktopConfig, DesktopConfigBuilder, DesktopUiPolicy, SkillPolicy, default_config,
+    DesktopConfig, DesktopConfigBuilder, default_config,
 };
+pub use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 pub use legacy_browser_extension_cleanup::unregister as unregister_legacy_browser_extension_host;
 
+#[cfg(feature = "runtime")]
 const SCHEDULE_POLL_INTERVAL_SECS: u64 = 60;
 
+#[cfg(feature = "runtime")]
 pub fn run() {
     run_with_config(default_config());
 }
 
+#[cfg(feature = "runtime")]
 pub fn run_with_config(config: DesktopConfig) {
     if let Err(error) = legacy_browser_extension_cleanup::unregister() {
         eprintln!("failed to remove legacy Chrome BrowserUse host registration: {error}");
@@ -122,7 +145,7 @@ pub fn run_with_config(config: DesktopConfig) {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            branding::get_branding,
+            branding_commands::get_branding,
             desktop_config::get_desktop_ui_policy,
             system_prompt::system_prompt_read,
             system_prompt::system_prompt_update,

@@ -12,14 +12,16 @@ ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
 ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
 endif
 
-.PHONY: help install install-coverage-tools dev mock-app-server test test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests package-test artifact-runtime-test rust-test rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare local-cloudflare-inprocess e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
+.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare local-cloudflare-inprocess e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
 	@printf '%s\n' '  make install            依存関係と対象環境用成果物ランタイムを準備'
 	@printf '%s\n' '  make dev                Vite開発サーバーを起動'
 	@printf '%s\n' '  make mock-app-server    モックApp Server付きでViteを起動'
-	@printf '%s\n' '  make test               テストを実行'
+	@printf '%s\n' '  make test               make test-simpleの互換エイリアス'
+	@printf '%s\n' '  make test-simple        フロントエンド検査とruxexなしRust単体テスト'
+	@printf '%s\n' '  make test-full          パッケージ検証とRust全テスト'
 	@printf '%s\n' '  make typecheck          TypeScriptの型チェック'
 	@printf '%s\n' '  make lint               BiomeとESLintを実行'
 	@printf '%s\n' '  make check              型チェックとLintを実行'
@@ -30,7 +32,8 @@ help:
 	@printf '%s\n' '  make install-coverage-tools cargo-llvm-covをインストール'
 	@printf '%s\n' '  make package-test       ランタイムパッケージのテストを実行'
 	@printf '%s\n' '  make artifact-runtime-test ローカル成果物ランタイムのパッケージとSkill契約をテスト'
-	@printf '%s\n' '  make rust-test          Rust/Tauriのテストを実行'
+	@printf '%s\n' '  make rust-test          Rust/Tauriのフルテストを実行'
+	@printf '%s\n' '  make rust-test-no-runtime ruxexなしのRustライブラリテストを実行'
 	@printf '%s\n' '  make rust-check-artifact-engine 成果物エンジンだけを型チェック'
 	@printf '%s\n' '  make rust-check-artifact-common 共通成果物クレートだけを型チェック'
 	@printf '%s\n' '  make rust-check-artifact-docx DOCX 成果物クレートだけを型チェック'
@@ -78,7 +81,13 @@ dev:
 mock-app-server:
 	VITE_MOCK_APP_SERVER=1 pnpm dev
 
-test:
+test: test-simple
+
+test-simple: check-tests rust-test-no-runtime
+
+test-full: check-tests package-test rust-test build
+
+frontend-test:
 	pnpm test
 
 test-coverage:
@@ -103,7 +112,7 @@ lint:
 
 check: typecheck lint
 
-check-tests: check test
+check-tests: check frontend-test
 
 package-test:
 	$(UV_PYTHON) -m unittest discover -s scripts -p 'test_*.py' -v
@@ -116,6 +125,9 @@ artifact-runtime-test:
 
 rust-test: rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx rust-test-artifacts-cli
 	cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+rust-test-no-runtime:
+	cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-default-features
 
 rust-test-docx-render-integration:
 	cargo test --locked --release --manifest-path crates/artifact-cli/Cargo.toml \
@@ -201,7 +213,7 @@ format-check:
 fmt-check:
 	$(UV_PYTHON) scripts/check_changed_format.py
 
-verify: check-tests package-test build
+verify: test-full
 
 run:
 	pnpm tauri dev
