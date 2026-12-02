@@ -118,9 +118,11 @@ def deploy_artifact_node_modules(cache: Path, destination: Path) -> None:
     if deployment.exists():
         shutil.rmtree(deployment)
     try:
+        # Keep the bundled Tauri resource tree self-contained instead of relying
+        # on pnpm's internal .pnpm symlinks surviving the app bundle step.
         run([
             "pnpm", "--filter", "@ruxex/artifact-tool", "--prod", "deploy",
-            "--offline", "--frozen-lockfile", str(deployment),
+            "--offline", "--frozen-lockfile", "--node-linker=hoisted", str(deployment),
         ], cwd=ROOT)
         modules = deployment / "node_modules"
         if not modules.is_dir():
