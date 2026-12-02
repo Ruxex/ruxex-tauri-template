@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CHAT_FONT_SIZE,
   DEFAULT_UI_PREFERENCES,
-  parseUiPreferences,
-  UI_THEME_PRESETS,
-  UI_THEME_COLOR_KEYS,
-  UI_NOTIFICATION_SOUND_OPTIONS,
   getUiThemePresetMode,
   getUiThemePresetPreview,
+  parseUiPreferences,
+  UI_NOTIFICATION_SOUND_OPTIONS,
+  UI_THEME_COLOR_KEYS,
+  UI_THEME_PRESETS,
   updateUiPreferences,
 } from "./ui-preferences";
 
@@ -106,7 +106,7 @@ describe("ui preferences", () => {
     expect(lightPreview.secondary).toBe("#8b5cf6");
     expect(lightPreview.accent).toBe("#14b8a6");
     expect(lightPreview.surface).toBe("#fefefe");
-    expect(lightPreview.primaryContent).toBe("#000000");
+    expect(lightPreview.primaryContent).toBe("#ffffff");
     expect(getUiThemePresetPreview(system, "dark").primary).toBe("#60a5fa");
   });
 

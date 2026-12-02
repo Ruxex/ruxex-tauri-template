@@ -121,6 +121,7 @@ function createThemeColors({
   base300,
   baseContent,
   primary,
+  primaryContent,
   secondary,
   accent,
   neutral,
@@ -134,6 +135,7 @@ function createThemeColors({
   base300: string;
   baseContent: string;
   primary: string;
+  primaryContent?: string;
   secondary: string;
   accent: string;
   neutral: string;
@@ -149,7 +151,7 @@ function createThemeColors({
     "base-300": base300,
     "base-content": baseContent,
     primary,
-    "primary-content": contentColor(primary),
+    "primary-content": primaryContent ?? contentColor(primary),
     secondary,
     "secondary-content": contentColor(secondary),
     accent,
@@ -172,7 +174,8 @@ const RUXEX_LIGHT_COLORS = createThemeColors({
   base200: "#f6f8fc",
   base300: "#dbe4f0",
   baseContent: "#172033",
-  primary: "#3b82f6",
+  primary: "#2563eb",
+  primaryContent: "#ffffff",
   secondary: "#8b5cf6",
   accent: "#14b8a6",
   neutral: "#334155",
@@ -229,7 +232,8 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       base200: "#252526",
       base300: "#333333",
       baseContent: "#d4d4d4",
-      primary: "#007acc",
+      primary: "#006cbd",
+      primaryContent: "#ffffff",
       secondary: "#569cd6",
       accent: "#c586c0",
       neutral: "#808080",
@@ -265,7 +269,8 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       base200: "#161b22",
       base300: "#30363d",
       baseContent: "#e6edf3",
-      primary: "#2f81f7",
+      primary: "#1a5fc7",
+      primaryContent: "#ffffff",
       secondary: "#a371f7",
       accent: "#3fb950",
       neutral: "#8b949e",
@@ -301,7 +306,8 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       base200: "#3b4252",
       base300: "#434c5e",
       baseContent: "#eceff4",
-      primary: "#5e81ac",
+      primary: "#4a6d91",
+      primaryContent: "#ffffff",
       secondary: "#b48ead",
       accent: "#88c0d0",
       neutral: "#4c566a",
@@ -319,7 +325,8 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       base200: "#eee8d5",
       base300: "#93a1a1",
       baseContent: "#586e75",
-      primary: "#268bd2",
+      primary: "#1d6fa5",
+      primaryContent: "#ffffff",
       secondary: "#6c71c4",
       accent: "#2aa198",
       neutral: "#657b83",

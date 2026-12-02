@@ -35,6 +35,7 @@
   "openRightPane": "右ペインを開く",
   "automationSidebar": "自動化サイドバー",
   "recentRuns": "最近の実行",
+  "noRecentRuns": "最近の実行はありません",
   "loading": "読み込み中…",
   "chatSidebar": "チャットサイドバー",
   "capabilitiesSidebar": "機能サイドバー",

@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-
-import type { v2 } from "@/protocol";
 import { requestAppServerMethod } from "@/app-server/api";
 import { useAppServerStatus } from "@/app-server/queries";
 import { appServerQueryKeys } from "@/app-server/query-keys";
 import { ensureThreadResumed } from "@/app-server/thread-session";
+import type { v2 } from "@/protocol";
 
 export type ThreadListOptions = {
   enabled?: boolean;
@@ -122,7 +121,6 @@ export function activeThreadListParams(): v2.ThreadListParams {
     limit: 8,
     sortKey: "recency_at",
     sortDirection: "desc",
-    projectId: null,
   };
 }
 

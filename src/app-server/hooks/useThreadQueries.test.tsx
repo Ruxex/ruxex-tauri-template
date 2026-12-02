@@ -4,10 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { v2 } from "@/protocol";
 import { appServerQueryKeys } from "@/app-server/query-keys";
 import { markThreadStarted, resetThreadSessionState } from "@/app-server/thread-session";
+import type { v2 } from "@/protocol";
 
 const requestAppServerMethod = vi.hoisted(() => vi.fn());
 const appServerStatus = vi.hoisted(() => ({
@@ -253,7 +252,6 @@ describe("thread query hooks", () => {
       limit: 8,
       sortKey: "recency_at",
       sortDirection: "desc",
-      projectId: null,
     });
   });
 

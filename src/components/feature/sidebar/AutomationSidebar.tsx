@@ -1,8 +1,10 @@
+import { ClockIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { useSchedules } from "@/app-server/hooks";
 import { formatErrorMessage } from "@/app/error-message";
+import { useSchedules } from "@/app-server/hooks";
+import { EmptyState } from "@/components/base/common/AsyncState";
 import { ProjectIcon } from "@/components/composite/projects/ProjectIcon";
 import { projectColorClassName } from "@/components/composite/projects/project-metadata";
 import { formatDateTime, formatRelativeDateTime } from "@/pages/schedules/schedule-format";
@@ -41,7 +43,10 @@ export function AutomationSidebar({ onClose }: { onClose: () => void }) {
           })}
         </p>
       )}
-      {!schedules.query.isLoading && !schedules.query.isError && (
+      {!schedules.query.isLoading && !schedules.query.isError && recentRuns.length === 0 && (
+        <EmptyState compact icon={ClockIcon} title={t("navigation:noRecentRuns")} />
+      )}
+      {!schedules.query.isLoading && !schedules.query.isError && recentRuns.length > 0 && (
         <ul className="mt-2 space-y-1">
           {recentRuns.map((schedule) => {
             const lastRun = schedule.lastRun;
