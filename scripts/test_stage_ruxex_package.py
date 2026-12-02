@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shutil
+import stat
 import tarfile
 import tempfile
 import unittest
@@ -20,6 +21,20 @@ SPEC.loader.exec_module(MODULE)
 
 
 class StageRuxexPackageTest(unittest.TestCase):
+    def test_copy_executable_adds_owner_write_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "rg"
+            source.write_text("rg fixture", encoding="utf-8")
+            source.chmod(0o555)
+
+            destination = root / "package" / "ruxex-path" / "rg"
+            MODULE.copy_executable(source, destination)
+
+            mode = stat.S_IMODE(destination.stat().st_mode)
+            self.assertTrue(mode & stat.S_IWUSR)
+            self.assertTrue(mode & stat.S_IXUSR)
+
     def test_windows_x64_uses_a_supported_target_triple(self) -> None:
         with (
             patch.object(MODULE.sys, "platform", "win32"),

@@ -185,7 +185,13 @@ def copy_executable(source: Path, destination: Path) -> None:
     require_file(source, destination.as_posix())
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
-    destination.chmod(destination.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    destination.chmod(
+        destination.stat().st_mode
+        | stat.S_IWUSR
+        | stat.S_IXUSR
+        | stat.S_IXGRP
+        | stat.S_IXOTH
+    )
 
 
 def copy_directory(
