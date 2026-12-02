@@ -5,7 +5,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ruxex_manifest="$(
   cargo metadata --locked --format-version 1 --manifest-path "${repo_root}/src-tauri/Cargo.toml" |
-    python3 -c 'import json, sys; print(next(package["manifest_path"] for package in json.load(sys.stdin)["packages"] if package["name"] == "ruxex"))'
+    uv run --directory "${repo_root}" --managed-python --python 3.12 python -c 'import json, sys; print(next(package["manifest_path"] for package in json.load(sys.stdin)["packages"] if package["name"] == "ruxex"))'
 )"
 ruxex_root="$(dirname "${ruxex_manifest}")"
 v8_setup="${ruxex_root}/scripts/download-rusty-v8.sh"

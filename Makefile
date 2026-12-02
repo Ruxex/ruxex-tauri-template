@@ -6,6 +6,7 @@ export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_MODEL
 
 CARGO_LLVM_COV_VERSION := 0.9.1
 UI_FIXTURES_GH_DIR ?= scripts/ui-fixtures/gh-mock-bin
+UV_PYTHON := uv run --managed-python --python 3.12 python
 
 ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
 ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
@@ -66,10 +67,10 @@ install:
 	cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 	cargo build --locked --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
-	python3 scripts/prepare_artifact_runtime.py \
+	$(UV_PYTHON) scripts/prepare_artifact_runtime.py \
 		--output target/development-artifact-runtime/ruxex-resources
 	./scripts/run-with-rusty-v8.sh --download-only
-	python3 scripts/stage-ruxex-package.py --download-browser-tools --output target/dependencies/browser-tools
+	$(UV_PYTHON) scripts/stage-ruxex-package.py --download-browser-tools --output target/dependencies/browser-tools
 
 dev:
 	pnpm dev
@@ -105,11 +106,11 @@ check: typecheck lint
 check-tests: check test
 
 package-test:
-	python3 -m unittest discover -s scripts -p 'test_*.py' -v
+	$(UV_PYTHON) -m unittest discover -s scripts -p 'test_*.py' -v
 	$(MAKE) artifact-runtime-test
 
 artifact-runtime-test:
-	python3 -m unittest scripts.test_build_artifact_runtime scripts.test_prepare_artifact_runtime scripts.test_stage_ruxex_package -v
+	$(UV_PYTHON) -m unittest scripts.test_build_artifact_runtime scripts.test_prepare_artifact_runtime scripts.test_stage_ruxex_package -v
 	node --test artifact-tool/tests/loader.test.mjs
 	uv run --project plugins/ruxex-artifacts/tests --locked python -m unittest discover -s plugins/ruxex-artifacts/tests -p '*_test.py' -v
 
@@ -166,24 +167,24 @@ mcp-fixture-build:
 
 mcp-fixture-test: mcp-fixture-build
 	MCP_FIXTURE_BIN=target/debug/ruxex-mcp-fixture \
-		python3 -m unittest scripts/test_mcp_fixture.py -v
+		$(UV_PYTHON) -m unittest scripts/test_mcp_fixture.py -v
 
 mcp-python-fixture:
-	python3 scripts/mcp_http_fixture.py
+	$(UV_PYTHON) scripts/mcp_http_fixture.py
 
 mcp-python-fixture-config:
-	python3 scripts/mcp_http_fixture.py --print-configs
+	$(UV_PYTHON) scripts/mcp_http_fixture.py --print-configs
 
 build:
 	pnpm build
 
 release:
 	pnpm install --frozen-lockfile
-	python3 scripts/build_code_mode_host.py --output target/dependencies/ruxex-code-mode-host
+	$(UV_PYTHON) scripts/build_code_mode_host.py --output target/dependencies/ruxex-code-mode-host
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
 	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
-	python3 scripts/prepare_artifact_runtime.py --output target/artifact-runtime
-	python3 scripts/stage-ruxex-package.py \
+	$(UV_PYTHON) scripts/prepare_artifact_runtime.py --output target/artifact-runtime
+	$(UV_PYTHON) scripts/stage-ruxex-package.py \
 		--output src-tauri/resources/ruxex-package \
 		--desktop-host \
 		--code-mode-host target/dependencies/ruxex-code-mode-host \
@@ -198,7 +199,7 @@ format-check:
 	pnpm format:check
 
 fmt-check:
-	python3 scripts/check_changed_format.py
+	$(UV_PYTHON) scripts/check_changed_format.py
 
 verify: check-tests package-test build
 
@@ -223,50 +224,50 @@ e2e-plugin-build:
 	cp target/debug/ruxex-desktop target/debug/ruxex-desktop-e2e-plugin
 
 e2e: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --spec e2e/desktop-smoke.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --spec e2e/desktop-smoke.spec.ts
 
 e2e-headless: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --headless --spec e2e/desktop-smoke.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --headless --spec e2e/desktop-smoke.spec.ts
 
 e2e-diagnostics: e2e-plugin-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=1 python3 scripts/tauri_e2e_runner.py --binary target/debug/ruxex-desktop-e2e-plugin --spec e2e/diagnostics.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=1 $(UV_PYTHON) scripts/tauri_e2e_runner.py --binary target/debug/ruxex-desktop-e2e-plugin --spec e2e/diagnostics.spec.ts
 
 e2e-diagnostics-headless: e2e-plugin-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=1 python3 scripts/tauri_e2e_runner.py --headless --binary target/debug/ruxex-desktop-e2e-plugin --spec e2e/diagnostics.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=1 $(UV_PYTHON) scripts/tauri_e2e_runner.py --headless --binary target/debug/ruxex-desktop-e2e-plugin --spec e2e/diagnostics.spec.ts
 
 ui-fixtures: ui-fixtures-standard
 
 ui-fixtures-standard: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/pages.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/japanese-ui.spec.ts
-	MCP_STREAMABLE_HTTP_BIND_ADDR=127.0.0.1:3920 python3 scripts/mcp_http_fixture.py >/dev/null 2>&1 & \
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/pages.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/japanese-ui.spec.ts
+	MCP_STREAMABLE_HTTP_BIND_ADDR=127.0.0.1:3920 $(UV_PYTHON) scripts/mcp_http_fixture.py >/dev/null 2>&1 & \
 		set -e; \
 		mcp_fixture_pid=$$!; \
 		trap 'kill $$mcp_fixture_pid 2>/dev/null || true' EXIT; \
 		sleep 1; \
-		GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 RUXEX_E2E_AUTO_OAUTH=1 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/unshot.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/volatile.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --marketplace-home --spec fixtures/marketplace-home/persistent.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/run_git_diff_ui_fixture.py
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/run_github_ui_fixture.py
+		GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 RUXEX_E2E_AUTO_OAUTH=1 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/unshot.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/volatile.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --marketplace-home --spec fixtures/marketplace-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/run_git_diff_ui_fixture.py
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/run_github_ui_fixture.py
 
 ui-fixtures-load: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/large-data.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/large-data.spec.ts
 
 ui-fixtures-i18n: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/japanese-ui.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/japanese-ui.spec.ts
 
 prepare-dummy-home: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-home --spec fixtures/dummy-home/persistent.spec.ts
 
 dummy-home-events: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/volatile.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/volatile.spec.ts
 
 dummy-home-pages: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/pages.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --dummy-events --spec fixtures/dummy-home/pages.spec.ts
 
 prepare-marketplace-home: e2e-build
-	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 python3 scripts/tauri_e2e_runner.py --marketplace-home --spec fixtures/marketplace-home/persistent.spec.ts
+	GDK_BACKEND=x11 RUXEX_E2E_PLUGIN=0 $(UV_PYTHON) scripts/tauri_e2e_runner.py --marketplace-home --spec fixtures/marketplace-home/persistent.spec.ts
