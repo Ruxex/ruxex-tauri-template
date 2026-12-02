@@ -1,4 +1,4 @@
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowsRightLeftIcon, CommandLineIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePanelRef } from "react-resizable-panels";
@@ -73,6 +73,7 @@ export function AppLayout() {
   const thread = useThread(threadId ?? "");
   const threadProjectId = isChatRoute ? thread.data?.thread.projectId : null;
   const project = useProject(projectId ?? threadProjectId ?? "");
+  const activeWorkspace = thread.data?.thread.cwd ?? project.data?.project.roots?.[0]?.path ?? null;
   const { markThreadRead } = useThreadReadState();
   const { preferences, update } = useUiPreferences();
   const routePanel = sidebarPanelForPath(location.pathname);
@@ -219,9 +220,6 @@ export function AppLayout() {
             return next;
           });
         }
-      }
-      if (visibleTabsRef.current.length === 1) {
-        setRightPaneOpen(false);
       }
     },
     [activeChatTabIds, activeTerminalTabId, chatTabsByThread],
@@ -401,7 +399,7 @@ export function AppLayout() {
             className="h-full overflow-hidden border-l border-base-300 bg-base-100 transition-[width] duration-200 ease-out"
             data-testid="right-pane"
           >
-            {rightPaneTabs.length > 0 && (
+            {rightPaneOpen && (
               <div className="flex h-full min-h-0 flex-col">
                 <div
                   aria-label={t("navigation:rightPaneTabs")}
@@ -409,7 +407,18 @@ export function AppLayout() {
                   onKeyDown={handleTabListKeyDown}
                   role="tablist"
                 >
-                  {rightPaneTabs.map((tab) => {
+                  {rightPaneTabs.length === 0 ? (
+                    <button
+                      aria-controls="right-pane-new-tab-content"
+                      aria-selected="true"
+                      className="shrink-0 rounded-t-lg border border-b-0 border-base-300 bg-base-100 px-3 py-2 text-xs text-base-content"
+                      id="right-pane-new-tab"
+                      role="tab"
+                      type="button"
+                    >
+                      {t("navigation:newTab")}
+                    </button>
+                  ) : rightPaneTabs.map((tab) => {
                     const label =
                       tab.kind === "git-diff"
                         ? gitDiffTabLabel(tab.target)
@@ -461,29 +470,66 @@ export function AppLayout() {
                     );
                   })}
                 </div>
-                {rightPaneTabs.map((tab) => {
-                  const selected = tab.id === activeRightPaneTabId;
-                  return (
-                    <div
-                      aria-labelledby={`right-pane-tab-${tab.id}`}
-                      className="min-h-0 flex-1 overflow-hidden"
-                      hidden={!selected}
-                      id={`right-pane-content-${tab.id}`}
-                      key={tab.id}
-                      role="tabpanel"
-                    >
-                      {rightPaneOpen && selected && tab.kind === "git-diff" && (
-                        <GitDiffReviewPane isOpen target={tab.target} />
-                      )}
-                      {rightPaneOpen && selected && tab.kind === "terminal" && (
-                        <TerminalPane tabId={tab.id} cwd={tab.cwd} />
-                      )}
-                      {rightPaneOpen && selected && tab.kind === "subagent-chat" && (
-                        <SubagentConversationPane threadId={tab.threadId} />
+                {rightPaneTabs.length === 0 ? (
+                  <div
+                    aria-labelledby="right-pane-new-tab"
+                    className="min-h-0 flex-1 overflow-y-auto p-5"
+                    id="right-pane-new-tab-content"
+                    role="tabpanel"
+                  >
+                    <div className="mx-auto grid w-full max-w-sm gap-3 pt-4">
+                      <button
+                        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+                        onClick={() =>
+                          openThreadTerminal({
+                            threadId: thread.data?.thread.id ?? threadId ?? "right-pane",
+                            cwd: activeWorkspace,
+                          })
+                        }
+                        type="button"
+                      >
+                        <CommandLineIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                        <span>{t("navigation:terminal")}</span>
+                      </button>
+                      <button
+                        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+                        disabled={!activeWorkspace}
+                        onClick={() => {
+                          if (!activeWorkspace) return;
+                          openThreadDiff({
+                            threadId: thread.data?.thread.id ?? threadId ?? projectId ?? "workspace",
+                            workspace: activeWorkspace,
+                          });
+                        }}
+                        type="button"
+                      >
+                        <ArrowsRightLeftIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                        <span>{t("navigation:diff")}</span>
+                      </button>
+                      {!activeWorkspace && (
+                        <p className="px-1 text-xs text-base-content/60">{t("navigation:diffRequiresWorkspace")}</p>
                       )}
                     </div>
-                  );
-                })}
+                  </div>
+                ) : (
+                  rightPaneTabs.map((tab) => {
+                    const selected = tab.id === activeRightPaneTabId;
+                    return (
+                      <div
+                        aria-labelledby={`right-pane-tab-${tab.id}`}
+                        className="min-h-0 flex-1 overflow-hidden"
+                        hidden={!selected}
+                        id={`right-pane-content-${tab.id}`}
+                        key={tab.id}
+                        role="tabpanel"
+                      >
+                        {selected && tab.kind === "git-diff" && <GitDiffReviewPane isOpen target={tab.target} />}
+                        {selected && tab.kind === "terminal" && <TerminalPane tabId={tab.id} cwd={tab.cwd} />}
+                        {selected && tab.kind === "subagent-chat" && <SubagentConversationPane threadId={tab.threadId} />}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
           </aside>

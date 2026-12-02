@@ -27,6 +27,13 @@ vi.mock("@/components/composite/git-diff/GitDiffReviewPane", () => ({
     </div>
   ),
 }));
+vi.mock("@/components/composite/terminal/TerminalPane", () => ({
+  TerminalPane: ({ tabId, cwd }: { tabId: string; cwd: string | null }) => (
+    <div data-testid="terminal-pane">
+      {tabId}|{cwd ?? "home"}
+    </div>
+  ),
+}));
 
 import type { AppOutletContext } from "@/app/app-outlet-context";
 import { i18n } from "@/app/i18n";
@@ -316,7 +323,7 @@ describe("AppLayout", () => {
     expect(section?.getAttribute("data-conversation-scroll")).toBe("true");
   });
 
-  it("opens an empty right pane inside the resizable panel group", () => {
+  it("opens a new tab when the right pane has no tabs", () => {
     useUiPreferences.mockReturnValue({
       preferences: { sidebarCollapsed: false },
       update: vi.fn(),
@@ -338,7 +345,10 @@ describe("AppLayout", () => {
     expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("true");
     expect(screen.getByRole("separator", { name: "Resize right pane" })).toBeTruthy();
     expect(screen.getByTestId("right-pane-resize-handle").querySelector("div")).toBeTruthy();
-    expect(pane.textContent).toBe("");
+    expect(screen.getByRole("tab", { name: "New tab" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Terminal" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Diff" })).toBeTruthy();
+    expect(pane.textContent).not.toBe("");
     expect(group.className).toContain("flex");
     expect(screen.getByRole("button", { name: "Close right pane" })).toBeTruthy();
   });
@@ -409,14 +419,37 @@ describe("AppLayout", () => {
     expect(screen.getByRole("tab", { name: "Git Diff — repo-two" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("closes the right pane when its last tab closes", () => {
+  it("shows a new tab when the last right pane tab closes", () => {
     renderWithDiffActions();
 
     fireEvent.click(screen.getByRole("button", { name: "Open first diff" }));
     fireEvent.click(screen.getByRole("button", { name: "Close Git Diff — repo-one tab" }));
 
-    expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("false");
+    expect(screen.getByRole("tab", { name: "New tab" })).toBeTruthy();
+    expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("true");
+  });
+
+  it("opens a terminal from the empty new tab", () => {
+    renderWithDiffActions();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
+    fireEvent.click(screen.getByRole("button", { name: "Terminal" }));
+
+    expect(screen.getByRole("tab", { name: "Terminal — Home" })).toBeTruthy();
+    expect(screen.getByTestId("terminal-pane").textContent).toContain("|home");
+  });
+
+  it("opens a diff for the current workspace from the empty new tab", () => {
+    useThread.mockReturnValue({
+      data: { thread: { id: "thread-1", cwd: "/workspace" } },
+    });
+    renderWithDiffActions();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
+    fireEvent.click(screen.getByRole("button", { name: "Diff" }));
+
+    expect(screen.getByRole("tab", { name: "Git Diff — workspace" })).toBeTruthy();
+    expect(screen.getByTestId("git-diff-target").textContent).toBe("thread-1|/workspace");
   });
 
   it("preserves tabs when the right pane is hidden and reopened", () => {
@@ -436,6 +469,6 @@ describe("AppLayout", () => {
     expect(screen.getByRole("tab", { name: "Git差分 — repo-one" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "右ペインのタブ" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Git差分 — repo-oneタブを閉じる" }));
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByRole("tab", { name: "新しいタブ" })).toBeTruthy();
   });
 });
