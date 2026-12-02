@@ -23,9 +23,11 @@ export function ModelPage() {
       <h2 className="text-3xl font-semibold tracking-tight">{t("provider")}</h2>
       <ProviderAccountCard
         provider={provider.data?.name ?? account.data?.providerId ?? t("unavailable")}
+        providerIcon={provider.data?.icon}
         authStatus={account.data?.authStatus ?? t("unknown")}
         account={account.data?.displayName ?? t("notSignedIn")}
         dataDirectory={appServerStatus.data?.homeDataDir ?? t("unavailable")}
+        usage={account.data?.usage}
       />
       <CapabilitiesCard capabilities={capabilities.data ?? {}} />
       <RuntimeSummary

@@ -7,6 +7,7 @@ import type { ModelProviderAuthField } from "./ModelProviderAuthField";
 export type ModelProviderReadResponse = {
   id: string;
   name: string;
+  icon?: string | null;
   authStatus: ProviderAuthStatus;
   authFields: Array<ModelProviderAuthField>;
 };
