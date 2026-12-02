@@ -364,7 +364,6 @@ export function ConversationWorkspace({
         threadId={threadId}
         workspacePath={workspacePath}
         branch={workspaceContext.data?.branch ?? null}
-        isLinkedWorktree={workspaceContext.data?.isLinkedWorktree ?? false}
         githubLinks={githubThreadLinks.data ?? []}
         onOpenGitHubLink={(link) => {
           const { host, owner, name } = link.object.repository;

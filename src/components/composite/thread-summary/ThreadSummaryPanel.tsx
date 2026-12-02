@@ -29,7 +29,6 @@ type ThreadSummaryPanelProps = {
   onOpenEditor?: () => Promise<void>;
   onOpenSubagent?: (target: { threadId: string; label: string }) => void;
   branch?: string | null;
-  isLinkedWorktree?: boolean;
   githubLinks?: GitHubThreadLink[];
   onOpenGitHubLink?: (link: GitHubThreadLink) => void;
   workspacePath?: string | null;
@@ -46,7 +45,6 @@ export function ThreadSummaryPanel({
   onOpenEditor,
   onOpenSubagent,
   branch = null,
-  isLinkedWorktree = false,
   githubLinks = [],
   onOpenGitHubLink,
   workspacePath = null,
@@ -55,6 +53,9 @@ export function ThreadSummaryPanel({
   const { t, i18n } = useTranslation("conversation");
   const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
   const [editorError, setEditorError] = useState(false);
+  const hasGitSummary = Boolean(
+    branch || githubLinks.length > 0 || (workspacePath && threadId) || gitDiff,
+  );
 
   return (
     <div className="chat-thread-summary-column chat-side-column sticky top-6 z-10 hidden w-full min-w-0 justify-self-end self-start overflow-hidden @container/summary @min-[80rem]/chat:block">
@@ -65,71 +66,77 @@ export function ThreadSummaryPanel({
       >
         <div className="h-full max-h-full overflow-y-auto" data-testid="thread-summary-scroll">
           <div className="h-fit overflow-hidden rounded-box bg-base-100 p-4" data-testid="thread-summary-content">
-            {(branch || isLinkedWorktree) && (
-              <section aria-label={t("gitCheckout")} className="mb-5 border-b border-base-300 pb-3">
-                <h2 className="font-medium text-base-content/80">{t("gitCheckout")}</h2>
-                {branch && (
-                  <p className="mt-1 truncate" title={branch}>
-                    {t("branchName", { branch })}
-                  </p>
-                )}
-                <p className="mt-1 text-base-content/60">
-                  {isLinkedWorktree ? t("linkedWorktree") : t("mainCheckout")}
+            <div className={hasGitSummary ? "mb-3 border-b border-base-300 pb-3" : ""}>
+              {branch && (
+                <p className="truncate font-medium text-base-content/80" title={branch}>
+                  {branch}
                 </p>
-              </section>
-            )}
-            {githubLinks.length > 0 && (
-              <section aria-label={t("githubLinks")} className="mb-5 border-b border-base-300 pb-3">
-                <h2 className="font-medium text-base-content/80">{t("githubLinks")}</h2>
-                <ul className="mt-1 space-y-1">
-                  {githubLinks.map((link) => (
-                    <li
-                      key={`${link.object.kind}:${link.object.repository.host}/${link.object.repository.owner}/${link.object.repository.name}#${link.object.number}`}
+              )}
+              {githubLinks.length > 0 && (
+                <details className="collapse collapse-arrow mt-3">
+                  <summary className="collapse-title flex min-h-0 cursor-pointer items-center rounded px-1 py-1 pr-7 text-xs hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary">
+                    <span className="flex min-w-0 items-center">
+                      <span className="shrink-0 font-medium text-base-content/80">{t("githubLinks")}</span>
+                      <span className="ml-auto shrink-0 tabular-nums text-base-content/60">
+                        ({formatNumber(githubLinks.length, locale)})
+                      </span>
+                    </span>
+                  </summary>
+                  <div className="collapse-content px-0 pb-0 pt-2">
+                    <ul
+                      aria-label={t("githubLinks")}
+                      className="max-h-48 overflow-y-auto overscroll-contain rounded focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <button
-                        className="w-full truncate rounded px-1 py-1 text-left text-primary hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-                        onClick={() => onOpenGitHubLink?.(link)}
-                        type="button"
-                      >
-                        {link.object.kind === "issue"
-                          ? t("issueReference")
-                          : t("pullRequestReference", { number: link.object.number })}
-                        {link.object.kind === "issue" ? ` #${link.object.number}` : ""}
-                        <span className="ml-1 text-base-content/60">
-                          {link.object.repository.owner}/{link.object.repository.name}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {workspacePath && threadId && <ThreadPullRequestAction workspace={workspacePath} threadId={threadId} />}
-            {gitDiff && (
-              <section aria-label={t("codeChanges")} className={tokenUsage || subagents.length > 0 ? "mb-5" : ""}>
-                {/* Keep change details on one line so the summary stays compact. */}
-                <button
-                  aria-label={t("reviewChanges", {
-                    added: gitDiff.added,
-                    deleted: gitDiff.deleted,
-                    count: gitDiff.files,
-                  })}
-                  className="flex w-full min-w-0 items-center gap-2 rounded px-1 py-1 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-                  onClick={onReviewGitDiff}
-                  type="button"
-                >
-                  <span className="flex min-w-0 items-center gap-1.5 font-medium text-base-content/80">
-                    <CodeBracketIcon aria-hidden="true" className="size-4 shrink-0" />
-                    <span>{t("changes")}</span>
-                  </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-1.5 font-medium tabular-nums">
-                    <span className="text-success">+{formatNumber(gitDiff.added, locale)}</span>
-                    <span className="text-error">−{formatNumber(gitDiff.deleted, locale)}</span>
-                    <span className="text-base-content/60">({formatNumber(gitDiff.files, locale)})</span>
-                  </span>
-                </button>
-              </section>
-            )}
+                      {githubLinks.map((link) => (
+                        <li
+                          key={`${link.object.kind}:${link.object.repository.host}/${link.object.repository.owner}/${link.object.repository.name}#${link.object.number}`}
+                        >
+                          <button
+                            className="w-full truncate rounded px-2 py-1.5 text-left text-xs hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+                            onClick={() => onOpenGitHubLink?.(link)}
+                            type="button"
+                          >
+                            {link.object.kind === "issue"
+                              ? t("issueReference")
+                              : t("pullRequestReference", { number: link.object.number })}
+                            {link.object.kind === "issue" ? ` #${link.object.number}` : ""}
+                            <span className="ml-1 text-base-content/60">
+                              {link.object.repository.owner}/{link.object.repository.name}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )}
+              {workspacePath && threadId && <ThreadPullRequestAction workspace={workspacePath} threadId={threadId} />}
+              {gitDiff && (
+                <section aria-label={t("codeChanges")}>
+                  {/* Keep change details on one line so the summary stays compact. */}
+                  <button
+                    aria-label={t("reviewChanges", {
+                      added: gitDiff.added,
+                      deleted: gitDiff.deleted,
+                      count: gitDiff.files,
+                    })}
+                    className="flex w-full min-w-0 items-center gap-2 rounded px-1 py-1 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+                    onClick={onReviewGitDiff}
+                    type="button"
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5 font-medium text-base-content/80">
+                      <CodeBracketIcon aria-hidden="true" className="size-4 shrink-0" />
+                      <span>{t("changes")}</span>
+                    </span>
+                    <span className="ml-auto flex shrink-0 items-center gap-1.5 font-medium tabular-nums">
+                      <span className="text-success">+{formatNumber(gitDiff.added, locale)}</span>
+                      <span className="text-error">−{formatNumber(gitDiff.deleted, locale)}</span>
+                      <span className="text-base-content/60">({formatNumber(gitDiff.files, locale)})</span>
+                    </span>
+                  </button>
+                </section>
+              )}
+            </div>
             <TokenUsageSection usage={tokenUsage} />
             {subagents.length > 0 && <SubagentsSummary onOpenSubagent={onOpenSubagent} rows={subagents} />}
             {(onOpenTerminal || onOpenWorkspace || onOpenEditor) && (
