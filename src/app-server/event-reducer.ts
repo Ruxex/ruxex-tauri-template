@@ -1,8 +1,7 @@
 import type { RequestId, ServerRequest, v2 } from "@/protocol";
-
-import type { AppServerEvent } from "./events";
 import { reduceNotification } from "./event-notification-reducer";
 import { requestKey, updateThread } from "./event-thread-state";
+import type { AppServerEvent } from "./events";
 import { appendToolOutput, type BoundedToolOutput } from "./tool-output-preview";
 
 export type LiveConversationItem = {
@@ -25,6 +24,7 @@ export type ThreadExecutionState = {
   activeTurnId: string | null;
   status: "idle" | "running" | "completed" | "interrupted" | "failed" | "resynchronizing";
   items: LiveConversationItem[];
+  turnDiffs?: Record<string, string>;
   completedTurn: v2.Turn | null;
   tokenUsage?: v2.ThreadTokenUsage | null;
   lastActivityAt: number;

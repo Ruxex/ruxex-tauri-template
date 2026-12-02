@@ -38,7 +38,7 @@ export function ConversationWorkspace({
   onOpenSubagent,
 }: {
   threadId: string;
-  onOpenThreadDiff?: (target: { threadId: string; workspace: string }) => void;
+  onOpenThreadDiff?: (target: { threadId: string; workspace: string; selectedPath?: string }) => void;
   onOpenThreadTerminal?: (target: { threadId: string; cwd: string | null }) => void;
   onOpenSubagent?: (target: { threadId: string; label: string }) => void;
 }) {
@@ -51,6 +51,13 @@ export function ConversationWorkspace({
   const gitDiffQuery = useGitDiffSummary(conversation.data?.thread.cwd ?? null);
   const appServerStatus = useAppServerStatus();
   const gitWorkspacePath = conversation.data?.thread.cwd;
+  const workspacePath = conversation.data?.thread.cwd ?? null;
+  const handleOpenTurnDiffFile = useCallback(
+    (selectedPath: string) => {
+      if (workspacePath) onOpenThreadDiff?.({ threadId, workspace: workspacePath, selectedPath });
+    },
+    [onOpenThreadDiff, threadId, workspacePath],
+  );
   const appServerHomeDataDir = appServerStatus.data?.homeDataDir;
   const workspaceContext = useQuery({
     queryKey: ["git", "workspace-context", gitWorkspacePath],
@@ -129,6 +136,7 @@ export function ConversationWorkspace({
     [subagentDescendants],
   );
   const liveItems = liveThread?.items ?? EMPTY_LIVE_ITEMS;
+  const turnDiffs = liveThread?.turnDiffs;
   const liveItemsRef = useRef(liveItems);
   liveItemsRef.current = liveItems;
   const liveStatus = liveThread?.status;
@@ -277,7 +285,6 @@ export function ConversationWorkspace({
     !sendMessage.isPending;
   const hasMinimap = items.some((item) => item.type === "userMessage");
   const gitDiff = gitDiffQuery.data ?? null;
-  const workspacePath = conversation.data.thread.cwd;
   // Three-column order: minimap column, main chat column, thread summary column.
   const chatGridClasses = hasMinimap
     ? [
@@ -327,12 +334,14 @@ export function ConversationWorkspace({
           items={items}
           liveStatus={liveStatus}
           onEdit={canEdit ? handleEdit : undefined}
+          onOpenTurnDiffFile={handleOpenTurnDiffFile}
           onReject={handleReject}
           onResolve={handleResolve}
           pendingRequests={pendingRequests}
           requestSourceLabels={subagentRequestSourceLabels}
           timelineRef={timelineRef}
           turns={turns}
+          turnDiffs={turnDiffs}
           workingTurnId={workingTurnId}
           workingStartedAt={workingStartedAt}
           completedTurn={completedTurn}

@@ -1,6 +1,6 @@
 import type { ServerNotification, v2 } from "@/protocol";
-import { requestKey, updateThread } from "./event-thread-state";
 import type { EventState, LiveConversationItem, ThreadExecutionState } from "./event-reducer";
+import { requestKey, updateThread } from "./event-thread-state";
 
 export function reduceNotification(
   state: EventState,
@@ -57,7 +57,7 @@ export function reduceNotification(
       return updateThread(
         state,
         notification.params.threadId,
-        (thread) => ({ ...thread, historyChangedAt: activityAt }),
+        (thread) => ({ ...thread, historyChangedAt: activityAt, turnDiffs: {} }),
         activityAt,
       );
     case "thread/queue/changed":
@@ -100,6 +100,23 @@ export function reduceNotification(
           status: turnStatus(turn.status),
           completedTurn: turn,
         }),
+        activityAt,
+      );
+    }
+    case "turn/diff/updated": {
+      const { threadId, turnId, diff } = notification.params;
+      return updateThread(
+        state,
+        threadId,
+        (thread) => {
+          const turnDiffs = { ...thread.turnDiffs };
+          if (diff.trim()) {
+            turnDiffs[turnId] = diff;
+          } else {
+            delete turnDiffs[turnId];
+          }
+          return { ...thread, turnDiffs };
+        },
         activityAt,
       );
     }

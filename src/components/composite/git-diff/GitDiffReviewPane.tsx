@@ -1,23 +1,24 @@
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { useMemo, useState } from "react";
-import { CodeView } from "@pierre/diffs/react";
 import type { CodeViewItem } from "@pierre/diffs";
 import { parsePatchFiles } from "@pierre/diffs";
+import { CodeView } from "@pierre/diffs/react";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { getUiThemePresetMode, useUiPreferences } from "@/app/ui-preferences";
 import {
+  type GitDiffFile,
   gitDiffFilePatchQueryKey,
   gitDiffFilePatchQueryOptions,
   gitDiffSummaryQueryKey,
   useGitDiffDetails,
-  type GitDiffFile,
 } from "@/platform/git-diff";
 
 export type GitDiffReviewTarget = {
   threadId: string;
   workspace: string;
+  selectedPath?: string;
 };
 
 type FileDisclosure = { collapsed: boolean; version: number };
@@ -30,6 +31,25 @@ export function GitDiffReviewPane({ target, isOpen }: { target: GitDiffReviewTar
   const [disclosures, setDisclosures] = useState<Record<string, FileDisclosure>>({});
 
   const files = query.data ?? [];
+  useEffect(() => {
+    if (!target.selectedPath) return;
+    const selectedPath = target.selectedPath;
+    setDisclosures((current) => {
+      const next = { ...current };
+      for (const file of files) {
+        const previous = current[file.path] ?? { collapsed: true, version: 0 };
+        const collapsed = file.path !== selectedPath;
+        if (previous.collapsed !== collapsed) {
+          next[file.path] = { collapsed, version: previous.version + 1 };
+        }
+      }
+      const selected = current[selectedPath] ?? { collapsed: true, version: 0 };
+      if (!files.some((file) => file.path === selectedPath) && selected.collapsed) {
+        next[selectedPath] = { collapsed: false, version: selected.version + 1 };
+      }
+      return next;
+    });
+  }, [files, target.selectedPath]);
   const expandedFiles = useMemo(
     () => files.filter((file) => !file.binary && !(disclosures[file.path]?.collapsed ?? true)),
     [disclosures, files],

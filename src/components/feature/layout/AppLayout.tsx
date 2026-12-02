@@ -9,6 +9,12 @@ import { useThreadReadState } from "@/app/thread-read-state";
 import { useUiPreferences } from "@/app/ui-preferences";
 import { useProject, useThread } from "@/app-server/hooks";
 import { handleTabListKeyDown } from "@/components/base/common/tab-keyboard";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/base/ui/resizable";
+import { GitDiffReviewPane, type GitDiffReviewTarget } from "@/components/composite/git-diff/GitDiffReviewPane";
+import { TerminalPane } from "@/components/composite/terminal/TerminalPane";
+import { SubagentConversationPane } from "@/components/composite/thread-summary/SubagentConversationPane";
+import { type SidebarPanel, sidebarPanelForPath } from "@/components/feature/sidebar/navigation";
+import { ProjectSidebar } from "@/components/feature/sidebar/ProjectSidebar";
 import {
   closeManagedTerminalSession,
   DEFAULT_TERMINAL_SESSION_TIMEOUT,
@@ -16,12 +22,6 @@ import {
   setTerminalSessionIdleTimeout,
   terminalSessionTimeoutMs,
 } from "@/platform/terminal";
-import { GitDiffReviewPane, type GitDiffReviewTarget } from "@/components/composite/git-diff/GitDiffReviewPane";
-import { type SidebarPanel, sidebarPanelForPath } from "@/components/feature/sidebar/navigation";
-import { ProjectSidebar } from "@/components/feature/sidebar/ProjectSidebar";
-import { TerminalPane } from "@/components/composite/terminal/TerminalPane";
-import { SubagentConversationPane } from "@/components/composite/thread-summary/SubagentConversationPane";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/base/ui/resizable";
 import { BrowserNavigationBar } from "./BrowserNavigationBar";
 
 const MAX_RIGHT_PANE_WIDTH = 1536;
@@ -121,20 +121,20 @@ export function AppLayout() {
       const ownerThreadId = chatScopeId;
       setChatTabsByThread((tabsByThread) => {
         const tabs = tabsByThread[ownerThreadId] ?? [];
-        return tabs.some((tab) => tab.id === id)
-          ? tabsByThread
-          : {
-              ...tabsByThread,
-              [ownerThreadId]: [
-                ...tabs,
-                {
-                  id,
-                  kind: "git-diff",
-                  ownerThreadId,
-                  target,
-                },
-              ],
-            };
+        const existingIndex = tabs.findIndex((tab) => tab.id === id);
+        if (existingIndex >= 0) {
+          const existing = tabs[existingIndex];
+          if (existing.kind === "git-diff" && existing.target.selectedPath === target.selectedPath) {
+            return tabsByThread;
+          }
+          const updated = [...tabs];
+          updated[existingIndex] = { ...existing, kind: "git-diff", ownerThreadId, target };
+          return { ...tabsByThread, [ownerThreadId]: updated };
+        }
+        return {
+          ...tabsByThread,
+          [ownerThreadId]: [...tabs, { id, kind: "git-diff", ownerThreadId, target }],
+        };
       });
       setActiveChatTabIds((active) => ({
         ...active,

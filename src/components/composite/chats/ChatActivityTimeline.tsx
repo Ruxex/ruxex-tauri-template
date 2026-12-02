@@ -1,14 +1,14 @@
 import type { RefObject } from "react";
 import { Fragment, memo } from "react";
 import { useTranslation } from "react-i18next";
-
 import type { PendingServerRequest, ThreadExecutionState } from "@/app-server/event-reducer";
-import type { v2 } from "@/protocol";
 import { ServerRequestCard } from "@/components/composite/approvals/ServerRequestCard";
 import {
   areConversationViewItemsEqual,
   type ConversationViewItem,
 } from "@/components/feature/conversation/conversation-model";
+import { TurnDiffPanel } from "@/components/feature/conversation/TurnDiffPanel";
+import type { v2 } from "@/protocol";
 import {
   findWorkingIndicatorInsertionIndex,
   formatDuration,
@@ -25,12 +25,14 @@ type ChatActivityTimelineProps = {
   items: ConversationViewItem[];
   liveStatus?: ThreadExecutionState["status"];
   onEdit?: (item: ConversationViewItem, editedText: string) => void | Promise<void>;
+  onOpenTurnDiffFile?: (path: string) => void;
   onReject: (requestId: PendingServerRequest["requestId"], message: string) => Promise<void>;
   onResolve: (requestId: PendingServerRequest["requestId"], result: unknown) => Promise<void>;
   pendingRequests: PendingServerRequest[];
   requestSourceLabels?: ReadonlyMap<string, string>;
   timelineRef?: RefObject<HTMLElement | null>;
   turns?: v2.Turn[];
+  turnDiffs?: Readonly<Record<string, string>>;
   workingTurnId?: string | null;
   workingStartedAt?: number | null;
   completedTurn?: v2.Turn | null;
@@ -41,12 +43,14 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
   items,
   liveStatus,
   onEdit,
+  onOpenTurnDiffFile,
   onReject,
   onResolve,
   pendingRequests,
   requestSourceLabels,
   timelineRef: suppliedTimelineRef,
   turns = [],
+  turnDiffs,
   workingTurnId,
   workingStartedAt,
   completedTurn,
@@ -88,7 +92,9 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
           return (
             <CompletedTurnGroup
               key={`turn:${group.turnId}`}
+              onOpenTurnDiffFile={onOpenTurnDiffFile}
               onEdit={onEdit}
+              turnDiff={turnDiffs?.[group.turnId]}
               turn={completedTurnForGroup}
               items={group.items}
             />
@@ -113,6 +119,9 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
                 {showActiveHere && index + 1 === insertionIndex && <WorkingIndicator active label={indicatorLabel} />}
               </Fragment>
             ))}
+            {group.turnId !== workingTurnId && turnDiffs?.[group.turnId] && (
+              <TurnDiffPanel diff={turnDiffs[group.turnId]} onSelectFile={onOpenTurnDiffFile} />
+            )}
           </Fragment>
         );
       })}
@@ -143,6 +152,7 @@ function areChatActivityTimelinePropsEqual(
     left.connected === right.connected &&
     left.liveStatus === right.liveStatus &&
     left.onEdit === right.onEdit &&
+    left.onOpenTurnDiffFile === right.onOpenTurnDiffFile &&
     left.onReject === right.onReject &&
     left.onResolve === right.onResolve &&
     left.requestSourceLabels === right.requestSourceLabels &&
@@ -151,6 +161,7 @@ function areChatActivityTimelinePropsEqual(
     left.workingStartedAt === right.workingStartedAt &&
     left.completedTurn === right.completedTurn &&
     left.turns === right.turns &&
+    left.turnDiffs === right.turnDiffs &&
     areConversationItemsEqual(left.items, right.items) &&
     arePendingRequestsEqual(left.pendingRequests, right.pendingRequests)
   );

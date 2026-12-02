@@ -1,11 +1,12 @@
-import { useTranslation } from "react-i18next";
 import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ActivityItem } from "@/components/feature/conversation/ActivityItem";
 import { ConversationItem } from "@/components/feature/conversation/ConversationItem";
 import type { ConversationViewItem } from "@/components/feature/conversation/conversation-model";
-import { findLastIndex, formatDuration, getTurnDurationSeconds } from "./chat-activity-timeline-model";
+import { TurnDiffPanel } from "@/components/feature/conversation/TurnDiffPanel";
 import type { v2 } from "@/protocol";
+import { findLastIndex, formatDuration, getTurnDurationSeconds } from "./chat-activity-timeline-model";
 
 export function TimelineItem({
   item,
@@ -26,11 +27,15 @@ export function TimelineItem({
 export function CompletedTurnGroup({
   items,
   onEdit,
+  onOpenTurnDiffFile,
   turn,
+  turnDiff,
 }: {
   items: ConversationViewItem[];
   onEdit?: (item: ConversationViewItem, editedText: string) => void | Promise<void>;
+  onOpenTurnDiffFile?: (path: string) => void;
   turn: v2.Turn;
+  turnDiff?: string;
 }) {
   const { t } = useTranslation("chats");
 
@@ -69,6 +74,7 @@ export function CompletedTurnGroup({
           <TimelineItem item={finalAssistant} onEdit={onEdit} />
         </Fragment>
       )}
+      {turnDiff && <TurnDiffPanel diff={turnDiff} onSelectFile={onOpenTurnDiffFile} />}
     </Fragment>
   );
 }
