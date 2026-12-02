@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,10 +20,17 @@ describe("marketplace fixture source resolution", () => {
   });
 
   it("resolves the sibling checkout from the repository root", () => {
-    const expected = path.resolve(repositoryRoot, MARKETPLACE_SOURCE_RELATIVE_PATH);
+    const tempRoot = mkdtempSync(path.join(os.tmpdir(), "ruxex-marketplace-source-"));
+    const fixtureRoot = path.join(tempRoot, "projects", "ruxex-template");
+    const expected = path.resolve(fixtureRoot, MARKETPLACE_SOURCE_RELATIVE_PATH);
 
-    expect(resolveMarketplaceSource(repositoryRoot)).toBe(expected);
-    expect(existsSync(expected)).toBe(true);
+    try {
+      mkdirSync(expected, { recursive: true });
+      expect(resolveMarketplaceSource(fixtureRoot)).toBe(expected);
+      expect(existsSync(expected)).toBe(true);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 
   it("reports the resolved path when the sibling checkout is missing", () => {
