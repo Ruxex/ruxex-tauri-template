@@ -91,7 +91,7 @@ export function Composer({
     initialModel,
     initialEffort,
   );
-  const { permissionMode, setPermissionMode } = useComposerPermission();
+  const { permissionMode, setPermissionMode, isGoblinThread, isGoblinMarkerLoading } = useComposerPermission(threadId);
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const actions = useComposerActions(threadId);
   const { isPending } = actions;
@@ -401,7 +401,12 @@ export function Composer({
               planMode={planMode}
             />
             {selectedSkill && <SelectedComposerSkill onRemove={() => setSelectedSkill(null)} skill={selectedSkill} />}
-            <PermissionMenu disabled={composerDisabled} mode={permissionMode} onModeChange={handlePermissionChange} />
+            <PermissionMenu
+              disabled={composerDisabled || isGoblinMarkerLoading}
+              locked={isGoblinThread}
+              mode={permissionMode}
+              onModeChange={handlePermissionChange}
+            />
             {planMode && (
               <span aria-label={t("planModeActive")} className="badge badge-secondary badge-sm gap-1" role="status">
                 <button

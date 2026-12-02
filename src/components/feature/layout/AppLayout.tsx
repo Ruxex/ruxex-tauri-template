@@ -396,7 +396,7 @@ export function AppLayout() {
         >
           <aside
             aria-label={t("navigation:rightPane")}
-            className="h-full overflow-hidden border-l border-base-300 bg-base-100 transition-[width] duration-200 ease-out"
+            className="goblin-texture-right h-full overflow-hidden border-l border-base-300 bg-base-100 transition-[width] duration-200 ease-out"
             data-testid="right-pane"
           >
             {rightPaneOpen && (
@@ -418,57 +418,59 @@ export function AppLayout() {
                     >
                       {t("navigation:newTab")}
                     </button>
-                  ) : rightPaneTabs.map((tab) => {
-                    const label =
-                      tab.kind === "git-diff"
-                        ? gitDiffTabLabel(tab.target)
-                        : tab.kind === "terminal"
-                          ? terminalTabLabel(tab.cwd)
-                          : tab.label;
-                    const selected = tab.id === activeRightPaneTabId;
-                    return (
-                      <div
-                        className={`flex shrink-0 items-center rounded-t-lg border border-b-0 border-base-300 ${
-                          selected
-                            ? "bg-base-100 text-base-content"
-                            : "bg-base-200 text-base-content/70 hover:text-base-content"
-                        }`}
-                        key={tab.id}
-                        role="presentation"
-                      >
-                        <button
-                          aria-controls={`right-pane-content-${tab.id}`}
-                          aria-selected={selected}
-                          className="max-w-52 truncate px-3 py-2 text-xs"
-                          id={`right-pane-tab-${tab.id}`}
-                          onClick={() => {
-                            if (tab.kind === "terminal") {
-                              setActiveTerminalTabId(tab.id);
-                            } else {
-                              setActiveTerminalTabId(null);
-                              setActiveChatTabIds((active) => ({
-                                ...active,
-                                [tab.ownerThreadId]: tab.id,
-                              }));
-                            }
-                          }}
-                          role="tab"
-                          tabIndex={selected ? 0 : -1}
-                          type="button"
+                  ) : (
+                    rightPaneTabs.map((tab) => {
+                      const label =
+                        tab.kind === "git-diff"
+                          ? gitDiffTabLabel(tab.target)
+                          : tab.kind === "terminal"
+                            ? terminalTabLabel(tab.cwd)
+                            : tab.label;
+                      const selected = tab.id === activeRightPaneTabId;
+                      return (
+                        <div
+                          className={`flex shrink-0 items-center rounded-t-lg border border-b-0 border-base-300 ${
+                            selected
+                              ? "bg-base-100 text-base-content"
+                              : "bg-base-200 text-base-content/70 hover:text-base-content"
+                          }`}
+                          key={tab.id}
+                          role="presentation"
                         >
-                          {label}
-                        </button>
-                        <button
-                          aria-label={t("navigation:closeTab", { label })}
-                          className="mr-1 rounded p-1 text-base-content/50 hover:bg-base-300 hover:text-base-content"
-                          onClick={() => closeRightPaneTab(tab.id)}
-                          type="button"
-                        >
-                          <XMarkIcon aria-hidden="true" className="size-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
+                          <button
+                            aria-controls={`right-pane-content-${tab.id}`}
+                            aria-selected={selected}
+                            className="max-w-52 truncate px-3 py-2 text-xs"
+                            id={`right-pane-tab-${tab.id}`}
+                            onClick={() => {
+                              if (tab.kind === "terminal") {
+                                setActiveTerminalTabId(tab.id);
+                              } else {
+                                setActiveTerminalTabId(null);
+                                setActiveChatTabIds((active) => ({
+                                  ...active,
+                                  [tab.ownerThreadId]: tab.id,
+                                }));
+                              }
+                            }}
+                            role="tab"
+                            tabIndex={selected ? 0 : -1}
+                            type="button"
+                          >
+                            {label}
+                          </button>
+                          <button
+                            aria-label={t("navigation:closeTab", { label })}
+                            className="mr-1 rounded p-1 text-base-content/50 hover:bg-base-300 hover:text-base-content"
+                            onClick={() => closeRightPaneTab(tab.id)}
+                            type="button"
+                          >
+                            <XMarkIcon aria-hidden="true" className="size-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
                 {rightPaneTabs.length === 0 ? (
                   <div
@@ -525,7 +527,9 @@ export function AppLayout() {
                       >
                         {selected && tab.kind === "git-diff" && <GitDiffReviewPane isOpen target={tab.target} />}
                         {selected && tab.kind === "terminal" && <TerminalPane tabId={tab.id} cwd={tab.cwd} />}
-                        {selected && tab.kind === "subagent-chat" && <SubagentConversationPane threadId={tab.threadId} />}
+                        {selected && tab.kind === "subagent-chat" && (
+                          <SubagentConversationPane threadId={tab.threadId} />
+                        )}
                       </div>
                     );
                   })

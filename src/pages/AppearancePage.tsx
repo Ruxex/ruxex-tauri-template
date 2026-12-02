@@ -6,7 +6,12 @@ import {
   DEFAULT_UI_ZOOM,
   useUiPreferences,
 } from "@/app/ui-preferences";
-import { ThemeColorsCard, TypographyCard, UiPreferencesCard } from "@/components/feature/settings/SettingsCards";
+import {
+  GoblinEffectsCard,
+  ThemeColorsCard,
+  TypographyCard,
+  UiPreferencesCard,
+} from "@/components/feature/settings/SettingsCards";
 
 export function AppearancePage() {
   const { t } = useTranslation("settings");
@@ -53,6 +58,10 @@ export function AppearancePage() {
         uiFontSize={preferences.uiFontSize}
         uiZoom={preferences.uiZoom}
         onUiZoomChange={(uiZoom) => update({ uiZoom })}
+      />
+      <GoblinEffectsCard
+        enabled={preferences.goblinEffects}
+        onEnabledChange={(goblinEffects) => update({ goblinEffects })}
       />
     </div>
   );

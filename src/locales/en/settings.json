@@ -104,6 +104,7 @@
   "shortcutSaveError": "Unable to update quick panel shortcut.",
   "general": "General",
   "appearance": "Appearance",
+  "goblinEffects": "Goblin effects",
   "signIn": "Sign in",
   "apiKeyPlaceholder": "Enter your API key",
   "loggingIn": "Logging in…",

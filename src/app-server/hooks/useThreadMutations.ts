@@ -13,22 +13,100 @@ import {
 } from "@/app-server/query-invalidation";
 import { ensureThreadResumed, markThreadStarted } from "@/app-server/thread-session";
 import { archivedThreadListParams } from "./useThreadQueries";
-import { readSystemPrompt } from "@/platform/native";
+import { appServerQueryKeys } from "@/app-server/query-keys";
+import {
+  markGoblinThread,
+  readGoblinSettings,
+  readGoblinThreadMarker,
+  readProviderInstructionDelivery,
+  readSystemPrompt,
+} from "@/platform/native";
+import { composeGoblinThreadInstructions } from "@/app/goblin-instructions";
+
+const REASONING_EFFORT_RANK: Record<string, number> = {
+  none: 0,
+  minimal: 1,
+  low: 2,
+  medium: 3,
+  mid: 3,
+  high: 4,
+  xhigh: 5,
+  ultra: 6,
+};
+
+function highestEffort(efforts: string[]): string | undefined {
+  if (efforts.length === 0) return undefined;
+  if (efforts.every((effort) => REASONING_EFFORT_RANK[effort.toLowerCase()] !== undefined)) {
+    return [...efforts]
+      .sort((left, right) => REASONING_EFFORT_RANK[left.toLowerCase()] - REASONING_EFFORT_RANK[right.toLowerCase()])
+      .at(-1);
+  }
+  return efforts.at(-1);
+}
 
 export function useCreateThread() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (params: v2.ThreadStartParams = {}) => {
-      const systemPrompt =
-        params.baseInstructions === undefined && typeof readSystemPrompt === "function"
-          ? await readSystemPrompt()
-          : "";
-      const response = await requestAppServerMethod("thread/start", {
+      const goblinEnabled = (await readGoblinSettings()).enabled;
+      const systemPrompt = params.baseInstructions === undefined ? await readSystemPrompt() : "";
+      let threadParams: v2.ThreadStartParams = {
         ...params,
         ...(systemPrompt && params.baseInstructions === undefined ? { baseInstructions: systemPrompt } : {}),
-      });
-      return response.response;
+      };
+
+      if (goblinEnabled) {
+        const savedPrompt = params.baseInstructions ?? systemPrompt;
+        const delivery = await readProviderInstructionDelivery();
+        const instructions = composeGoblinThreadInstructions(savedPrompt, delivery, params.developerInstructions);
+        threadParams = {
+          ...threadParams,
+          ...instructions,
+          approvalPolicy: "never",
+          sandbox: "danger-full-access",
+        };
+
+        let modelList = queryClient.getQueryData<v2.ModelListResponse>(appServerQueryKeys.models);
+        if (!modelList) {
+          try {
+            const response = await requestAppServerMethod("model/list", {});
+            modelList = response.response;
+          } catch {
+            // Without an advertised effort list, leave the provider/model default unchanged.
+          }
+        }
+        const models = modelList?.data.filter((model) => !model.hidden) ?? [];
+        const selectedModel = params.model
+          ? models.find((model) => model.model === params.model)
+          : (models.find((model) => model.isDefault) ?? models[0]);
+        const effort = highestEffort(
+          selectedModel?.supportedReasoningEfforts.map((option) => option.reasoningEffort) ?? [],
+        );
+        const config =
+          params.config && typeof params.config === "object" && !Array.isArray(params.config)
+            ? { ...params.config }
+            : {};
+        delete config.model_reasoning_effort;
+        if (effort) {
+          config.model_reasoning_effort = effort;
+        }
+        threadParams.config = Object.keys(config).length > 0 ? config : undefined;
+      }
+
+      const response = await requestAppServerMethod("thread/start", threadParams);
+      const threadId = response.response.thread?.id;
+      if (goblinEnabled && threadId) {
+        try {
+          await markGoblinThread(threadId);
+        } catch (error) {
+          throw new Error(
+            `Goblin thread ${threadId} started with Full Access, but its locked permission state could not be saved: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error },
+          );
+        }
+      }
+      return { ...response.response, goblinMode: goblinEnabled };
     },
     onSuccess: (response) => {
       const threadId = response.thread?.id;
@@ -45,7 +123,19 @@ export function useForkThread() {
 
   return useMutation({
     mutationFn: async (params: v2.ThreadForkParams) => {
+      const sourceIsGoblin = await readGoblinThreadMarker(params.threadId);
       const response = await requestAppServerMethod("thread/fork", params);
+      const forkId = response.response.thread?.id;
+      if (sourceIsGoblin && forkId) {
+        try {
+          await markGoblinThread(forkId);
+        } catch (error) {
+          throw new Error(
+            `Fork ${forkId} inherited Goblin execution settings, but its locked permission state could not be saved: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error },
+          );
+        }
+      }
       return response.response;
     },
     onSuccess: (response) => {

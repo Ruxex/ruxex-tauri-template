@@ -17,7 +17,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 10;
+const UI_PREFERENCES_VERSION = 11;
 
 export type UiLanguage = "system" | "en" | "ja";
 export const UI_FONT_SIZE_MIN = 10;
@@ -75,6 +75,7 @@ export type UiPreferences = {
   chatFontFamily: UiFontFamily;
   uiFontFamily: UiFontFamily;
   uiZoom: number;
+  goblinEffects: boolean;
 };
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -89,6 +90,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   chatFontFamily: DEFAULT_FONT_FAMILY,
   uiFontFamily: DEFAULT_FONT_FAMILY,
   uiZoom: DEFAULT_UI_ZOOM,
+  goblinEffects: true,
 };
 
 export type UiPreferencePatch = Partial<Omit<UiPreferences, "version">>;
@@ -126,6 +128,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 7 &&
         parsed.version !== 8 &&
         parsed.version !== 9 &&
+        parsed.version !== 10 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -176,6 +179,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       chatFontFamily: readFontFamily(parsed.chatFontFamily, DEFAULT_UI_PREFERENCES.chatFontFamily),
       uiFontFamily: readFontFamily(parsed.uiFontFamily, DEFAULT_UI_PREFERENCES.uiFontFamily),
       uiZoom: clampUiZoom(typeof parsed.uiZoom === "number" ? parsed.uiZoom : DEFAULT_UI_PREFERENCES.uiZoom),
+      goblinEffects: readBoolean(parsed.goblinEffects, DEFAULT_UI_PREFERENCES.goblinEffects),
     };
   } catch {
     return DEFAULT_UI_PREFERENCES;
@@ -290,6 +294,7 @@ function useStoredUiPreferences(): UiPreferencesContextValue {
 
   useEffect(() => {
     document.documentElement.dataset.uiFontSize = String(preferences.uiFontSize);
+    document.documentElement.dataset.goblinEffects = preferences.goblinEffects ? "enabled" : "disabled";
     document.documentElement.style.setProperty("--ruxex-ui-font-size", `${preferences.uiFontSize}px`);
     document.documentElement.style.setProperty("--ruxex-chat-font-size", `${preferences.chatFontSize}px`);
     document.documentElement.style.setProperty("--ruxex-ui-font-family", preferences.uiFontFamily);

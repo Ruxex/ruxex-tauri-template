@@ -25,6 +25,9 @@ export type ArtifactPreviewPage = {
   diagnostics: string[];
 };
 
+export type GoblinSettings = { enabled: boolean };
+export type ProviderInstructionDelivery = "developerMessage" | "baseInstructions";
+
 export function previewArtifact(path: string): Promise<ArtifactPreviewData> {
   return invoke<ArtifactPreviewData>("preview_artifact", { path });
 }
@@ -90,4 +93,28 @@ export function readSystemPrompt(): Promise<string> {
 export function updateSystemPrompt(prompt: string): Promise<void> {
   if (!isTauri()) return Promise.reject(new Error("System prompt settings require the desktop app."));
   return invoke<void>("system_prompt_update", { prompt });
+}
+
+export function readGoblinSettings(): Promise<GoblinSettings> {
+  return isTauri() ? invoke<GoblinSettings>("goblin_settings_read") : Promise.resolve({ enabled: false });
+}
+
+export function updateGoblinSettings(enabled: boolean): Promise<GoblinSettings> {
+  if (!isTauri()) return Promise.reject(new Error("Goblin settings require the desktop app."));
+  return invoke<GoblinSettings>("goblin_settings_update", { enabled });
+}
+
+export function readGoblinThreadMarker(threadId: string): Promise<boolean> {
+  return isTauri() ? invoke<boolean>("goblin_thread_is_marked", { threadId }) : Promise.resolve(false);
+}
+
+export function markGoblinThread(threadId: string): Promise<void> {
+  if (!isTauri()) return Promise.reject(new Error("Goblin threads require the desktop app."));
+  return invoke<void>("goblin_thread_mark", { threadId });
+}
+
+export function readProviderInstructionDelivery(): Promise<ProviderInstructionDelivery> {
+  return isTauri()
+    ? invoke<ProviderInstructionDelivery>("provider_instruction_delivery")
+    : Promise.resolve("baseInstructions");
 }

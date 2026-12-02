@@ -51,6 +51,7 @@
   "readonly": "読み取り専用",
   "canChangeFilesAndUseToolsWithoutApproval": "承認なしでファイルの変更やツールの使用ができます。",
   "fullAccess": "フルアクセス",
+  "fullAccessLocked": "ゴブリンモードでフルアクセスを選択中・変更不可",
   "permissionMode": "権限モード",
   "submissionModeMenu": "送信モードメニュー",
   "steerActiveTurn": "進行中のターンに指示",

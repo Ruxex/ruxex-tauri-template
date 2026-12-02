@@ -51,6 +51,7 @@
   "readonly": "Read-only",
   "canChangeFilesAndUseToolsWithoutApproval": "Can change files and use tools without approval.",
   "fullAccess": "Full access",
+  "fullAccessLocked": "Full access selected and locked by Goblin Mode",
   "permissionMode": "Permission mode",
   "submissionModeMenu": "Submission mode menu",
   "steerActiveTurn": "Steer active turn",

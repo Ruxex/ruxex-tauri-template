@@ -3,6 +3,7 @@ import { PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";
+import { useGoblinSettings } from "@/app/goblin-mode";
 import { formatErrorMessage } from "@/app/error-message";
 import { createChatWorkspace } from "@/platform/chat-workspace";
 import {
@@ -47,6 +48,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const { t } = useTranslation("chats");
 
   const branding = useBranding();
+  const goblin = useGoblinSettings();
   const navigate = useNavigate();
   const account = useAccount();
   const loginRequired = account.data?.authStatus === "unauthenticated";
@@ -75,6 +77,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const setGoal = useSetThreadGoal();
   const { effort, model, setEffort, setModel } = useComposerSelection(models.data?.data ?? []);
   const { permissionMode, setPermissionMode } = useComposerPermission();
+  const newThreadPermissionMode = goblin.enabled ? "full-access" : permissionMode;
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const slashCommandInput = getSlashCommandInput(message);
   const showSlashCommands = slashCommandInput !== null && !goalMode && !slashCommandsDismissed;
@@ -153,7 +156,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
           approvalPolicy: "never" as const,
           sandbox: "danger-full-access" as const,
         },
-      }[permissionMode];
+      }[newThreadPermissionMode];
       const thread = await createThread.mutateAsync({
         ...(model ? { model } : {}),
         ...(selectedProjectId ? { projectId: selectedProjectId } : {}),
@@ -162,13 +165,31 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
         ...(effort ? { config: { model_reasoning_effort: effort } } : {}),
       });
 
-      if (goalMode) {
+      if (goalMode && !thread.goblinMode) {
         await setGoal.mutateAsync({
           threadId: thread.thread.id,
           objective: text,
           status: "active",
         });
       } else {
+        let initialPlanModeRequest = planModeRequest;
+        if (thread.goblinMode) {
+          const goblinPlanMode = planCollaborationMode(
+            collaborationModes.data?.data ?? [],
+            thread.model,
+            thread.reasoningEffort ?? "",
+          );
+          if (goblinPlanMode) {
+            initialPlanModeRequest = {
+              ...goblinPlanMode,
+              settings: {
+                ...goblinPlanMode.settings,
+                model: thread.model,
+                reasoning_effort: thread.reasoningEffort,
+              },
+            };
+          }
+        }
         const input: v2.UserInput[] = selectedSkill
           ? [
               {
@@ -188,7 +209,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
         await sendMessage.mutateAsync({
           threadId: thread.thread.id,
           input,
-          ...(planMode ? { collaborationMode: planModeRequest } : {}),
+          ...(planMode ? { collaborationMode: initialPlanModeRequest } : {}),
         });
       }
       setMessage("");
@@ -237,7 +258,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   }
 
   const isPending = createThread.isPending || sendMessage.isPending || setGoal.isPending;
-  const composerDisabled = isPending || loginRequired;
+  const composerDisabled = isPending || loginRequired || goblin.isLoading;
   const isProjectLoading = Boolean(selectedProjectId && project.isLoading);
   const error = workspaceError ?? attachmentError ?? createThread.error ?? sendMessage.error ?? setGoal.error;
   const canSubmit = Boolean(message.trim() || imageFile) && !(goalMode && !message.trim());
@@ -335,7 +356,12 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
                   {t("goal")}
                 </span>
               )}
-              <PermissionMenu disabled={composerDisabled} mode={permissionMode} onModeChange={setPermissionMode} />
+              <PermissionMenu
+                disabled={composerDisabled || goblin.isLoading || goblin.isUpdating}
+                locked={goblin.enabled}
+                mode={newThreadPermissionMode}
+                onModeChange={setPermissionMode}
+              />
               {planMode && (
                 <span aria-label={t("planModeActive")} className="badge badge-secondary badge-sm gap-1" role="status">
                   <button

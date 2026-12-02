@@ -30,10 +30,18 @@ value is a directory name resolved below the current user's `~/`; it is not an
 absolute path.
 
 ```rust
-use ruxex_desktop_lib::DesktopConfig;
+use std::sync::Arc;
+use ruxex_desktop_lib::{
+    DesktopConfig, ProviderInstructionDelivery, StaticProviderPromptPolicy,
+};
 
 fn desktop_config() -> DesktopConfig {
-    DesktopConfig::builder(my_provider::provider_factory())
+    DesktopConfig::builder(
+        my_provider::provider_factory(),
+        Arc::new(StaticProviderPromptPolicy(
+            ProviderInstructionDelivery::DeveloperMessage,
+        )),
+    )
         .app_name("Acme")
         .assistant_name("Acme Assistant")
         .window_title("Acme Desktop")
@@ -65,10 +73,22 @@ and Home directory name as the Tauri process.
 If only the provider is customized, the branding defaults can be kept:
 
 ```rust
+use std::sync::Arc;
+
 fn desktop_config() -> ruxex_desktop_lib::DesktopConfig {
-    ruxex_desktop_lib::DesktopConfig::builder(my_provider::provider_factory()).build()
+    ruxex_desktop_lib::DesktopConfig::builder(
+        my_provider::provider_factory(),
+        Arc::new(ruxex_desktop_lib::StaticProviderPromptPolicy(
+            ruxex_desktop_lib::ProviderInstructionDelivery::BaseInstructions,
+        )),
+    )
+    .build()
 }
 ```
+
+Choose `DeveloperMessage` only when the configured provider adapter supports a
+separate developer message. Use `BaseInstructions` when the adapter accepts
+instructions only as a combined prompt.
 
 When no customization is needed, `run()` uses the template's default Ruxex
 configuration. Updating the `ruxex` Cargo dependency then keeps the provider

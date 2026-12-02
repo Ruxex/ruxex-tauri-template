@@ -10,6 +10,7 @@ use ruxex::ProductIdentity;
 use ruxex::desktop::ProviderRuntimeFactory;
 
 use crate::branding::Branding;
+use crate::provider_prompt_policy::{ProviderInstructionDelivery, ProviderPromptPolicy, StaticProviderPromptPolicy};
 use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 
 /// Runtime composition root for the Tauri template.
@@ -21,6 +22,7 @@ use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 pub struct DesktopConfig {
     pub branding: Branding,
     pub provider_factory: ProviderRuntimeFactory,
+    pub provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
     pub skill_policy: SkillPolicy,
     pub system_prompt_profile: Option<Arc<dyn ruxex::SystemPromptProfile>>,
 }
@@ -29,16 +31,21 @@ pub struct DesktopConfig {
 pub struct DesktopConfigBuilder {
     branding: Branding,
     provider_factory: ProviderRuntimeFactory,
+    provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
     skill_policy: SkillPolicy,
     system_prompt_profile: Option<Arc<dyn ruxex::SystemPromptProfile>>,
 }
 
 impl DesktopConfig {
     /// Start a configuration with Ruxex branding defaults.
-    pub fn builder(provider_factory: ProviderRuntimeFactory) -> DesktopConfigBuilder {
+    pub fn builder(
+        provider_factory: ProviderRuntimeFactory,
+        provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
+    ) -> DesktopConfigBuilder {
         DesktopConfigBuilder {
             branding: Branding::ruxex(),
             provider_factory,
+            provider_prompt_policy,
             skill_policy: SkillPolicy::default(),
             system_prompt_profile: None,
         }
@@ -46,9 +53,15 @@ impl DesktopConfig {
 
     /// Create a runtime configuration from an application identity and
     /// provider-owned runtime factory.
-    #[deprecated(note = "use DesktopConfig::builder(provider_factory).branding(...).build()")]
-    pub fn new(branding: Branding, provider_factory: ProviderRuntimeFactory) -> Self {
-        Self::builder(provider_factory).branding(branding).build()
+    #[deprecated(note = "use DesktopConfig::builder(provider_factory, provider_prompt_policy).build()")]
+    pub fn new(
+        branding: Branding,
+        provider_factory: ProviderRuntimeFactory,
+        provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
+    ) -> Self {
+        Self::builder(provider_factory, provider_prompt_policy)
+            .branding(branding)
+            .build()
     }
 
     /// Resolve the product identity used by clients, markers, and the daemon.
@@ -138,6 +151,7 @@ impl DesktopConfigBuilder {
         DesktopConfig {
             branding: self.branding,
             provider_factory: self.provider_factory,
+            provider_prompt_policy: self.provider_prompt_policy,
             skill_policy: self.skill_policy,
             system_prompt_profile: self.system_prompt_profile,
         }
@@ -184,6 +198,13 @@ pub(crate) fn get_desktop_ui_policy(state: State<'_, DesktopRuntimeState>) -> De
     state.ui_policy()
 }
 
+#[tauri::command]
+pub(crate) fn provider_instruction_delivery(
+    state: State<'_, DesktopRuntimeState>,
+) -> ProviderInstructionDelivery {
+    state.config.provider_prompt_policy.instruction_delivery()
+}
+
 #[cfg(feature = "example")]
 pub fn default_config() -> DesktopConfig {
     let provider = std::env::var("RUXEX_PROVIDER").ok();
@@ -203,9 +224,15 @@ fn example_provider_factory(selector: Option<&str>) -> Result<ProviderRuntimeFac
 
 #[cfg(feature = "example")]
 pub(crate) fn example_provider_config(selector: Option<&str>) -> DesktopConfig {
+    let instruction_delivery = if selector == Some("cloudflare") {
+        ProviderInstructionDelivery::BaseInstructions
+    } else {
+        ProviderInstructionDelivery::DeveloperMessage
+    };
     let builder = DesktopConfig::builder(
         example_provider_factory(selector)
             .unwrap_or_else(|error| panic!("invalid example provider selection: {error}")),
+        Arc::new(StaticProviderPromptPolicy(instruction_delivery)),
     )
     .disable_skill("imagegen");
     if selector == Some("cloudflare") {
@@ -220,12 +247,17 @@ pub(crate) fn example_provider_config(selector: Option<&str>) -> DesktopConfig {
 
 #[cfg(not(feature = "example"))]
 pub fn default_config() -> DesktopConfig {
-    DesktopConfig::builder((
-        ruxex::desktop::client::AppServerRuntimeBuilder::build_from_provider_factory::<
-            ruxex::desktop::providers::ResponsesModelProvider,
-        >,
-        ruxex::desktop::providers::ResponsesModelProvider::provider_descriptor(),
-    ))
+    DesktopConfig::builder(
+        (
+            ruxex::desktop::client::AppServerRuntimeBuilder::build_from_provider_factory::<
+                ruxex::desktop::providers::ResponsesModelProvider,
+            >,
+            ruxex::desktop::providers::ResponsesModelProvider::provider_descriptor(),
+        ),
+        Arc::new(StaticProviderPromptPolicy(
+            ProviderInstructionDelivery::DeveloperMessage,
+        )),
+    )
     .build()
 }
 
@@ -264,7 +296,11 @@ mod tests {
 
     #[test]
     fn builder_accepts_an_external_system_prompt_profile() {
-        let config = DesktopConfig::builder(test_default_config().provider_factory.clone())
+        let defaults = test_default_config();
+        let config = DesktopConfig::builder(
+            defaults.provider_factory.clone(),
+            defaults.provider_prompt_policy.clone(),
+        )
             .system_prompt_profile(Arc::new(TestSystemPromptProfile))
             .build();
 
@@ -361,7 +397,11 @@ mod tests {
 
     #[test]
     fn builder_injects_disabled_skill_policy() {
-        let config = DesktopConfig::builder(test_default_config().provider_factory.clone())
+        let defaults = test_default_config();
+        let config = DesktopConfig::builder(
+            defaults.provider_factory.clone(),
+            defaults.provider_prompt_policy.clone(),
+        )
             .disable_skill("imagegen")
             .build();
 
@@ -374,7 +414,10 @@ mod tests {
     #[test]
     fn builder_changes_branding_and_product_home_without_changing_the_resolver() {
         let defaults = test_default_config();
-        let config = DesktopConfig::builder(defaults.provider_factory.clone())
+        let config = DesktopConfig::builder(
+            defaults.provider_factory.clone(),
+            defaults.provider_prompt_policy.clone(),
+        )
             .app_name("Acme")
             .assistant_name("Acme Assistant")
             .window_title("Acme Desktop")

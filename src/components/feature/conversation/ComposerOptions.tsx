@@ -4,6 +4,7 @@ import {
   ClipboardDocumentListIcon,
   ExclamationTriangleIcon,
   FlagIcon,
+  LockClosedIcon,
   PaperClipIcon,
   PlusIcon,
   ShieldCheckIcon,
@@ -104,6 +105,7 @@ export function ComposerOptions({
 
 type PermissionMenuProps = {
   disabled: boolean;
+  locked?: boolean;
   mode: PermissionMode;
   onModeChange: (mode: PermissionMode) => void;
 };
@@ -136,7 +138,7 @@ function permissionModeLabel(mode: PermissionMode): string {
   return getPermissionOptions().find((option) => option.mode === mode)?.label ?? i18n.t("conversation:askForApproval");
 }
 
-export function PermissionMenu({ disabled, mode, onModeChange }: PermissionMenuProps) {
+export function PermissionMenu({ disabled, locked = false, mode, onModeChange }: PermissionMenuProps) {
   const { t } = useTranslation("conversation");
 
   const detailsRef = useCloseDropdownOnOutsidePointerDown();
@@ -168,6 +170,22 @@ export function PermissionMenu({ disabled, mode, onModeChange }: PermissionMenuP
       window.removeEventListener("scroll", updateMenuPosition, true);
     };
   }, [detailsRef, isOpen]);
+
+  if (locked) {
+    return (
+      <button
+        aria-label={t("fullAccessLocked")}
+        className="btn btn-ghost btn-sm gap-1"
+        disabled
+        title={t("fullAccessLocked")}
+        type="button"
+      >
+        <PermissionIcon aria-hidden="true" className={`size-4 ${isFullAccess ? "text-warning" : ""}`} />
+        <span>{permissionModeLabel(mode)}</span>
+        <LockClosedIcon aria-hidden="true" className="size-3.5" />
+      </button>
+    );
+  }
 
   return (
     <details

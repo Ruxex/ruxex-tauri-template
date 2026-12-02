@@ -1,5 +1,7 @@
 import { i18n } from "@/app/i18n";
+import { publishGoblinSettings } from "@/app/goblin-mode";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
 import {
   ArrowLeftStartOnRectangleIcon,
   ArrowRightStartOnRectangleIcon,
@@ -7,6 +9,8 @@ import {
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { isTauri } from "@tauri-apps/api/core";
+import { readGoblinSettings, updateGoblinSettings } from "@/platform/native";
 
 type Breadcrumb = {
   label: string;
@@ -135,11 +139,53 @@ export function BrowserNavigationBar({
   const breadcrumbs = breadcrumbsForPath(location.pathname, chatTitle, projectTitle, chatProjectId);
   const SidebarToggleIcon = sidebarOpen ? ArrowLeftStartOnRectangleIcon : ArrowRightStartOnRectangleIcon;
   const RightPaneToggleIcon = rightPaneOpen ? ArrowRightStartOnRectangleIcon : ArrowLeftStartOnRectangleIcon;
+  const [goblinEnabled, setGoblinEnabled] = useState(false);
+  const [goblinIsLoading, setGoblinIsLoading] = useState(isTauri());
+  const [goblinIsUpdating, setGoblinIsUpdating] = useState(false);
+  const [goblinError, setGoblinError] = useState<"goblinModeLoadFailed" | "goblinModeSaveFailed" | null>(null);
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    void readGoblinSettings()
+      .then((settings) => {
+        if (active) {
+          setGoblinEnabled(settings.enabled);
+          setGoblinError(null);
+        }
+      })
+      .catch(() => {
+        if (active) setGoblinError("goblinModeLoadFailed");
+      })
+      .finally(() => {
+        if (active) setGoblinIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.goblinMode = goblinEnabled ? "enabled" : "disabled";
+  }, [goblinEnabled]);
+
+  async function toggleGoblinMode() {
+    setGoblinIsUpdating(true);
+    try {
+      const next = await updateGoblinSettings(!goblinEnabled);
+      setGoblinEnabled(next.enabled);
+      setGoblinError(null);
+      publishGoblinSettings(next);
+    } catch {
+      // Keep the last persisted mode visible when saving fails.
+      setGoblinError("goblinModeSaveFailed");
+    } finally {
+      setGoblinIsUpdating(false);
+    }
+  }
 
   return (
     <nav
       aria-label={t("navigation:browserNavigation")}
-      className="flex h-8 shrink-0 items-center border-b border-base-300/60 bg-base-200/70 text-base-content/60"
+      className="goblin-texture-header flex h-8 shrink-0 items-center border-b border-base-300/60 bg-base-200/70 text-base-content/60"
     >
       <div
         className={`flex shrink-0 items-center gap-0.5 border-r border-base-300/60 ${sidebarOpen ? "w-[320px] px-3 sm:px-4" : "w-auto px-1.5"}`}
@@ -211,6 +257,21 @@ export function BrowserNavigationBar({
           type="button"
         >
           <RightPaneToggleIcon aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
+      {isTauri() && (
+        <button
+          aria-checked={goblinEnabled}
+          aria-label={`${t("goblinModeForNewChats")}${goblinError ? `: ${t(goblinError)}` : ""}`}
+          className="btn goblin-mode-switch btn-xs mr-3 gap-1.5 sm:mr-4"
+          disabled={goblinIsLoading || goblinIsUpdating || goblinError === "goblinModeLoadFailed"}
+          onClick={() => void toggleGoblinMode()}
+          role="switch"
+          title={goblinError ? t(goblinError) : t("goblinModeForNewChats")}
+          type="button"
+        >
+          <span>{t("goblinMode")}</span>
+          <span className="font-normal">{t(goblinEnabled ? "goblinModeOn" : "goblinModeOff")}</span>
         </button>
       )}
     </nav>

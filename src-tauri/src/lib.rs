@@ -15,6 +15,8 @@ mod branding_commands;
 mod desktop;
 #[cfg(feature = "runtime")]
 mod desktop_config;
+#[cfg(feature = "runtime")]
+mod goblin_settings;
 #[cfg(all(feature = "runtime", feature = "e2e", target_os = "linux"))]
 mod e2e_screenshot;
 mod editor;
@@ -32,6 +34,8 @@ mod legacy_browser_extension_cleanup;
 #[cfg(feature = "runtime")]
 mod marketplace_assets;
 mod platform;
+#[cfg(feature = "runtime")]
+mod provider_prompt_policy;
 mod quick_panel;
 #[cfg(feature = "runtime")]
 mod schedule_commands;
@@ -51,6 +55,10 @@ pub use crate::branding::Branding;
 pub use crate::desktop_config::{
     DesktopConfig, DesktopConfigBuilder, default_config,
 };
+#[cfg(feature = "runtime")]
+pub use crate::provider_prompt_policy::{
+    ProviderInstructionDelivery, ProviderPromptPolicy, StaticProviderPromptPolicy,
+};
 pub use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 pub use legacy_browser_extension_cleanup::unregister as unregister_legacy_browser_extension_host;
 
@@ -69,6 +77,7 @@ pub fn run_with_config(config: DesktopConfig) {
     }
     let runtime = desktop_config::DesktopRuntimeState::new(config.clone())
         .expect("desktop runtime configuration is valid");
+    let goblin_settings = goblin_settings::GoblinSettingsState::new(runtime.home().to_path_buf());
     desktop::initialize_provider_home(
         runtime.home(),
         &config.product_identity(),
@@ -114,6 +123,7 @@ pub fn run_with_config(config: DesktopConfig) {
             config,
         ))
         .manage(runtime)
+        .manage(goblin_settings)
         .manage(schedule_commands::ScheduleState::default())
         .manage(github_links::GitHubLinkState::default())
         .manage(terminal::TerminalState::default())
@@ -147,6 +157,11 @@ pub fn run_with_config(config: DesktopConfig) {
         .invoke_handler(tauri::generate_handler![
             branding_commands::get_branding,
             desktop_config::get_desktop_ui_policy,
+            desktop_config::provider_instruction_delivery,
+            goblin_settings::goblin_settings_read,
+            goblin_settings::goblin_settings_update,
+            goblin_settings::goblin_thread_is_marked,
+            goblin_settings::goblin_thread_mark,
             system_prompt::system_prompt_read,
             system_prompt::system_prompt_update,
             app_server::prepare_app_server,

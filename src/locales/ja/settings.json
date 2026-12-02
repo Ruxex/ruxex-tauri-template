@@ -104,6 +104,7 @@
   "shortcutSaveError": "クイックパネルのショートカットを更新できませんでした。",
   "general": "一般",
   "appearance": "外観",
+  "goblinEffects": "ゴブリン演出",
   "signIn": "ログイン",
   "apiKeyPlaceholder": "APIキーを入力",
   "loggingIn": "ログイン中…",

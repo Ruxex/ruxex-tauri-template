@@ -1,6 +1,7 @@
 export { AppServerCard } from "./AppServerCard";
 export { CapabilitiesCard } from "./CapabilitiesCard";
 export { EditorCommandCard } from "./EditorCommandCard";
+export { GoblinEffectsCard } from "./GoblinEffectsCard";
 export { LanguageCard } from "./LanguageCard";
 export { NotificationsCard } from "./NotificationsCard";
 export { ProviderAccountCard } from "./ProviderAccountCard";
