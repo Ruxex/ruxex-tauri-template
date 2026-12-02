@@ -1,11 +1,13 @@
 ---
 name: web-browsing
-description: Use when gathering information from websites, extracting page content, inspecting website structure, or automating browser interactions.
+description: Use Moli for ordinary web research, page extraction, and browser interactions that do not need the user's existing Chrome session.
 ---
 
-# Web Browsing
+# WebBrowsing
 
-Use the `moli` executable bundled beside this Skill's `SKILL.md` for page retrieval, structured extraction, and DOM-first browser automation. Use the absolute path to this `SKILL.md` supplied by the active Skill context to locate the sibling `moli` executable (`moli.exe` on Windows) and `observe.js`. Invoke the executable by its resolved path; do not rely on `PATH`. Moli does not need a separate Chrome installation.
+Use the `moli` executable bundled beside this Skill's `SKILL.md` for general web browsing: research public pages, retrieve and extract page content, and interact with sites using clicks and text input. Use the absolute path to this `SKILL.md` supplied by the active Skill context to locate the sibling `moli` executable (`moli.exe` on Windows) and `observe.js`. Invoke the executable by its resolved path; do not rely on `PATH`. Moli does not need a separate Chrome installation.
+
+Use the sibling `browser-control` Skill instead when the task depends on the user's already-open Chrome tabs, signed-in accounts, or existing Chrome profile. Moli runs its own browser session and does not inherit Chrome's cookies or tabs.
 
 ## Mandatory workflow: Observe → Act → Read
 

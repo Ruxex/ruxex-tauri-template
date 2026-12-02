@@ -1,4 +1,4 @@
 interface:
-  display_name: "Web Browsing"
-  short_description: "Research websites and automate browser interactions"
+  display_name: "WebBrowsing"
+  short_description: "Research, extract, and interact with public web pages using Moli"
   brand_color: "#2B6CB0"

@@ -1,5 +1,7 @@
 # BrowserUse Chrome Extension Implementation Plan
 
+> Superseded and removed by [Browser Skills design](../specs/2026-12-02-browser-skills-design.md). This file remains as a record of the retired implementation.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let Ruxex BrowserUse tools inspect and operate a user-selected Chrome tab through a Manifest V3 extension and Native Messaging.

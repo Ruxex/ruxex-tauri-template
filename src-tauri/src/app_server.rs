@@ -48,7 +48,7 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 
 const DESKTOP_EXPERIMENTAL_API: bool = true;
 const APP_SERVER_MODE_ENV_VAR: &str = "RUXEX_APP_SERVER_MODE";
-const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["agent-browser", "web-browsing"];
+const DEFAULT_BROWSER_SKILL_NAMES: [&str; 2] = ["browser-control", "web-browsing"];
 
 fn browser_tool_path(resource_dir: &Path) -> Option<PathBuf> {
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
@@ -115,7 +115,11 @@ fn sync_default_browser_skills(
             .ok_or_else(|| format!("bundled `{name}` browser Skill was not found"))?;
         let destination = sync_vendored_skill(&source, name, home)?;
         let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
-        let binary_name = if name == "web-browsing" { "moli" } else { name };
+        let binary_name = if name == "web-browsing" {
+            "moli"
+        } else {
+            "agent-browser"
+        };
         let packaged_binary = packaged_source.as_deref().and_then(|skill| {
             skill
                 .ancestors()
@@ -150,6 +154,7 @@ fn sync_default_browser_skills(
         }
     }
     remove_vendored_skill(home, "moli")?;
+    remove_vendored_skill(home, "agent-browser")?;
     Ok(())
 }
 
@@ -822,7 +827,7 @@ mod tests {
         let packaged = root.join("package/vendored/skills");
         let development = root.join("missing-development-skills");
         let home = root.join("home");
-        for name in ["agent-browser", "web-browsing"] {
+        for name in ["browser-control", "web-browsing"] {
             let skill = packaged.join(name);
             std::fs::create_dir_all(skill.join("agents")).unwrap();
             std::fs::write(skill.join("SKILL.md"), format!("{name} skill\n")).unwrap();
@@ -834,11 +839,17 @@ mod tests {
         }
         std::fs::create_dir_all(home.join("skills/user-skill")).unwrap();
         std::fs::write(home.join("skills/user-skill/SKILL.md"), "user skill\n").unwrap();
+        std::fs::create_dir_all(home.join("vendored/skills/agent-browser")).unwrap();
+        std::fs::write(
+            home.join("vendored/skills/agent-browser/SKILL.md"),
+            "retired AgentBrowser skill\n",
+        )
+        .unwrap();
 
         sync_default_browser_skills(&[packaged], &development, &home, false)
             .expect("both browser Skills should sync from the packaged default root");
 
-        for name in ["agent-browser", "web-browsing"] {
+        for name in ["browser-control", "web-browsing"] {
             assert_eq!(
                 std::fs::read_to_string(home.join(format!("vendored/skills/{name}/SKILL.md")))
                     .unwrap(),
@@ -849,6 +860,7 @@ mod tests {
             std::fs::read_to_string(home.join("skills/user-skill/SKILL.md")).unwrap(),
             "user skill\n"
         );
+        assert!(!home.join("vendored/skills/agent-browser").exists());
         let _ = std::fs::remove_dir_all(root);
     }
 

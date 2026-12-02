@@ -1,5 +1,7 @@
 # BrowserUse Chrome拡張 設計
 
+> Superseded and removed by [Browser Skills design](2026-12-02-browser-skills-design.md). This file remains as a record of the retired implementation.
+
 ## 目的
 
 普段使いのChromeタブをRuxexのBrowserUseツールから操作できるようにする。Chrome拡張、Native Messaging Host、TauriのBrowserControllerをつなぎ、App Serverの既存dynamic tool要求に結果を返す。

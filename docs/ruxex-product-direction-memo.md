@@ -158,53 +158,20 @@ Ruxexでは「エージェントを増やす」だけでは不十分で、親Tas
 
 必要な設計要素は、Manifest、バージョン、権限、秘密情報の要求、ローカルプロセスの起動方法、承認ポリシー、アンインストール方法である。なお、RuxexにはすでにApp Server経由のPlugin Marketplaceがあり、Git／ローカルMarketplaceの追加、一覧、更新、削除、Pluginインストールを扱える。したがって、Pluginの配布・実行基盤は当面の互換性要件を満たしている。残る優先課題はOpenAIのConnected Appsを再現することではなく、Ruxex自身のConnect／Disconnectボタン、OAuth状態、権限スコープ、再認証、実行前承認をPluginの接続UXとして揃えることである。
 
-## 6. BrowserUse Chrome拡張
+## 6. Browser control と WebBrowsing
 
-### 結論
+ブラウザー機能は2つのSkillに分け、目的に応じて使い分ける。
 
-通常のChromeにサインイン済みのタブを対象にするため、Manifest V3拡張とNative Messagingを採用する。Playwright管理ブラウザは別の将来案として残す。
+- **Browser Control** はAgentBrowserを使い、ユーザーが起動中のChromeタブやサインイン済みセッションを操作する。接続にはChromeのリモートデバッグ設定と、初回の接続許可が必要になる。Chromeの既存セッションが必要な場合に限って選ぶ。
+- **WebBrowsing** はMoliを使い、一般的なWeb検索、公開ページの取得・抽出、ページ上のクリックや入力を行う。通常のWeb閲覧ではこちらを標準にする。MoliのブラウザーはユーザーChromeとは別セッションで、既存Cookieやタブを共有しない。
 
-Playwrightはブラウザの起動・操作ができ、既存ChromiumへCDP接続もできる。ただし、CDP接続は通常のPlaywright接続より低い忠実度で、Chromium系に限定される。[Playwright BrowserType](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp)
-
-App Serverの `thread/start.dynamicTools` と `item/tool/call` を使う。Tauriフロントエンドは呼び出しをBrowserControllerへ渡し、Tauri実行ファイルをNative Hostモードで起動したChromeがExtensionへ中継する。HostとTauriアプリは認証付きloopback TCPで接続する。Host登録はTauri初回起動時にユーザー単位で行う。
-
-### 実装構成
-
-```text
-Ruxex App Server: thread/start.dynamicTools → item/tool/call
-  → Tauri frontend dispatcher → Rust BrowserUse bridge
-  → Native Messaging Host mode → Chrome extension → selected tab
-
-Chrome extension: service worker + isolated content script
-  ├─ status and permission popup
-  ├─ visible snapshot, click/fill/press/scroll/navigation
-  └─ active-tab screenshot
-```
-
-### 対応範囲と制限
-
-- BrowserUseツールは新規スレッドに登録する。既存スレッドの再開時はdynamicToolsを追加しない。
-- 最初はユーザーが選んだ1タブのみ操作し、同一origin内を既定権限とする。
-- 別originへ進む場合は拡張popupで任意HTTP(S)サイト権限をユーザーが明示する。
-- 対応ツール: state、snapshot、navigate、click、fill、press、scroll、active-tab screenshot。
-- Chromeの制限ページ、任意JavaScript、Cookie、ファイルアップロードは非対応。
-- click/key入力はDOMイベントを使うため、実ブラウザでの手動確認が必要。
-
-### 現在の安全境界
-
-- ChromeのactiveTab権限を起点にし、全HTTP(S)サイトへのアクセスは任意権限としてユーザーが別途許可する。
-- 操作対象は拡張popupでユーザーが選んだ1タブに限定する。
-- ページ状態ではURLのquery/fragmentと入力値を返さず、password/file入力を操作対象から除外する。
-- 任意JavaScript、Cookie、ファイルアップロードを標準ツールにしない。
-- クリックやEnterはサイトの送信・変更につながる可能性がある。操作ごとの承認UIはまだなく、ユーザーが対象タブを監督する。
-
-PlaywrightのBrowserContextはCookieやStorageを分離した独立環境を作れるため、管理ブラウザの初期実装と相性がよい。[Playwright Browser Context](https://playwright.dev/docs/browser-contexts)
+2つのSkillはRuxex Desktopが同梱し、App Serverのdynamic toolやChrome拡張には依存しない。AgentBrowserの接続確認は実際にChromeへ接続する操作である。Chromeを自動インストールせず、既存Chromeが使えない場合はMoliで続行できる作業かを判断する。
 
 ## 7. 今後の拡張候補
 
 1. 重要な送信・購入・削除操作に対する承認境界。
-2. BrowserUseを既存スレッドへ追加するためのApp Serverプロトコル対応。
-3. Playwright管理ブラウザをChrome拡張と併用する場合のDriver共通化。
+2. Browser Controlの接続許可と対象タブ選択のUX。
+3. WebBrowsingとBrowser Controlの起動・権限状態をSkill側で案内する方法。
 
 ## 8. 今後決めること
 
@@ -214,5 +181,4 @@ PlaywrightのBrowserContextはCookieやStorageを分離した独立環境を作�
 - Office生成ライブラリとLibreOfficeの採用範囲
 - SkillのManifest schemaとPluginのバージョン互換性
 - 子Agentのモデル・Providerを親Taskと同じにするか、個別に選べるようにするか
-- ブラウザの標準対象をlocalhostに限定する期間
 - CDP接続時のログインCookieと秘密情報の扱い

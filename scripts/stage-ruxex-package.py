@@ -318,7 +318,7 @@ def validate_package(
         "ruxex-resources/vendored/skills/requirements-planning/agents/ruxex.yaml",
         *[
             f"ruxex-resources/vendored/skills/{name}/{relative}"
-            for name in ("agent-browser", "web-browsing")
+            for name in ("browser-control", "web-browsing")
             for relative in ("SKILL.md", "agents/ruxex.yaml")
         ],
         "ruxex-resources/vendored/skills/web-browsing/observe.js",
@@ -436,8 +436,8 @@ def main() -> None:
         agent_browser = (output / assets["agent-browser"]["binary"]).resolve()
         if args.target == "aarch64-unknown-linux-gnu":
             print(
-                "Skipping Chrome for Testing: agent-browser does not support "
-                "Linux ARM64 Chrome downloads."
+                "AgentBrowser CLI staged; Chrome for Testing is not installed "
+                "automatically."
             )
         else:
             try:
@@ -446,15 +446,10 @@ def main() -> None:
                         ["codesign", "--force", "--sign", "-", str(agent_browser)],
                         check=True,
                     )
-                subprocess.run(
-                    [str(agent_browser), "install"],
-                    check=True,
-                )
             except subprocess.CalledProcessError as error:
-                action = "sign or install Chrome for Testing"
-                raise SystemExit(f"failed to {action}: {error}") from error
+                raise SystemExit(f"failed to sign AgentBrowser: {error}") from error
             except OSError as error:
-                raise SystemExit(f"failed to prepare AgentBrowser: {error}") from error
+                raise SystemExit(f"failed to sign AgentBrowser: {error}") from error
         print(output)
         return
 
@@ -525,7 +520,7 @@ def main() -> None:
         output / "ruxex-resources/vendored/skills/requirements-planning",
     )
     browser_skills_source = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/skills"
-    for name in ("agent-browser", "web-browsing"):
+    for name in ("browser-control", "web-browsing"):
         copy_directory(
             browser_skills_source / name,
             output / f"ruxex-resources/vendored/skills/{name}",

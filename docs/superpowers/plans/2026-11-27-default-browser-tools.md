@@ -1,5 +1,7 @@
 # Default Browser Tools Implementation Plan
 
+> Superseded for browser routing by [Browser Skills design](../specs/2026-12-02-browser-skills-design.md). Binary staging remains in use.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship AgentBrowser and Moli as default Ruxex Desktop browser tools.

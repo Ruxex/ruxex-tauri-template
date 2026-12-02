@@ -112,6 +112,30 @@ class StageRuxexPackageTest(unittest.TestCase):
 
         self.assertEqual(binaries, {"agent-browser": agent_bytes, "moli": moli_bytes})
 
+    def test_downloads_agent_browser_cli_without_installing_chrome_for_testing(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "browser-tools"
+            old_argv = MODULE.sys.argv
+            try:
+                MODULE.sys.argv = [
+                    str(SCRIPT),
+                    "--download-browser-tools",
+                    "--output",
+                    str(output),
+                    "--target",
+                    "x86_64-unknown-linux-gnu",
+                ]
+                with (
+                    patch.object(MODULE, "download_browser_tools", self._download_test_browser_tools),
+                    patch.object(MODULE.subprocess, "run") as run,
+                ):
+                    MODULE.main()
+                run.assert_not_called()
+                self.assertTrue((output / "agent-browser").is_file())
+                self.assertTrue((output / "moli").is_file())
+            finally:
+                MODULE.sys.argv = old_argv
+
     def test_rejects_browser_tool_checksum_mismatch(self) -> None:
         test_assets = {
             "x86_64-unknown-linux-gnu": {
@@ -454,10 +478,10 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored",
                     "ruxex-resources/vendored/skills",
                     "ruxex-resources/vendored/skills/RUNTIME.md",
-                    "ruxex-resources/vendored/skills/agent-browser",
-                    "ruxex-resources/vendored/skills/agent-browser/SKILL.md",
-                    "ruxex-resources/vendored/skills/agent-browser/agents",
-                    "ruxex-resources/vendored/skills/agent-browser/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/browser-control",
+                    "ruxex-resources/vendored/skills/browser-control/SKILL.md",
+                    "ruxex-resources/vendored/skills/browser-control/agents",
+                    "ruxex-resources/vendored/skills/browser-control/agents/ruxex.yaml",
                     "ruxex-resources/vendored/skills/web-browsing",
                     "ruxex-resources/vendored/skills/web-browsing/SKILL.md",
                     "ruxex-resources/vendored/skills/web-browsing/agents",
@@ -664,7 +688,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                 ],
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"
-                    for name in ("agent-browser", "web-browsing")
+                    for name in ("browser-control", "web-browsing")
                     for relative in ("SKILL.md", "agents/ruxex.yaml")
                 ],
                 "ruxex-resources/vendored/skills/web-browsing/observe.js",

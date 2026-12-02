@@ -1,5 +1,7 @@
 # Default AgentBrowser and Moli
 
+> Superseded for browser routing and setup by [Browser Skills design](2026-12-02-browser-skills-design.md). The pinned binaries and package staging remain applicable; the Chrome extension is removed and Chrome is no longer installed during staging.
+
 ## Intent
 
 Make AgentBrowser and Moli available by default in Ruxex Desktop so agents can use browser automation and page extraction without per-project setup.
@@ -8,14 +10,13 @@ Make AgentBrowser and Moli available by default in Ruxex Desktop so agents can u
 
 - Include default Skills for AgentBrowser and Moli in the existing app-managed vendored Skills root.
 - Stage pinned official native binaries for supported desktop targets and verify their SHA-256 digests before packaging.
-- Preserve the existing user Skills and BrowserUse selected-tab behavior.
-- Document AgentBrowser's one-time Chrome for Testing installation.
+- Preserve user-managed Skills while renaming the app-managed AgentBrowser Skill to `browser-control`.
+- Keep AgentBrowser setup separate from Chrome installation.
 
 ## Non-goals
 
 - Add browser dependencies to the provider-neutral `ruxex` core or link either project's Rust crates.
-- Replace the Chrome extension that operates on a user-selected tab.
-- Bundle Chrome for Testing itself; AgentBrowser installs it when first needed.
+- Bundle or install Chrome for Testing automatically.
 - Add new UI for selecting a browser backend.
 
 ## Constraints
@@ -34,7 +35,7 @@ Make AgentBrowser and Moli available by default in Ruxex Desktop so agents can u
 
 ## Design
 
-The package stager downloads the official AgentBrowser and Moli release assets for the requested Rust target, verifies fixed SHA-256 digests, marks them executable, and places them under `ruxex-path`. The upstream license and notice files are included in the runtime package. The browser Skills are staged alongside the existing default Skills and synced by the Tauri host into `~/.ruxex_desktop/vendored/skills`. On App Server initialization, the Tauri host prepends the packaged `ruxex-path` directory to its process `PATH`; newly started App Server processes and their shell environments can then resolve the bundled CLIs by name. AgentBrowser's Skill uses the bundled CLI and runs its official `install` command when Chrome for Testing is absent. Moli's Skill uses the bundled CLI for fetch/extraction and CDP automation.
+The package stager downloads the official AgentBrowser and Moli release assets for the requested Rust target, verifies fixed SHA-256 digests, marks them executable, and places them under `ruxex-path`. The upstream license and notice files are included in the runtime package. The browser Skills are staged alongside the existing default Skills and synced by the Tauri host into `~/.ruxex_desktop/vendored/skills`. On App Server initialization, the Tauri host prepends the packaged `ruxex-path` directory to its process `PATH`; newly started App Server processes and their shell environments can then resolve the bundled CLIs by name. Browser Control connects to an already-running Chrome when needed; Moli handles ordinary browsing and interaction in its own browser session. Staging does not install Chrome for Testing.
 
 The initial target matrix is x86_64 and ARM64 Linux GNU, x86_64 and ARM64 macOS, and x86_64 Windows. AgentBrowser does not currently publish Windows ARM64, so that target is unsupported. Adding support for a new target requires updating the versioned asset map, checksums, and package tests.
 
@@ -43,4 +44,4 @@ The initial target matrix is x86_64 and ARM64 Linux GNU, x86_64 and ARM64 macOS,
 - Package staging succeeds offline when valid browser-tool source files are supplied through test fixtures, and fails on digest mismatch or unsupported targets.
 - Staged packages contain executable AgentBrowser and Moli binaries plus both Skills and their Ruxex metadata.
 - Desktop startup copies both Skills into the app-managed vendored root and registers that root using the existing App Server path.
-- README documents supported target constraints and Chrome's first-use download.
+- README documents supported target constraints and states that Chrome is not installed automatically.

@@ -1,4 +1,0 @@
-interface:
-  display_name: "AgentBrowser"
-  short_description: "Navigate and interact with websites in a real browser"
-  brand_color: "#111111"

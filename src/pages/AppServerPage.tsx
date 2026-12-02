@@ -1,20 +1,10 @@
-import {
-  useAppServerDaemon,
-  useAppServerEvents,
-  useAppServerStatus,
-  useConfig,
-  useConfigRequirements,
-} from "@/app-server/hooks";
-import { BrowserComputerUseCard } from "@/components/composite/capabilities/BrowserComputerUseCard";
+import { useAppServerDaemon, useAppServerEvents, useAppServerStatus } from "@/app-server/hooks";
 import { AppServerCard } from "@/components/feature/settings/SettingsCards";
 
 export function AppServerPage() {
   const daemon = useAppServerDaemon();
   const status = useAppServerStatus();
   const events = useAppServerEvents();
-  const config = useConfig();
-  const configRequirements = useConfigRequirements();
-
   return (
     <div className="space-y-6">
       <h2 className="text-3xl font-semibold tracking-tight">App Server</h2>
@@ -39,10 +29,6 @@ export function AppServerPage() {
         onUpdate={() => daemon.update.mutate()}
         resynchronizing={events.resynchronizing}
         updateError={daemon.update.error}
-      />
-      <BrowserComputerUseCard
-        config={config.data?.config ?? null}
-        requirements={configRequirements.data?.requirements ?? null}
       />
     </div>
   );

@@ -72,7 +72,6 @@ describe("capability query and mutation hooks", () => {
     ["useMcpResource", "mcpServer/resource/read", { server: "docs", uri: "resource://guide" }],
     ["useCollaborationModes", "collaborationMode/list", {}],
     ["useConfig", "config/read", { includeLayers: true }],
-    ["useConfigRequirements", "configRequirements/read", undefined],
   ] as const)("maps %s to %s", async (hookName, method, params) => {
     const hooks = await import("./useCapabilityQueries");
     const hook = hooks[hookName] as (value?: never) => { isSuccess: boolean };

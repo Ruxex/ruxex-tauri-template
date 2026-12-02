@@ -6,19 +6,8 @@ fn main() {
         .iter()
         .any(|arg| arg == "--unregister-browser-native-host")
     {
-        if let Err(error) = ruxex_desktop_lib::unregister_native_messaging_host() {
-            eprintln!("failed to unregister Chrome BrowserUse host: {error}");
-            std::process::exit(1);
-        }
-        return;
-    }
-    if let Some(origin) = args
-        .iter()
-        .filter_map(|arg| arg.to_str())
-        .find(|arg| arg.starts_with("chrome-extension://"))
-    {
-        if let Err(error) = ruxex_desktop_lib::run_native_messaging_host(origin) {
-            eprintln!("Chrome BrowserUse host failed: {error}");
+        if let Err(error) = ruxex_desktop_lib::unregister_legacy_browser_extension_host() {
+            eprintln!("failed to unregister legacy Chrome BrowserUse host: {error}");
             std::process::exit(1);
         }
         return;

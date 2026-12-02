@@ -141,10 +141,12 @@ Runtime staging also downloads and SHA-256 verifies the pinned AgentBrowser
 v0.45.0 and Moli v1.1.28 release binaries. Supported targets are Linux GNU
 x86_64/ARM64, macOS x86_64/ARM64, and Windows x86_64. Linux musl and Windows
 ARM64 do not have binaries for both tools and are rejected. Their default Skills
-are copied into the app-managed vendored Skills root. AgentBrowser needs Chrome
-for Testing installed (the development `make install` does this on supported
-targets); the `web-browsing` Skill uses Moli's headless browser without a
-separate Chrome install.
+are copied into the app-managed vendored Skills root. `browser-control` uses
+AgentBrowser when a task needs the user's existing Chrome tabs or login session;
+Chrome must be running with remote debugging available and may ask the user to
+approve the first connection. Runtime setup downloads the AgentBrowser CLI but
+does not install Chrome for Testing. The `web-browsing` Skill uses Moli's
+managed browser without a separate Chrome install.
 Upstream licenses and notices are bundled at
 `ruxex-resources/browser-tools-licenses`. When the Desktop App Server starts,
 the app prepends the packaged `ruxex-path` directory to its process `PATH` for
@@ -204,22 +206,15 @@ and marketplace metadata. A community plugin should be usable in Ruxex when it
 uses those portable surfaces; provider-specific hosted App registrations are
 intentionally outside the compatibility promise.
 
-The four desktop capability boundaries are implemented behind explicit
-protocol and platform adapters:
+Desktop features use dedicated protocol and platform boundaries:
 
-- Browser/Computer Use reads `config/read` and `configRequirements/read`, keeps
-  the App Server authoritative for execution and approvals, presents dynamic
-  tool images and `imageView` screenshots, and opens validated HTTP(S) URLs.
-- BrowserUse also has a Chrome Manifest V3 extension in `browser-extension/`.
-  It connects through Native Messaging, registers tools on new threads, and
-  operates only the tab selected by the user. Start Ruxex Desktop once to
-  register the Native Host, load the extension from `chrome://extensions`,
-  then use its toolbar panel to connect a tab. Cross-origin navigation needs
-  optional all-sites permission. See `browser-extension/README.md`.
-- The `agent-browser` and `web-browsing` Skills are available by default.
-  AgentBrowser drives a real browser through its CLI; `web-browsing` uses Moli
-  for headless page fetching and DOM extraction. Both binaries are pinned and
-  verified during runtime package staging.
+- Browser control is provided by two default Skills. `Browser Control` uses
+  AgentBrowser when a task needs the user's existing Chrome tabs or login
+  session. `WebBrowsing` uses Moli for ordinary web research, extraction, and
+  interactions such as clicks and text input. Their binaries are pinned and
+  verified during runtime package staging. Previously loaded unpacked Chrome
+  extensions must be removed manually from `chrome://extensions`; Ruxex removes
+  its obsolete Native Messaging host registration at startup.
 - Native notifications cover completed turns, pending server requests, and
   disconnects, with permission, duplicate, and focused-window suppression.
   `ruxex://thread/<id>` and `ruxex://project/<id>` deep links are normalized
@@ -238,13 +233,6 @@ file and save a copy through an explicit OS destination chooser. Signed
 Linux/macOS release artifacts remain outside this template's scope.
 
 ## Development
-
-Check the extension manifest, pinned ID, and JavaScript syntax without
-starting Chrome:
-
-```sh
-pnpm check:browser-extension
-```
 
 ```sh
 make install
@@ -266,13 +254,15 @@ variables. Linux installer bundles require their platform package tools; macOS
 bundling uses the system packaging tools. The setup also downloads the
 sandbox-enabled Rusty V8 archive and bindings used by the bundled code-mode
 host, and the verified platform builds of `agent-browser` and Moli under
-`target/dependencies/browser-tools`. On supported platforms it also runs
-`agent-browser install` to download Chrome for Testing. Rusty V8 is used by the
+`target/dependencies/browser-tools`. This stages AgentBrowser without
+installing Chrome for Testing. Connect to the user's running Chrome for an
+existing profile, or use Moli for ordinary browsing. Rusty V8 is used by the
 separate code-mode host, not by the Tauri app's own Cargo dependency graph.
-Native OS packages required by Tauri or Chrome (such as WebKit/GTK on Linux)
-must be installed through the platform's package manager. Linux ARM64 has no
-Chrome for Testing download from Agent Browser; use system Chromium there. The
-Windows Tauri app install skips Rusty V8 because the separate code-mode host's
+Native OS packages required by Tauri (such as WebKit/GTK on Linux)
+must be installed through the platform's package manager. AgentBrowser tasks
+that need an existing Chrome profile require a compatible Chrome/Chromium
+instance; Moli remains available for ordinary browsing. The Windows Tauri app
+install skips Rusty V8 because the separate code-mode host's
 sandboxed V8 build does not publish a Windows artifact. The artifact runtime
 downloader currently supports Linux GNU x86_64/ARM64 and macOS Intel/Apple
 Silicon.

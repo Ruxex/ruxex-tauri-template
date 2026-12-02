@@ -4,7 +4,6 @@ mod app_server;
 pub use app_server::run_host_app_server_daemon_with_config;
 mod artifact_preview;
 mod branding;
-mod browser_use;
 mod desktop;
 mod desktop_config;
 #[cfg(all(feature = "e2e", target_os = "linux"))]
@@ -17,6 +16,7 @@ mod git_diff_commands;
 mod github;
 mod github_issue_drafts;
 mod github_links;
+mod legacy_browser_extension_cleanup;
 mod marketplace_assets;
 mod platform;
 mod quick_panel;
@@ -31,7 +31,7 @@ pub use crate::branding::Branding;
 pub use crate::desktop_config::{
     DesktopConfig, DesktopConfigBuilder, DesktopUiPolicy, SkillPolicy, default_config,
 };
-pub use browser_use::{run_native_messaging_host, unregister_native_messaging_host};
+pub use legacy_browser_extension_cleanup::unregister as unregister_legacy_browser_extension_host;
 
 const SCHEDULE_POLL_INTERVAL_SECS: u64 = 60;
 
@@ -40,6 +40,9 @@ pub fn run() {
 }
 
 pub fn run_with_config(config: DesktopConfig) {
+    if let Err(error) = legacy_browser_extension_cleanup::unregister() {
+        eprintln!("failed to remove legacy Chrome BrowserUse host registration: {error}");
+    }
     let runtime = desktop_config::DesktopRuntimeState::new(config.clone())
         .expect("desktop runtime configuration is valid");
     desktop::initialize_provider_home(
@@ -90,11 +93,7 @@ pub fn run_with_config(config: DesktopConfig) {
         .manage(schedule_commands::ScheduleState::default())
         .manage(github_links::GitHubLinkState::default())
         .manage(terminal::TerminalState::default())
-        .manage(browser_use::BrowserUseState::default())
         .setup(|app| {
-            if let Err(error) = browser_use::initialize(app.handle()) {
-                eprintln!("failed to initialize Chrome BrowserUse bridge: {error}");
-            }
             if let Some(window) = app.get_webview_window("main") {
                 window
                     .set_title(
@@ -185,7 +184,6 @@ pub fn run_with_config(config: DesktopConfig) {
             app_server::app_server_request,
             app_server::app_server_resolve_server_request,
             app_server::app_server_reject_server_request,
-            browser_use::browser_use_call,
             #[cfg(all(feature = "e2e", target_os = "linux"))]
             e2e_screenshot::capture_ui_fixture_screenshot
         ])

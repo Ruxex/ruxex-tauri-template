@@ -1,0 +1,4 @@
+interface:
+  display_name: "Browser Control"
+  short_description: "Control the user's existing Chrome tabs and session"
+  brand_color: "#111111"

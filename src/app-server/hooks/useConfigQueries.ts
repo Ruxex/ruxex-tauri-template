@@ -57,16 +57,3 @@ export function useWriteConfig() {
     },
   });
 }
-
-export function useConfigRequirements() {
-  const status = useAppServerStatus();
-
-  return useQuery<v2.ConfigRequirementsReadResponse>({
-    queryKey: appServerQueryKeys.configRequirements,
-    queryFn: async () => {
-      const response = await requestAppServerMethod("configRequirements/read", undefined);
-      return response.response;
-    },
-    enabled: Boolean(status.data),
-  });
-}

@@ -95,10 +95,7 @@ describe("thread mutation hooks", () => {
 
     await act(async () => result.current.mutateAsync(params as never));
 
-    expect(requestAppServerMethod).toHaveBeenCalledWith(
-      method,
-      method === "thread/start" ? { ...params, dynamicTools: expect.any(Array) } : params,
-    );
+    expect(requestAppServerMethod).toHaveBeenCalledWith(method, params);
   });
 
   it("deletes every archived thread across pages only once", async () => {
@@ -159,9 +156,7 @@ describe("thread mutation hooks", () => {
     await ensureThreadResumed("thread-new");
 
     expect(requestAppServerMethod).toHaveBeenCalledTimes(1);
-    expect(requestAppServerMethod).toHaveBeenCalledWith("thread/start", {
-      dynamicTools: expect.arrayContaining([expect.objectContaining({ type: "namespace", name: "ruxex_browser" })]),
-    });
+    expect(requestAppServerMethod).toHaveBeenCalledWith("thread/start", {});
   });
 
   it("resumes a thread before reverting its history", async () => {
