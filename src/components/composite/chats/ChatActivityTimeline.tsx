@@ -61,6 +61,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
   const timelineRef = useTimelineAutoScroll({
     items: visibleItems,
     pendingRequests,
+    liveStatus,
     timelineRef: suppliedTimelineRef,
   });
   const turnGroups = groupConversationItems(visibleItems);
@@ -135,6 +136,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
           sourceLabel={pending.threadId ? requestSourceLabels?.get(pending.threadId) : undefined}
         />
       ))}
+      <div aria-hidden="true" data-reply-space="true" />
       {visibleItems.length === 0 &&
         pendingRequests.length === 0 &&
         !isBusy &&

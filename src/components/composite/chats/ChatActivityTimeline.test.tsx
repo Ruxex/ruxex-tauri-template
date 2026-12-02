@@ -32,7 +32,7 @@ vi.mock("@/components/feature/conversation/ConversationItem", () => ({
   }) => {
     conversation(props);
     return (
-      <div data-testid="conversation-item">
+      <div data-conversation-item-id={props.item.id} data-testid="conversation-item">
         Message: {props.item.text}
         {props.onEdit && props.item.type === "userMessage" && (
           <button type="button" onClick={() => props.onEdit?.(props.item)}>
@@ -615,7 +615,7 @@ describe("ChatActivityTimeline", () => {
     expect(timeline.scrollTo).not.toHaveBeenCalled();
   });
 
-  it("scrolls to the bottom when a new user message is added", () => {
+  it("aligns a new user message to the top and reserves reply space", () => {
     const initialItems = [viewItem("message-1", "agentMessage", "Older reply", "message")];
     const { rerender } = render(<ChatActivityTimeline {...timelineProps(initialItems)} />);
     const timeline = screen.getByRole("region", { name: "Chat activity" });
@@ -631,10 +631,8 @@ describe("ChatActivityTimeline", () => {
       />,
     );
 
-    expect(timeline.scrollTo).toHaveBeenCalledWith({
-      behavior: "smooth",
-      top: 1000,
-    });
+    expect(timeline.scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 0 });
+    expect(timeline.querySelector<HTMLElement>("[data-reply-space]")?.style.height).toBe("400px");
   });
 
   it("does not scroll to a new reply while the user is reading history", () => {

@@ -12,12 +12,14 @@ function scrollContainerFor(timeline: HTMLElement): HTMLElement {
 type UseTimelineAutoScrollOptions = {
   items: ConversationViewItem[];
   pendingRequests: PendingServerRequest[];
+  liveStatus?: string;
   timelineRef?: RefObject<HTMLElement | null>;
 };
 
 export function useTimelineAutoScroll({
   items,
   pendingRequests,
+  liveStatus,
   timelineRef: suppliedTimelineRef,
 }: UseTimelineAutoScrollOptions) {
   const internalTimelineRef = useRef<HTMLElement | null>(null);
@@ -49,6 +51,25 @@ export function useTimelineAutoScroll({
   }, [timelineRef]);
 
   useLayoutEffect(() => {
+    if (liveStatus === "running" || liveStatus === "resynchronizing") {
+      return;
+    }
+    const timeline = timelineRef.current;
+    if (!timeline || !items.some((item) => item.type === "agentMessage")) {
+      return;
+    }
+    const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
+    if (replySpace) {
+      const scrollContainer = scrollContainerFor(timeline);
+      const currentReplySpace = Number.parseFloat(replySpace.style.height) || 0;
+      const maxScrollWithoutReplySpace =
+        scrollContainer.scrollHeight - currentReplySpace - scrollContainer.clientHeight;
+      const remainingReplySpace = Math.max(0, scrollContainer.scrollTop - maxScrollWithoutReplySpace);
+      replySpace.style.height = `${remainingReplySpace}px`;
+    }
+  }, [items, liveStatus, timelineRef]);
+
+  useLayoutEffect(() => {
     const previousItemKeys = previousItemKeysRef.current;
     const previousContentSignature = previousContentSignatureRef.current;
     previousItemKeysRef.current = new Set(itemKeys);
@@ -61,15 +82,42 @@ export function useTimelineAutoScroll({
     const addedUserMessage = items.some(
       (item) => item.type === "userMessage" && !previousItemKeys.has(`${item.turnId}:${item.id}`),
     );
-    if (!addedUserMessage && !wasAtBottomRef.current) {
-      return;
-    }
-
     const timeline = timelineRef.current;
     if (!timeline) {
       return;
     }
     const scrollContainer = scrollContainerFor(timeline);
+
+    const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
+    if (addedUserMessage) {
+      const latestUserMessage = [...items].reverse().find((item) => item.type === "userMessage");
+      const target = latestUserMessage
+        ? [...timeline.querySelectorAll<HTMLElement>("[data-conversation-item-id]")].find(
+            (element) => element.dataset.conversationItemId === latestUserMessage.id,
+          )
+        : null;
+
+      if (target && replySpace) {
+        replySpace.style.height = `${scrollContainer.clientHeight}px`;
+      }
+
+      if (target) {
+        const top =
+          scrollContainer.scrollTop + target.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
+        if (typeof scrollContainer.scrollTo === "function") {
+          scrollContainer.scrollTo({ behavior: "smooth", top });
+        } else {
+          scrollContainer.scrollTop = top;
+        }
+      }
+      wasAtBottomRef.current = false;
+      return;
+    }
+
+    if (!wasAtBottomRef.current) {
+      return;
+    }
+
     if (typeof scrollContainer.scrollTo === "function") {
       scrollContainer.scrollTo({
         behavior: "smooth",
@@ -79,7 +127,7 @@ export function useTimelineAutoScroll({
       scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
     wasAtBottomRef.current = true;
-  }, [contentSignature, itemKeys, items, timelineRef]);
+  }, [contentSignature, itemKeys, items, liveStatus, timelineRef]);
 
   return timelineRef;
 }
