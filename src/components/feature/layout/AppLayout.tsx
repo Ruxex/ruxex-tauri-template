@@ -396,7 +396,7 @@ export function AppLayout() {
         >
           <aside
             aria-label={t("navigation:rightPane")}
-            className="goblin-texture-right h-full overflow-hidden border-l border-base-300 bg-base-100 transition-[width] duration-200 ease-out"
+            className="h-full overflow-hidden border-l border-base-300 bg-base-100 transition-[width] duration-200 ease-out"
             data-testid="right-pane"
           >
             {rightPaneOpen && (

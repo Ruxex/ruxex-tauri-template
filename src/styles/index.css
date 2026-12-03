@@ -463,29 +463,6 @@ body {
   opacity: 0.075;
 }
 
-:root[data-goblin-mode="enabled"] .goblin-texture-header {
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--color-base-200) 86%, transparent),
-      color-mix(in srgb, var(--color-base-200) 86%, transparent)
-    ),
-    url("/branding/textures/road-damaged-512.webp");
-  background-position: center, center;
-  background-repeat: no-repeat, repeat;
-  background-size: 100% 100%, 20rem 20rem;
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--color-base-200) 86%, transparent),
-      color-mix(in srgb, var(--color-base-200) 86%, transparent)
-    ),
-    image-set(
-      url("/branding/textures/road-damaged-512.avif") type("image/avif") 1x,
-      url("/branding/textures/road-damaged-1024.avif") type("image/avif") 2x,
-      url("/branding/textures/road-damaged-512.webp") type("image/webp") 1x,
-      url("/branding/textures/road-damaged-1024.webp") type("image/webp") 2x
-    );
-}
-
 button,
 a {
   -webkit-tap-highlight-color: transparent;

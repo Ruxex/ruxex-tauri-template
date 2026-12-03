@@ -185,7 +185,7 @@ export function BrowserNavigationBar({
   return (
     <nav
       aria-label={t("navigation:browserNavigation")}
-      className="goblin-texture-header flex h-8 shrink-0 items-center border-b border-base-300/60 bg-base-200/70 text-base-content/60"
+      className="flex h-8 shrink-0 items-center border-b border-base-300/60 bg-base-200/70 text-base-content/60"
     >
       <div
         className={`flex shrink-0 items-center gap-0.5 border-r border-base-300/60 ${sidebarOpen ? "w-[320px] px-3 sm:px-4" : "w-auto px-1.5"}`}
@@ -263,25 +263,21 @@ export function BrowserNavigationBar({
         <button
           aria-checked={goblinEnabled}
           aria-label={`${t("goblinModeForNewChats")}${goblinError ? `: ${t(goblinError)}` : ""}`}
-          className="btn goblin-mode-switch btn-xs mr-3 gap-1.5 sm:mr-4"
+          className="btn btn-ghost btn-square goblin-mode-switch btn-xs mr-3 sm:mr-4"
           disabled={goblinIsLoading || goblinIsUpdating || goblinError === "goblinModeLoadFailed"}
           onClick={() => void toggleGoblinMode()}
           role="switch"
           title={goblinError ? t(goblinError) : t("goblinModeForNewChats")}
           type="button"
         >
-          {goblinEnabled && (
-            <img
-              alt=""
-              aria-hidden="true"
-              className="size-6 shrink-0"
-              height={24}
-              src="/branding/goblin-mode-on.svg"
-              width={24}
-            />
-          )}
-          <span>{t("goblinMode")}</span>
-          <span className="font-normal">{t(goblinEnabled ? "goblinModeOn" : "goblinModeOff")}</span>
+          <img
+            alt=""
+            aria-hidden="true"
+            className="size-6 shrink-0"
+            height={24}
+            src={goblinEnabled ? "/branding/goblin-mode-on.svg" : "/branding/goblin-mode-on-gray.svg"}
+            width={24}
+          />
         </button>
       )}
     </nav>
