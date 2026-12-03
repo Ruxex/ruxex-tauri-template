@@ -43,7 +43,7 @@ export function ProjectSidebar({
 
   return (
     <aside
-      className={`workbench-sidebar relative flex h-full min-h-0 shrink-0 ${contextPanelVisible ? "w-full" : "workbench-sidebar-collapsed"}`}
+      className={`workbench-sidebar relative flex h-full max-h-full min-h-0 shrink-0 overflow-hidden ${contextPanelVisible ? "w-full" : "workbench-sidebar-collapsed w-14"}`}
       aria-label={t("navigation:workspaceSidebar")}
     >
       <nav

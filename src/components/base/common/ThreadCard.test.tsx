@@ -61,8 +61,8 @@ describe("ThreadCard", () => {
     });
     const row = chatLink.parentElement;
     expect(row).toBeTruthy();
-    expect(row?.className).toContain("border-base-300");
-    expect(row?.className).toContain("bg-base-100");
+    expect(row?.getAttribute("data-show-boundary")).toBe("true");
+    expect(row?.getAttribute("data-selected")).toBe("false");
     expect(chatLink.closest("article")).toBeNull();
   });
 });

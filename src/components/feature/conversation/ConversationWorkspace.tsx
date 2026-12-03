@@ -285,30 +285,10 @@ export function ConversationWorkspace({
     !sendMessage.isPending;
   const hasMinimap = items.some((item) => item.type === "userMessage");
   const gitDiff = gitDiffQuery.data ?? null;
-  // Three-column order: minimap column, main chat column, thread summary column.
-  const chatGridClasses = hasMinimap
-    ? [
-        "grid-cols-[minmax(0,1fr)]",
-        "@min-[64rem]/chat:grid-cols-[minmax(0,1fr)_minmax(0,53rem)]",
-        "@min-[80rem]/chat:grid-cols-[minmax(3rem,1fr)_minmax(0,53rem)_minmax(16rem,1fr)]",
-      ]
-    : [
-        "grid-cols-[minmax(0,1fr)]",
-        "@min-[64rem]/chat:grid-cols-[minmax(0,53rem)]",
-        "@min-[80rem]/chat:grid-cols-[minmax(0,53rem)_minmax(0,24rem)]",
-        "@min-[96rem]/chat:grid-cols-[minmax(0,53rem)_minmax(0,1fr)]",
-      ];
-
   return (
     <div
-      className={[
-        "chat-workspace mx-auto grid min-h-full w-full justify-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6",
-        ...chatGridClasses,
-        ...(hasMinimap ? ["chat-workspace--has-minimap"] : []),
-        "chat-workspace--has-summary",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className="chat-workspace mx-auto grid min-h-full w-full justify-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6"
+      data-has-minimap={hasMinimap}
       data-testid="chat-workspace"
     >
       {hasMinimap && (

@@ -17,7 +17,10 @@ export function RuntimeSummary({ modelCount, permissionCount, rateLimitName, mod
     <SettingsPanel icon={CpuChipIcon} title={t("settings:runtimeSummary")}>
       <dl className="divide-y divide-base-300 text-sm">
         <details className="group">
-          <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_minmax(12rem,40%)] items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/60 max-sm:grid-cols-1 max-sm:gap-2 [&::-webkit-details-marker]:hidden">
+          <summary
+            className="settings-row cursor-pointer list-none transition-colors hover:bg-base-200/60 [&::-webkit-details-marker]:hidden"
+            data-layout="summary"
+          >
             <span className="font-medium">{t("settings:models")}</span>
             <span className="flex items-center justify-end gap-2 text-right text-primary max-sm:justify-between">
               {t("settings:modelsAvailable", { count: modelCount })}

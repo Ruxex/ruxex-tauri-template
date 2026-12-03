@@ -165,7 +165,7 @@ export function ConversationMinimap({ items, timelineRef }: ConversationMinimapP
   }
 
   return (
-    <div className="chat-minimap-column chat-side-column pointer-events-none sticky top-6 z-10 hidden w-auto min-w-0 justify-self-stretch self-start overflow-hidden @container/minimap @min-[64rem]/chat:block @min-[80rem]/chat:block">
+    <div className="chat-minimap-column pointer-events-none sticky top-6 z-10 hidden h-[calc(100dvh_-_3.5rem)] max-h-[calc(100dvh_-_3.5rem)] w-auto min-w-0 justify-self-stretch self-start overflow-hidden @container/minimap @min-[64rem]/chat:block @min-[80rem]/chat:block">
       <aside
         aria-label={t("conversationMinimap")}
         className="hidden h-full w-full overflow-hidden @min-[3rem]/minimap:block"

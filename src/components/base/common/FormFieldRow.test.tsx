@@ -14,8 +14,6 @@ describe("FormFieldRow", () => {
     );
 
     expect(screen.getByLabelText("Project name")).toBeTruthy();
-    expect(screen.getByText("Project name").closest("div")?.className).toContain(
-      "grid-cols-[minmax(0,1fr)_minmax(12rem,40%)]",
-    );
+    expect(screen.getByText("Project name").closest("div")?.className).toContain("settings-row");
   });
 });

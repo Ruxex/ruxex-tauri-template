@@ -95,8 +95,7 @@ describe("ChatSidebarSections", () => {
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Expand Project Alpha" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Expand Project Alpha" }).className).toContain("px-3");
-    expect(links[1].parentElement?.className).toContain("ring-1");
-    expect(links[1].parentElement?.className).toContain("border-primary/30");
+    expect(links[1].parentElement?.getAttribute("data-selected")).toBe("true");
     expect(screen.getByRole("button", { name: "Archive Build the sidebar" })).toBeTruthy();
 
     const recentChats = screen.getByText("Recent chats").closest("summary") as HTMLElement;

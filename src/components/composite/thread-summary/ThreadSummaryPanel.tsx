@@ -58,7 +58,7 @@ export function ThreadSummaryPanel({
   );
 
   return (
-    <div className="chat-thread-summary-column chat-side-column sticky top-6 z-10 hidden w-full min-w-0 justify-self-end self-start overflow-hidden @container/summary @min-[80rem]/chat:block">
+    <div className="chat-thread-summary-column sticky top-6 z-10 hidden h-[calc(100dvh_-_3.5rem)] max-h-[calc(100dvh_-_3.5rem)] w-full min-w-0 justify-self-end self-start overflow-hidden @container/summary @min-[80rem]/chat:block">
       <aside
         aria-label={t("threadSummary")}
         className="ml-auto hidden h-full w-full max-w-72 rounded-box text-xs @min-[16rem]/summary:block"

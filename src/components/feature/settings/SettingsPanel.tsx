@@ -33,7 +33,7 @@ export function SettingsPanel({
 
 export function SettingRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(12rem,40%)] items-center gap-4 px-5 py-3.5 max-sm:grid-cols-1 max-sm:items-start">
+    <div className="settings-row">
       <dt className="min-w-0">{label}</dt>
       <dd className="min-w-0 w-full max-w-full justify-self-end text-right">{children}</dd>
     </div>

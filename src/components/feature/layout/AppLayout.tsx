@@ -356,7 +356,7 @@ export function AppLayout() {
             data-testid="chat-content-container"
           >
             <section
-              className={`workbench-main min-h-0 w-full flex-1 ${
+              className={`workbench-main relative isolate min-h-0 w-full flex-1 ${
                 isChatRoute ? "overflow-y-auto p-0" : "overflow-y-auto p-4 sm:p-6"
               }`}
               data-conversation-scroll={isChatRoute ? "true" : undefined}
@@ -375,7 +375,7 @@ export function AppLayout() {
         </ResizablePanel>
         <ResizableHandle
           aria-label={t("navigation:resizeRightPane")}
-          className={rightPaneOpen ? undefined : "hidden"}
+          hidden={!rightPaneOpen}
           data-testid="right-pane-resize-handle"
           withHandle
         />

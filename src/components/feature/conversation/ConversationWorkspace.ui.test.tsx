@@ -285,7 +285,7 @@ describe("ConversationWorkspace", () => {
     const mainChat = workspace.querySelector(".chat-main-column");
     expect(screen.getByRole("complementary", { name: "Conversation minimap" })).toBeTruthy();
     expect(screen.getByTestId("conversation-minimap-track")).toBeTruthy();
-    expect(workspace.className).toContain("chat-workspace--has-minimap");
+    expect(workspace.getAttribute("data-has-minimap")).toBe("true");
     expect(mainChat?.className).toContain("self-stretch");
   });
 
@@ -313,13 +313,7 @@ describe("ConversationWorkspace", () => {
 
     const workspace = screen.getByTestId("chat-workspace");
     expect(screen.getByTestId("thread-summary-panel")).toBeTruthy();
-    expect(workspace.className).toContain("chat-workspace--has-summary");
-    expect(workspace.className).toContain("chat-workspace--has-minimap");
-    expect(workspace.className).toContain("grid-cols-[minmax(0,1fr)]");
-    expect(workspace.className).toContain("@min-[64rem]/chat:grid-cols-[minmax(0,1fr)_minmax(0,53rem)]");
-    expect(workspace.className).toContain(
-      "@min-[80rem]/chat:grid-cols-[minmax(3rem,1fr)_minmax(0,53rem)_minmax(16rem,1fr)]",
-    );
+    expect(workspace.getAttribute("data-has-minimap")).toBe("true");
   });
 
   it("uses the responsive chat grid when both supporting columns are available", async () => {
@@ -362,16 +356,8 @@ describe("ConversationWorkspace", () => {
 
     const workspace = screen.getByTestId("chat-workspace");
     expect(workspace.className).toContain("chat-workspace");
-    expect(workspace.className).toContain("chat-workspace--has-minimap");
-    expect(workspace.className).toContain("chat-workspace--has-summary");
+    expect(workspace.getAttribute("data-has-minimap")).toBe("true");
     expect(workspace.className).not.toContain("overflow-hidden");
-    expect(workspace.className).toContain("@min-[64rem]/chat:grid-cols-[minmax(0,1fr)_minmax(0,53rem)]");
-    expect(workspace.className).toContain(
-      "@min-[80rem]/chat:grid-cols-[minmax(3rem,1fr)_minmax(0,53rem)_minmax(16rem,1fr)]",
-    );
-    expect(workspace.className).not.toContain("@min-[96rem]/chat:grid-cols-");
-    expect(workspace.className).not.toContain("min-[1360px]");
-    expect(workspace.className).not.toContain("min-[1680px]");
     expect(screen.getByRole("complementary", { name: "Conversation minimap" })).toBeTruthy();
     const summaryPanel = screen.getByTestId("thread-summary-panel");
     expect(summaryPanel.parentElement?.className).toContain("chat-thread-summary-column");
