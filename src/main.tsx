@@ -1,9 +1,9 @@
+import { invoke } from "@tauri-apps/api/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-
+import { AppErrorBoundary } from "@/app/AppErrorBoundary";
 import { AppProviders } from "@/app/providers";
 import { router } from "@/app/router";
-import { invoke } from "@tauri-apps/api/core";
 import "@/styles/index.css";
 
 if (import.meta.env.VITE_E2E === "1") {
@@ -22,7 +22,9 @@ if (!root) {
 }
 
 createRoot(root).render(
-  <StrictMode>
-    <AppProviders router={router} />
-  </StrictMode>,
+  <AppErrorBoundary>
+    <StrictMode>
+      <AppProviders router={router} />
+    </StrictMode>
+  </AppErrorBoundary>,
 );

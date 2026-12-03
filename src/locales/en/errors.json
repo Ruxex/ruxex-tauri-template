@@ -1,5 +1,9 @@
 {
   "unableToDisplay": "Unable to display the error.",
+  "unexpectedErrorTitle": "Something went wrong",
+  "unexpectedErrorDescription": "This screen could not be displayed.",
+  "returnHome": "Go to home",
+  "reloadApp": "Reload app",
   "pluginLocalMarketplaceRequired": "Plugin details require a local marketplace.",
   "mcpResourceSelectionRequired": "MCP Resource selection is required.",
   "marketplaceImageSourceNotAllowed": "This marketplace image source is not allowed.",

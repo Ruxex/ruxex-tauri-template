@@ -270,6 +270,16 @@ export function BrowserNavigationBar({
           title={goblinError ? t(goblinError) : t("goblinModeForNewChats")}
           type="button"
         >
+          {goblinEnabled && (
+            <img
+              alt=""
+              aria-hidden="true"
+              className="size-6 shrink-0"
+              height={24}
+              src="/branding/goblin-mode-on.svg"
+              width={24}
+            />
+          )}
           <span>{t("goblinMode")}</span>
           <span className="font-normal">{t(goblinEnabled ? "goblinModeOn" : "goblinModeOff")}</span>
         </button>
