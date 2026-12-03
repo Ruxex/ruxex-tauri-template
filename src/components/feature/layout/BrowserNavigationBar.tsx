@@ -1,5 +1,5 @@
 import { i18n } from "@/app/i18n";
-import { publishGoblinSettings } from "@/app/goblin-mode";
+import { publishGoblinSettings, subscribeGoblinSettings } from "@/app/goblin-mode";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
@@ -10,7 +10,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { isTauri } from "@tauri-apps/api/core";
-import { readGoblinSettings, updateGoblinSettings } from "@/platform/native";
+import { DEFAULT_GOBLIN_SETTINGS, readGoblinSettings, updateGoblinSettings } from "@/platform/native";
+import { GoblinModeDialog } from "./GoblinModeDialog";
 
 type Breadcrumb = {
   label: string;
@@ -41,6 +42,7 @@ function breadcrumbsForPath(
     const labels: Record<string, string> = {
       account: i18n.t("navigation:account"),
       appearance: i18n.t("navigation:appearance"),
+      goblin: i18n.t("navigation:goblinModeSettings"),
       archive: i18n.t("navigation:archivedChats"),
       "app-server": i18n.t("navigation:appServer"),
       hooks: i18n.t("navigation:hooks"),
@@ -139,9 +141,11 @@ export function BrowserNavigationBar({
   const breadcrumbs = breadcrumbsForPath(location.pathname, chatTitle, projectTitle, chatProjectId);
   const SidebarToggleIcon = sidebarOpen ? ArrowLeftStartOnRectangleIcon : ArrowRightStartOnRectangleIcon;
   const RightPaneToggleIcon = rightPaneOpen ? ArrowRightStartOnRectangleIcon : ArrowLeftStartOnRectangleIcon;
-  const [goblinEnabled, setGoblinEnabled] = useState(false);
+  const [goblinSettings, setGoblinSettings] = useState(DEFAULT_GOBLIN_SETTINGS);
+  const goblinEnabled = goblinSettings.enabled;
   const [goblinIsLoading, setGoblinIsLoading] = useState(isTauri());
   const [goblinIsUpdating, setGoblinIsUpdating] = useState(false);
+  const [isGoblinDialogOpen, setIsGoblinDialogOpen] = useState(false);
   const [goblinError, setGoblinError] = useState<"goblinModeLoadFailed" | "goblinModeSaveFailed" | null>(null);
   useEffect(() => {
     if (!isTauri()) return;
@@ -149,7 +153,7 @@ export function BrowserNavigationBar({
     void readGoblinSettings()
       .then((settings) => {
         if (active) {
-          setGoblinEnabled(settings.enabled);
+          setGoblinSettings(settings);
           setGoblinError(null);
         }
       })
@@ -163,17 +167,19 @@ export function BrowserNavigationBar({
       active = false;
     };
   }, []);
+  useEffect(() => subscribeGoblinSettings(setGoblinSettings), []);
   useEffect(() => {
     document.documentElement.dataset.goblinMode = goblinEnabled ? "enabled" : "disabled";
   }, [goblinEnabled]);
 
-  async function toggleGoblinMode() {
+  async function updateGoblinMode(enabled: boolean) {
     setGoblinIsUpdating(true);
     try {
-      const next = await updateGoblinSettings(!goblinEnabled);
-      setGoblinEnabled(next.enabled);
+      const next = await updateGoblinSettings({ enabled });
+      setGoblinSettings(next);
       setGoblinError(null);
       publishGoblinSettings(next);
+      setIsGoblinDialogOpen(false);
     } catch {
       // Keep the last persisted mode visible when saving fails.
       setGoblinError("goblinModeSaveFailed");
@@ -261,13 +267,12 @@ export function BrowserNavigationBar({
       )}
       {isTauri() && (
         <button
-          aria-checked={goblinEnabled}
-          aria-label={`${t("goblinModeForNewChats")}${goblinError ? `: ${t(goblinError)}` : ""}`}
+          aria-haspopup="dialog"
+          aria-label={t("goblinModeManage")}
           className="btn btn-ghost btn-square goblin-mode-switch btn-xs mr-3 sm:mr-4"
           disabled={goblinIsLoading || goblinIsUpdating || goblinError === "goblinModeLoadFailed"}
-          onClick={() => void toggleGoblinMode()}
-          role="switch"
-          title={goblinError ? t(goblinError) : t("goblinModeForNewChats")}
+          onClick={() => setIsGoblinDialogOpen(true)}
+          title={goblinError ? t(goblinError) : t(goblinEnabled ? "goblinModeEnabled" : "goblinModeDisabled")}
           type="button"
         >
           <img
@@ -279,6 +284,16 @@ export function BrowserNavigationBar({
             width={24}
           />
         </button>
+      )}
+      {isTauri() && isGoblinDialogOpen && (
+        <GoblinModeDialog
+          enabled={goblinEnabled}
+          error={goblinError === "goblinModeLoadFailed" ? null : goblinError}
+          forceFullAccess={goblinSettings.forceFullAccess}
+          isUpdating={goblinIsUpdating}
+          onClose={() => setIsGoblinDialogOpen(false)}
+          onConfirm={(enabled) => void updateGoblinMode(enabled)}
+        />
       )}
     </nav>
   );

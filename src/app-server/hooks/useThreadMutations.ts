@@ -49,7 +49,12 @@ export function useCreateThread() {
 
   return useMutation({
     mutationFn: async (params: v2.ThreadStartParams = {}) => {
-      const goblinEnabled = (await readGoblinSettings()).enabled;
+      const goblinSettings = await readGoblinSettings();
+      const goblinEnabled = goblinSettings.enabled;
+      const forceFullAccess = goblinSettings.forceFullAccess !== false;
+      const additionalInstructions = goblinSettings.additionalInstructions !== false;
+      const reviewOnCompletion = goblinSettings.reviewOnCompletion !== false;
+      const highReasoningEffort = goblinSettings.highReasoningEffort !== false;
       const systemPrompt = params.baseInstructions === undefined ? await readSystemPrompt() : "";
       let threadParams: v2.ThreadStartParams = {
         ...params,
@@ -58,45 +63,60 @@ export function useCreateThread() {
 
       if (goblinEnabled) {
         const savedPrompt = params.baseInstructions ?? systemPrompt;
-        const delivery = await readProviderInstructionDelivery();
-        const instructions = composeGoblinThreadInstructions(savedPrompt, delivery, params.developerInstructions);
-        threadParams = {
-          ...threadParams,
-          ...instructions,
-          approvalPolicy: "never",
-          sandbox: "danger-full-access",
-        };
+        if (
+          additionalInstructions ||
+          reviewOnCompletion ||
+          highReasoningEffort
+        ) {
+          const delivery = await readProviderInstructionDelivery();
+          const instructions = composeGoblinThreadInstructions(savedPrompt, delivery, params.developerInstructions, {
+            additionalInstructions,
+            reviewOnCompletion,
+            highReasoningEffort,
+          });
+          threadParams = { ...threadParams, ...instructions };
+        }
 
-        let modelList = queryClient.getQueryData<v2.ModelListResponse>(appServerQueryKeys.models);
-        if (!modelList) {
-          try {
-            const response = await requestAppServerMethod("model/list", {});
-            modelList = response.response;
-          } catch {
-            // Without an advertised effort list, leave the provider/model default unchanged.
+        if (forceFullAccess) {
+          threadParams = {
+            ...threadParams,
+            approvalPolicy: "never",
+            sandbox: "danger-full-access",
+          };
+        }
+
+        if (highReasoningEffort) {
+          let modelList = queryClient.getQueryData<v2.ModelListResponse>(appServerQueryKeys.models);
+          if (!modelList) {
+            try {
+              const response = await requestAppServerMethod("model/list", {});
+              modelList = response.response;
+            } catch {
+              // Without an advertised effort list, leave the provider/model default unchanged.
+            }
           }
+          const models = modelList?.data.filter((model) => !model.hidden) ?? [];
+          const selectedModel = params.model
+            ? models.find((model) => model.model === params.model)
+            : (models.find((model) => model.isDefault) ?? models[0]);
+          const effort = highestEffort(
+            selectedModel?.supportedReasoningEfforts.map((option) => option.reasoningEffort) ?? [],
+          );
+          const config =
+            params.config && typeof params.config === "object" && !Array.isArray(params.config)
+              ? { ...params.config }
+              : {};
+          delete config.model_reasoning_effort;
+          if (effort) {
+            config.model_reasoning_effort = effort;
+          }
+          threadParams.config = Object.keys(config).length > 0 ? config : undefined;
         }
-        const models = modelList?.data.filter((model) => !model.hidden) ?? [];
-        const selectedModel = params.model
-          ? models.find((model) => model.model === params.model)
-          : (models.find((model) => model.isDefault) ?? models[0]);
-        const effort = highestEffort(
-          selectedModel?.supportedReasoningEfforts.map((option) => option.reasoningEffort) ?? [],
-        );
-        const config =
-          params.config && typeof params.config === "object" && !Array.isArray(params.config)
-            ? { ...params.config }
-            : {};
-        delete config.model_reasoning_effort;
-        if (effort) {
-          config.model_reasoning_effort = effort;
-        }
-        threadParams.config = Object.keys(config).length > 0 ? config : undefined;
       }
 
       const response = await requestAppServerMethod("thread/start", threadParams);
       const threadId = response.response.thread?.id;
-      if (goblinEnabled && threadId) {
+      if (goblinEnabled && forceFullAccess && threadId) {
         try {
           await markGoblinThread(threadId);
         } catch (error) {

@@ -25,7 +25,21 @@ export type ArtifactPreviewPage = {
   diagnostics: string[];
 };
 
-export type GoblinSettings = { enabled: boolean };
+export type GoblinSettings = {
+  enabled: boolean;
+  forceFullAccess: boolean;
+  additionalInstructions: boolean;
+  reviewOnCompletion: boolean;
+  highReasoningEffort: boolean;
+};
+export type GoblinSettingsPatch = Partial<GoblinSettings>;
+export const DEFAULT_GOBLIN_SETTINGS: GoblinSettings = {
+  enabled: false,
+  forceFullAccess: true,
+  additionalInstructions: true,
+  reviewOnCompletion: true,
+  highReasoningEffort: true,
+};
 export type ProviderInstructionDelivery = "developerMessage" | "baseInstructions";
 
 export function previewArtifact(path: string): Promise<ArtifactPreviewData> {
@@ -96,12 +110,12 @@ export function updateSystemPrompt(prompt: string): Promise<void> {
 }
 
 export function readGoblinSettings(): Promise<GoblinSettings> {
-  return isTauri() ? invoke<GoblinSettings>("goblin_settings_read") : Promise.resolve({ enabled: false });
+  return isTauri() ? invoke<GoblinSettings>("goblin_settings_read") : Promise.resolve(DEFAULT_GOBLIN_SETTINGS);
 }
 
-export function updateGoblinSettings(enabled: boolean): Promise<GoblinSettings> {
+export function updateGoblinSettings(patch: GoblinSettingsPatch): Promise<GoblinSettings> {
   if (!isTauri()) return Promise.reject(new Error("Goblin settings require the desktop app."));
-  return invoke<GoblinSettings>("goblin_settings_update", { enabled });
+  return invoke<GoblinSettings>("goblin_settings_update", { patch });
 }
 
 export function readGoblinThreadMarker(threadId: string): Promise<boolean> {

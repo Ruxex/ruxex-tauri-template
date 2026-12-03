@@ -12,11 +12,28 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 const SETTINGS_FILE: &str = "goblin-mode.json";
 const SETTINGS_BACKUP_FILE: &str = ".goblin-mode.backup";
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct GoblinSettings {
     pub enabled: bool,
+    pub force_full_access: bool,
+    pub additional_instructions: bool,
+    pub review_on_completion: bool,
+    pub high_reasoning_effort: bool,
     goblin_threads: BTreeSet<String>,
+}
+
+impl Default for GoblinSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            force_full_access: true,
+            additional_instructions: true,
+            review_on_completion: true,
+            high_reasoning_effort: true,
+            goblin_threads: BTreeSet::new(),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -29,6 +46,32 @@ pub(crate) struct GoblinSettingsState {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GoblinSettingsResponse {
     enabled: bool,
+    force_full_access: bool,
+    additional_instructions: bool,
+    review_on_completion: bool,
+    high_reasoning_effort: bool,
+}
+
+impl From<&GoblinSettings> for GoblinSettingsResponse {
+    fn from(settings: &GoblinSettings) -> Self {
+        Self {
+            enabled: settings.enabled,
+            force_full_access: settings.force_full_access,
+            additional_instructions: settings.additional_instructions,
+            review_on_completion: settings.review_on_completion,
+            high_reasoning_effort: settings.high_reasoning_effort,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct GoblinSettingsPatch {
+    enabled: Option<bool>,
+    force_full_access: Option<bool>,
+    additional_instructions: Option<bool>,
+    review_on_completion: Option<bool>,
+    high_reasoning_effort: Option<bool>,
 }
 
 impl GoblinSettingsState {
@@ -65,26 +108,43 @@ pub(crate) fn goblin_settings_read(
             "Goblin settings lock is unavailable",
         )
     })?;
-    Ok(GoblinSettingsResponse {
-        enabled: settings.enabled,
-    })
+    Ok(GoblinSettingsResponse::from(&*settings))
 }
 
 #[tauri::command]
 pub(crate) async fn goblin_settings_update(
-    enabled: bool,
+    patch: GoblinSettingsPatch,
     state: State<'_, GoblinSettingsState>,
 ) -> CommandResult<GoblinSettingsResponse> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || state.update(|settings| settings.enabled = enabled))
-        .await
-        .map_err(|error| {
-            command_error(
-                DesktopAppServerErrorKind::Initialization,
-                format!("failed to save Goblin settings on a blocking worker: {error}"),
-            )
-        })??;
-    Ok(GoblinSettingsResponse { enabled })
+    let response = tauri::async_runtime::spawn_blocking(move || {
+        state.update(|settings| {
+            if let Some(enabled) = patch.enabled {
+                settings.enabled = enabled;
+            }
+            if let Some(force_full_access) = patch.force_full_access {
+                settings.force_full_access = force_full_access;
+            }
+            if let Some(additional_instructions) = patch.additional_instructions {
+                settings.additional_instructions = additional_instructions;
+            }
+            if let Some(review_on_completion) = patch.review_on_completion {
+                settings.review_on_completion = review_on_completion;
+            }
+            if let Some(high_reasoning_effort) = patch.high_reasoning_effort {
+                settings.high_reasoning_effort = high_reasoning_effort;
+            }
+            GoblinSettingsResponse::from(&*settings)
+        })
+    })
+    .await
+    .map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Initialization,
+            format!("failed to save Goblin settings on a blocking worker: {error}"),
+        )
+    })??;
+    Ok(response)
 }
 
 #[tauri::command]
@@ -142,7 +202,9 @@ fn read_settings(home: &Path) -> GoblinSettings {
             }
             Ok(None) | Err(_) => {
                 preserve_corrupt_settings(&settings_path);
-                eprintln!("Goblin settings could not be read; starting with Goblin Mode off: {primary_error}");
+                eprintln!(
+                    "Goblin settings could not be read; starting with Goblin Mode off: {primary_error}"
+                );
                 GoblinSettings::default()
             }
         },
@@ -169,7 +231,10 @@ fn preserve_corrupt_settings(path: &Path) {
         .unwrap_or_default();
     let corrupt_path = path.with_extension(format!("json.corrupt-{timestamp}"));
     if let Err(error) = fs::rename(path, &corrupt_path) {
-        eprintln!("failed to preserve corrupt Goblin settings at {}: {error}", path.display());
+        eprintln!(
+            "failed to preserve corrupt Goblin settings at {}: {error}",
+            path.display()
+        );
     }
 }
 

@@ -7,7 +7,6 @@ import {
   useUiPreferences,
 } from "@/app/ui-preferences";
 import {
-  GoblinEffectsCard,
   ThemeColorsCard,
   TypographyCard,
   UiPreferencesCard,
@@ -58,10 +57,6 @@ export function AppearancePage() {
         uiFontSize={preferences.uiFontSize}
         uiZoom={preferences.uiZoom}
         onUiZoomChange={(uiZoom) => update({ uiZoom })}
-      />
-      <GoblinEffectsCard
-        enabled={preferences.goblinEffects}
-        onEnabledChange={(goblinEffects) => update({ goblinEffects })}
       />
     </div>
   );

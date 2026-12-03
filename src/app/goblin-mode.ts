@@ -1,15 +1,30 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { readGoblinSettings, updateGoblinSettings } from "@/platform/native";
+import {
+  DEFAULT_GOBLIN_SETTINGS,
+  readGoblinSettings,
+  updateGoblinSettings,
+  type GoblinSettings,
+} from "@/platform/native";
 
 export const GOBLIN_SETTINGS_QUERY_KEY = ["platform", "goblin-settings"] as const;
 const GOBLIN_SETTINGS_EVENT = "ruxex:goblin-settings-updated";
 
-export function publishGoblinSettings(settings: { enabled: boolean }) {
+export function publishGoblinSettings(settings: GoblinSettings) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(GOBLIN_SETTINGS_EVENT, { detail: settings }));
   }
+}
+
+export function subscribeGoblinSettings(listener: (settings: GoblinSettings) => void) {
+  if (typeof window === "undefined") return () => undefined;
+  const onSettingsUpdated = (event: Event) => {
+    const settings = (event as CustomEvent<GoblinSettings>).detail;
+    if (settings && typeof settings.enabled === "boolean") listener(settings);
+  };
+  window.addEventListener(GOBLIN_SETTINGS_EVENT, onSettingsUpdated);
+  return () => window.removeEventListener(GOBLIN_SETTINGS_EVENT, onSettingsUpdated);
 }
 
 export function useGoblinSettings() {
@@ -22,28 +37,42 @@ export function useGoblinSettings() {
   });
   const updateSettings = useMutation({
     mutationFn: updateGoblinSettings,
+    onMutate: async (patch) => {
+      await queryClient.cancelQueries({ queryKey: GOBLIN_SETTINGS_QUERY_KEY });
+      const previous = queryClient.getQueryData<GoblinSettings>(GOBLIN_SETTINGS_QUERY_KEY) ?? DEFAULT_GOBLIN_SETTINGS;
+      const next = { ...previous, ...patch };
+      queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, next);
+      publishGoblinSettings(next);
+      return { previous };
+    },
+    onError: (_error, _patch, context) => {
+      if (!context) return;
+      queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, context.previous);
+      publishGoblinSettings(context.previous);
+    },
     onSuccess: (next) => {
       queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, next);
+      publishGoblinSettings(next);
     },
   });
 
   useEffect(() => {
-    const onSettingsUpdated = (event: Event) => {
-      const settings = (event as CustomEvent<{ enabled: boolean }>).detail;
-      if (!settings || typeof settings.enabled !== "boolean") return;
+    return subscribeGoblinSettings((next) => {
       void queryClient.cancelQueries({ queryKey: GOBLIN_SETTINGS_QUERY_KEY }).then(() => {
-        queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, settings);
+        queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, next);
       });
-    };
-    window.addEventListener(GOBLIN_SETTINGS_EVENT, onSettingsUpdated);
-    return () => window.removeEventListener(GOBLIN_SETTINGS_EVENT, onSettingsUpdated);
+    });
   }, [queryClient]);
 
+  const value = settings.data ?? DEFAULT_GOBLIN_SETTINGS;
+
   return {
-    enabled: settings.data?.enabled ?? false,
+    ...value,
     isLoading: settings.isLoading,
     isUpdating: updateSettings.isPending,
+    loadError: settings.error,
+    saveError: updateSettings.error,
     error: settings.error ?? updateSettings.error,
-    setEnabled: updateSettings.mutateAsync,
+    updateSettings: updateSettings.mutateAsync,
   };
 }

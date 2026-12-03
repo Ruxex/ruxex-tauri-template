@@ -459,7 +459,7 @@ body {
   pointer-events: none;
 }
 
-:root[data-goblin-mode="enabled"] .workbench-main::before {
+:root[data-goblin-mode="enabled"][data-goblin-effects="enabled"] .workbench-main::before {
   opacity: 0.075;
 }
 

@@ -59,6 +59,24 @@ export function SettingsSidebar({ onClose }: { onClose: () => void }) {
                 className={({ isActive }) =>
                   isActive ? "bg-primary/15 font-medium text-base-content hover:bg-primary/20" : undefined
                 }
+                to="/settings/goblin"
+              >
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className="size-4 object-contain"
+                  height={16}
+                  src="/branding/goblin-mode-on.svg"
+                  width={16}
+                />
+                {t("navigation:goblinModeSettings")}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                className={({ isActive }) =>
+                  isActive ? "bg-primary/15 font-medium text-base-content hover:bg-primary/20" : undefined
+                }
                 to="/settings/archive"
               >
                 <ArchiveBoxIcon aria-hidden="true" className="size-4" />

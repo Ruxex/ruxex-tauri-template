@@ -77,7 +77,8 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const setGoal = useSetThreadGoal();
   const { effort, model, setEffort, setModel } = useComposerSelection(models.data?.data ?? []);
   const { permissionMode, setPermissionMode } = useComposerPermission();
-  const newThreadPermissionMode = goblin.enabled ? "full-access" : permissionMode;
+  const goblinForcesFullAccess = goblin.enabled && goblin.forceFullAccess !== false;
+  const newThreadPermissionMode = goblinForcesFullAccess ? "full-access" : permissionMode;
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const slashCommandInput = getSlashCommandInput(message);
   const showSlashCommands = slashCommandInput !== null && !goalMode && !slashCommandsDismissed;
@@ -358,7 +359,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
               )}
               <PermissionMenu
                 disabled={composerDisabled || goblin.isLoading || goblin.isUpdating}
-                locked={goblin.enabled}
+                locked={goblinForcesFullAccess}
                 mode={newThreadPermissionMode}
                 onModeChange={setPermissionMode}
               />
