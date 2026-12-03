@@ -30,6 +30,8 @@ export default defineConfig({
       "fixtures/dummy-home/**/*.spec.ts",
       "fixtures/marketplace-home/**/*.spec.ts",
       "artifact-tool/**",
+      "**/target/**",
+      "src-tauri/resources/ruxex-package/**",
       "**/.d/**",
       "**/node_modules/**",
     ],
