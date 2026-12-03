@@ -191,5 +191,17 @@
   },
   "githubLinks": "GitHub links",
   "issueReference": "Issue",
-  "pullRequestReference": "PR #{{number}}"
+  "pullRequestReference": "PR #{{number}}",
+  "pauseGoal": "Pause goal",
+  "resumeGoal": "Resume goal",
+  "editGoal": "Edit goal",
+  "deleteGoal": "Delete goal",
+  "saveGoal": "Save",
+  "cancelGoalEdit": "Cancel",
+  "goalStatus": {
+    "paused": "Paused",
+    "blocked": "Blocked",
+    "usageLimited": "Usage limited",
+    "budgetLimited": "Budget limited"
+  }
 }

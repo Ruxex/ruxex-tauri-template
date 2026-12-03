@@ -191,5 +191,17 @@
   },
   "githubLinks": "GitHubリンク",
   "issueReference": "Issue",
-  "pullRequestReference": "PR #{{number}}"
+  "pullRequestReference": "PR #{{number}}",
+  "pauseGoal": "目標を一時停止",
+  "resumeGoal": "目標を再開",
+  "editGoal": "目標を書き換え",
+  "deleteGoal": "目標を削除",
+  "saveGoal": "保存",
+  "cancelGoalEdit": "キャンセル",
+  "goalStatus": {
+    "paused": "一時停止中",
+    "blocked": "ブロック中",
+    "usageLimited": "利用上限",
+    "budgetLimited": "予算上限"
+  }
 }

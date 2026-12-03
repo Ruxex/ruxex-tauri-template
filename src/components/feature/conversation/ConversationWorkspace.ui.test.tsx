@@ -53,6 +53,8 @@ vi.mock("@/app-server/hooks", () => ({
   useRetainThreadState,
   useThreadConversation,
   useThreadGoal,
+  useSetThreadGoal: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false }),
+  useClearThreadGoal: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false }),
   useThreadQueue,
   useThreadTokenUsage,
   useSubagentThreadList,
