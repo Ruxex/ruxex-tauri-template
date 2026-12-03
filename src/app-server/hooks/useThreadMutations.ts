@@ -63,11 +63,7 @@ export function useCreateThread() {
 
       if (goblinEnabled) {
         const savedPrompt = params.baseInstructions ?? systemPrompt;
-        if (
-          additionalInstructions ||
-          reviewOnCompletion ||
-          highReasoningEffort
-        ) {
+        if (additionalInstructions || reviewOnCompletion || highReasoningEffort) {
           const delivery = await readProviderInstructionDelivery();
           const instructions = composeGoblinThreadInstructions(savedPrompt, delivery, params.developerInstructions, {
             additionalInstructions,

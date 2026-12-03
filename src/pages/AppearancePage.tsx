@@ -6,11 +6,7 @@ import {
   DEFAULT_UI_ZOOM,
   useUiPreferences,
 } from "@/app/ui-preferences";
-import {
-  ThemeColorsCard,
-  TypographyCard,
-  UiPreferencesCard,
-} from "@/components/feature/settings/SettingsCards";
+import { ThemeColorsCard, TypographyCard, UiPreferencesCard } from "@/components/feature/settings/SettingsCards";
 
 export function AppearancePage() {
   const { t } = useTranslation("settings");

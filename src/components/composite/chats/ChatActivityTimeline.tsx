@@ -83,12 +83,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
   const showIndicator = showActiveIndicator || showTerminalIndicator;
 
   return (
-    <section
-      aria-busy={isBusy}
-      aria-label={t("chatActivity")}
-      className="space-y-0 p-4"
-      ref={timelineRef}
-    >
+    <section aria-busy={isBusy} aria-label={t("chatActivity")} className="space-y-0 p-4" ref={timelineRef}>
       {visibleItems.length === 0 && (showIndicator || showCompletedIndicator) && (
         <WorkingIndicator active={showActiveIndicator} empty label={indicatorLabel} />
       )}

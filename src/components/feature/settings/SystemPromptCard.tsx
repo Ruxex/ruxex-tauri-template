@@ -15,8 +15,7 @@ export function SystemPromptCard() {
 
   useEffect(() => {
     let active = true;
-    const loadPrompt =
-      typeof readSystemPrompt === "function" ? readSystemPrompt() : Promise.resolve("");
+    const loadPrompt = typeof readSystemPrompt === "function" ? readSystemPrompt() : Promise.resolve("");
     void loadPrompt
       .then((value) => {
         if (!active) return;
@@ -76,10 +75,7 @@ export function SystemPromptCard() {
         </p>
         <div className="flex items-center justify-end gap-3 px-5">
           {status && (
-            <span
-              aria-live="polite"
-              className={`text-sm ${status.endsWith("Error") ? "text-error" : "text-success"}`}
-            >
+            <span aria-live="polite" className={`text-sm ${status.endsWith("Error") ? "text-error" : "text-success"}`}>
               {t(`settings:systemPrompt${status[0].toUpperCase()}${status.slice(1)}`)}
             </span>
           )}

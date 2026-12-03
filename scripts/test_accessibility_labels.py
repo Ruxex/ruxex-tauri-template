@@ -59,6 +59,19 @@ def is_labeled_by_form_field_row(source, index, tag_end):
     return bool(component_id and control_id and component_id.group(1) == control_id.group(1))
 
 
+def is_referenced_by_label(source, index, tag_end):
+    control_id = re.search(r'\bid\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|\{([^}]+)\})', source[index:tag_end])
+    if not control_id:
+        return False
+
+    control_value = next(value for value in control_id.groups() if value is not None).strip()
+    for label in re.finditer(r"<label\b[^>]*>", source):
+        label_for = re.search(r'\bhtmlFor\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|\{([^}]+)\})', label.group())
+        if label_for and next(value for value in label_for.groups() if value is not None).strip() == control_value:
+            return True
+    return False
+
+
 def button_has_visible_name(source, tag_end):
     closing = source.find("</button", tag_end)
     if closing < 0:
@@ -84,6 +97,7 @@ class AccessibilityLabelTests(unittest.TestCase):
                 source[index + 1 : index + 7] == "button"
                 or not (
                     is_wrapped_by_label(source, index)
+                    or is_referenced_by_label(source, index, tag_end)
                     or is_labeled_by_form_field_row(source, index, tag_end)
                 )
             )

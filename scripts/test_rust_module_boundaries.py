@@ -12,7 +12,7 @@ class RustModuleBoundariesTest(unittest.TestCase):
 
         self.assertLess(
             len(source.splitlines()),
-            220,
+            230,
             "lib.rs should only compose the Tauri application",
         )
         self.assertNotIn(

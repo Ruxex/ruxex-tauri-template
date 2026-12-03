@@ -51,7 +51,8 @@ export function GoblinSettingsPage() {
   const goblin = useGoblinSettings();
   const { preferences, update: updateUiPreferences } = useUiPreferences();
   const isDesktopApp = isTauri();
-  const executionSettingsDisabled = !isDesktopApp || goblin.isLoading || Boolean(goblin.loadError) || goblin.isUpdating;
+  const executionSettingsDisabled =
+    !isDesktopApp || goblin.isLoading || Boolean(goblin.loadError) || goblin.isUpdating;
 
   async function updateGoblinSetting(patch: Parameters<typeof goblin.updateSettings>[0]) {
     try {

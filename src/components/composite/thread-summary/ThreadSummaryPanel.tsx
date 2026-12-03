@@ -53,9 +53,7 @@ export function ThreadSummaryPanel({
   const { t, i18n } = useTranslation("conversation");
   const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
   const [editorError, setEditorError] = useState(false);
-  const hasGitSummary = Boolean(
-    branch || githubLinks.length > 0 || (workspacePath && threadId) || gitDiff,
-  );
+  const hasGitSummary = Boolean(branch || githubLinks.length > 0 || (workspacePath && threadId) || gitDiff);
 
   return (
     <div className="chat-thread-summary-column sticky top-6 z-10 hidden h-[calc(100dvh_-_3.5rem)] max-h-[calc(100dvh_-_3.5rem)] w-full min-w-0 justify-self-end self-start overflow-hidden @container/summary @min-[80rem]/chat:block">
