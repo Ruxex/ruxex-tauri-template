@@ -42,6 +42,7 @@ function breadcrumbsForPath(
     const labels: Record<string, string> = {
       account: i18n.t("navigation:account"),
       appearance: i18n.t("navigation:appearance"),
+      behavior: i18n.t("navigation:behavior"),
       goblin: i18n.t("navigation:goblinModeSettings"),
       archive: i18n.t("navigation:archivedChats"),
       "app-server": i18n.t("navigation:appServer"),

@@ -52,8 +52,7 @@ export function useCreateThread() {
       const goblinSettings = await readGoblinSettings();
       const goblinEnabled = goblinSettings.enabled;
       const forceFullAccess = goblinSettings.forceFullAccess !== false;
-      const additionalInstructions = goblinSettings.additionalInstructions !== false;
-      const reviewOnCompletion = goblinSettings.reviewOnCompletion !== false;
+      const devInstructions = goblinSettings.devInstructions !== false;
       const highReasoningEffort = goblinSettings.highReasoningEffort !== false;
       const systemPrompt = params.baseInstructions === undefined ? await readSystemPrompt() : "";
       let threadParams: v2.ThreadStartParams = {
@@ -63,12 +62,10 @@ export function useCreateThread() {
 
       if (goblinEnabled) {
         const savedPrompt = params.baseInstructions ?? systemPrompt;
-        if (additionalInstructions || reviewOnCompletion || highReasoningEffort) {
+        if (devInstructions) {
           const delivery = await readProviderInstructionDelivery();
           const instructions = composeGoblinThreadInstructions(savedPrompt, delivery, params.developerInstructions, {
-            additionalInstructions,
-            reviewOnCompletion,
-            highReasoningEffort,
+            devInstructions,
           });
           threadParams = { ...threadParams, ...instructions };
         }

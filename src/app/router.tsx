@@ -6,10 +6,10 @@ import { AccountPage } from "@/pages/AccountPage";
 import { AppearancePage } from "@/pages/AppearancePage";
 import { AppServerPage } from "@/pages/AppServerPage";
 import { ArchivePage } from "@/pages/ArchivePage";
+import { BehaviorSettingsPage } from "@/pages/BehaviorSettingsPage";
 import { CapabilitiesPage } from "@/pages/CapabilitiesPage";
 import { ChatsPage } from "@/pages/ChatsPage";
 import { HomePage } from "@/pages/HomePage";
-import { GoblinSettingsPage } from "@/pages/GoblinSettingsPage";
 import { HooksPage } from "@/pages/HooksPage";
 import { MarketplaceSettingsPage } from "@/pages/MarketplaceSettingsPage";
 import { McpServersPage } from "@/pages/McpServersPage";
@@ -53,7 +53,9 @@ export const router = createHashRouter([
             children: [
               { index: true, element: <SettingsOverviewPage /> },
               { path: "appearance", element: <AppearancePage /> },
-              { path: "goblin", element: <GoblinSettingsPage /> },
+              { path: "behavior", element: <BehaviorSettingsPage /> },
+              { path: "system-prompt", element: <Navigate replace to="/settings/behavior" /> },
+              { path: "goblin", element: <Navigate replace to="/settings/behavior" /> },
               { path: "provider", element: <ModelPage /> },
               { path: "app-server", element: <AppServerPage /> },
               { path: "hooks", element: <HooksPage /> },

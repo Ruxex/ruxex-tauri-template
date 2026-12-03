@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use tauri::State;
 
 use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
@@ -12,15 +12,52 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 const SETTINGS_FILE: &str = "goblin-mode.json";
 const SETTINGS_BACKUP_FILE: &str = ".goblin-mode.backup";
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", default)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GoblinSettings {
     pub enabled: bool,
     pub force_full_access: bool,
-    pub additional_instructions: bool,
-    pub review_on_completion: bool,
+    pub dev_instructions: bool,
     pub high_reasoning_effort: bool,
     goblin_threads: BTreeSet<String>,
+}
+
+impl<'de> Deserialize<'de> for GoblinSettings {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Default, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct StoredGoblinSettings {
+            enabled: Option<bool>,
+            force_full_access: Option<bool>,
+            dev_instructions: Option<bool>,
+            additional_instructions: Option<bool>,
+            review_on_completion: Option<bool>,
+            high_reasoning_effort: Option<bool>,
+            goblin_threads: Option<BTreeSet<String>>,
+        }
+
+        let stored = StoredGoblinSettings::deserialize(deserializer)?;
+        let dev_instructions = stored.dev_instructions.unwrap_or_else(|| {
+            match (stored.additional_instructions, stored.review_on_completion) {
+                // Preserve an explicit opt-out when migrating the two legacy toggles.
+                (Some(additional), Some(review)) => additional && review,
+                (Some(additional), None) => additional,
+                (None, Some(review)) => review,
+                (None, None) => true,
+            }
+        });
+
+        Ok(Self {
+            enabled: stored.enabled.unwrap_or(false),
+            force_full_access: stored.force_full_access.unwrap_or(true),
+            dev_instructions,
+            high_reasoning_effort: stored.high_reasoning_effort.unwrap_or(true),
+            goblin_threads: stored.goblin_threads.unwrap_or_default(),
+        })
+    }
 }
 
 impl Default for GoblinSettings {
@@ -28,8 +65,7 @@ impl Default for GoblinSettings {
         Self {
             enabled: false,
             force_full_access: true,
-            additional_instructions: true,
-            review_on_completion: true,
+            dev_instructions: true,
             high_reasoning_effort: true,
             goblin_threads: BTreeSet::new(),
         }
@@ -47,8 +83,7 @@ pub(crate) struct GoblinSettingsState {
 pub(crate) struct GoblinSettingsResponse {
     enabled: bool,
     force_full_access: bool,
-    additional_instructions: bool,
-    review_on_completion: bool,
+    dev_instructions: bool,
     high_reasoning_effort: bool,
 }
 
@@ -57,8 +92,7 @@ impl From<&GoblinSettings> for GoblinSettingsResponse {
         Self {
             enabled: settings.enabled,
             force_full_access: settings.force_full_access,
-            additional_instructions: settings.additional_instructions,
-            review_on_completion: settings.review_on_completion,
+            dev_instructions: settings.dev_instructions,
             high_reasoning_effort: settings.high_reasoning_effort,
         }
     }
@@ -69,8 +103,7 @@ impl From<&GoblinSettings> for GoblinSettingsResponse {
 pub(crate) struct GoblinSettingsPatch {
     enabled: Option<bool>,
     force_full_access: Option<bool>,
-    additional_instructions: Option<bool>,
-    review_on_completion: Option<bool>,
+    dev_instructions: Option<bool>,
     high_reasoning_effort: Option<bool>,
 }
 
@@ -125,11 +158,8 @@ pub(crate) async fn goblin_settings_update(
             if let Some(force_full_access) = patch.force_full_access {
                 settings.force_full_access = force_full_access;
             }
-            if let Some(additional_instructions) = patch.additional_instructions {
-                settings.additional_instructions = additional_instructions;
-            }
-            if let Some(review_on_completion) = patch.review_on_completion {
-                settings.review_on_completion = review_on_completion;
+            if let Some(dev_instructions) = patch.dev_instructions {
+                settings.dev_instructions = dev_instructions;
             }
             if let Some(high_reasoning_effort) = patch.high_reasoning_effort {
                 settings.high_reasoning_effort = high_reasoning_effort;

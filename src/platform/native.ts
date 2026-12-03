@@ -28,16 +28,14 @@ export type ArtifactPreviewPage = {
 export type GoblinSettings = {
   enabled: boolean;
   forceFullAccess: boolean;
-  additionalInstructions: boolean;
-  reviewOnCompletion: boolean;
+  devInstructions: boolean;
   highReasoningEffort: boolean;
 };
 export type GoblinSettingsPatch = Partial<GoblinSettings>;
 export const DEFAULT_GOBLIN_SETTINGS: GoblinSettings = {
   enabled: false,
   forceFullAccess: true,
-  additionalInstructions: true,
-  reviewOnCompletion: true,
+  devInstructions: true,
   highReasoningEffort: true,
 };
 export type ProviderInstructionDelivery = "developerMessage" | "baseInstructions";

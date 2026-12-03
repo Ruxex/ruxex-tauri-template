@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
   ArchiveBoxIcon,
+  ChatBubbleLeftRightIcon,
   CpuChipIcon,
   InformationCircleIcon,
   PuzzlePieceIcon,
@@ -59,17 +60,10 @@ export function SettingsSidebar({ onClose }: { onClose: () => void }) {
                 className={({ isActive }) =>
                   isActive ? "bg-primary/15 font-medium text-base-content hover:bg-primary/20" : undefined
                 }
-                to="/settings/goblin"
+                to="/settings/behavior"
               >
-                <img
-                  alt=""
-                  aria-hidden="true"
-                  className="size-4 object-contain"
-                  height={16}
-                  src="/branding/goblin-mode-on.svg"
-                  width={16}
-                />
-                {t("navigation:goblinModeSettings")}
+                <ChatBubbleLeftRightIcon aria-hidden="true" className="size-4" />
+                {t("navigation:behavior")}
               </NavLink>
             </li>
             <li>
