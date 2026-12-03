@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 
-import type { AppServerStatus } from "@/app-server/api";
 import { ensureAppServerRuntime } from "@/app-server/app-server-runtime";
 import { controlAppServerDaemon, type AppServerDaemonAction } from "@/app-server/daemon-api";
 import { appServerQueryKeys } from "@/app-server/query-keys";
@@ -9,7 +7,6 @@ import { isNativeDesktopRuntime } from "@/app-server/runtime";
 
 export function useAppServerDaemon() {
   const queryClient = useQueryClient();
-  const [lastMode, setLastMode] = useState<AppServerStatus["mode"]>();
   const appServerStatus = useQuery({
     queryKey: appServerQueryKeys.status,
     queryFn: ensureAppServerRuntime,
@@ -17,17 +14,11 @@ export function useAppServerDaemon() {
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  useEffect(() => {
-    if (appServerStatus.data) {
-      setLastMode(appServerStatus.data.mode);
-    }
-  }, [appServerStatus.data]);
-  const mode = appServerStatus.data?.mode ?? lastMode;
 
   const status = useQuery({
     queryKey: appServerQueryKeys.daemonStatus,
     queryFn: () => controlAppServerDaemon("version"),
-    enabled: isNativeDesktopRuntime && appServerStatus.isSuccess && mode !== "inprocess",
+    enabled: isNativeDesktopRuntime && appServerStatus.isSuccess,
     retry: false,
     staleTime: 0,
   });
@@ -40,7 +31,7 @@ export function useAppServerDaemon() {
         queryClient.setQueryData(appServerQueryKeys.status, null);
         return;
       }
-      if (action === "version" || !isNativeDesktopRuntime || mode === "inprocess") {
+      if (action === "version" || !isNativeDesktopRuntime) {
         return;
       }
 
@@ -74,10 +65,8 @@ export function useAppServerDaemon() {
   return {
     status,
     control,
-    isAvailable: isNativeDesktopRuntime && mode !== "inprocess",
-    mode,
+    isAvailable: isNativeDesktopRuntime,
     appServerError: appServerStatus.error,
-    appServerReady: !isNativeDesktopRuntime || appServerStatus.isSuccess,
     update,
   };
 }

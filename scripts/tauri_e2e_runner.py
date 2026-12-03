@@ -35,7 +35,6 @@ SAFE_ENVIRONMENT_KEYS = frozenset(
         "RUXEX_HOME",
         "RUXEX_DUMMY_HOME",
         "RUXEX_PROVIDER",
-        "RUXEX_APP_SERVER_MODE",
         "GDK_BACKEND",
         "DISPLAY",
         "WAYLAND_DISPLAY",
@@ -88,12 +87,12 @@ def build_environment(
     }
     artifact_dir = artifact_dir.resolve()
     environment.pop("RUXEX_PROVIDER", None)
+    environment.pop("RUXEX_APP_SERVER_MODE", None)
     environment.update(
         {
             "HOME": str(home_dir),
             "RUXEX_HOME": str(home_dir / ".ruxex_desktop"),
             "RUXEX_DUMMY_HOME": str(home_dir / ".ruxex_desktop"),
-            "RUXEX_APP_SERVER_MODE": "daemon",
             "RUXEX_E2E_PLUGIN": base_env.get("RUXEX_E2E_PLUGIN", "1"),
             "GDK_BACKEND": "x11",
             "XDG_CONFIG_HOME": str(home_dir / "xdg-config"),

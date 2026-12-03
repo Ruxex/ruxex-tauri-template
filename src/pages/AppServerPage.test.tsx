@@ -55,9 +55,7 @@ function createDaemonResult() {
       error: null as unknown,
     },
     appServerError: undefined as unknown,
-    appServerReady: true,
     isAvailable: true,
-    mode: "daemon" as "daemon" | "inprocess",
   };
 }
 
@@ -208,20 +206,6 @@ describe("AppServerPage", () => {
     }
   });
 
-  it("renders InProcess mode without daemon lifecycle controls", () => {
-    useAppServerDaemon.mockReturnValue(useDaemonResult({ mode: "inprocess", isAvailable: false }));
-
-    render(<AppServerPage />);
-
-    expect(screen.getByText("InProcess mode")).toBeTruthy();
-    expect(screen.getByText("0.4.10")).toBeTruthy();
-    expect(screen.queryByText("PID")).toBeNull();
-    expect(screen.queryByText("Socket")).toBeNull();
-    for (const name of ["Start", "Restart", "Stop"]) {
-      expect(screen.queryByRole("button", { name })).toBeNull();
-    }
-  });
-
   it("omits unavailable daemon details when the server does not report them", () => {
     useAppServerDaemon.mockReturnValue(
       useDaemonResult({
@@ -245,17 +229,15 @@ describe("AppServerPage", () => {
           ...useDaemonResult().status,
           data: undefined,
         },
-        appServerError: new Error("in-process initialization failed"),
-        appServerReady: false,
+        appServerError: new Error("App Server initialization failed"),
         isAvailable: true,
-        mode: undefined,
       }),
     );
 
     render(<AppServerPage />);
 
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
-    expect(screen.getByText("Error: in-process initialization failed")).toBeTruthy();
+    expect(screen.getByText("Error: App Server initialization failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start" })).toHaveProperty("disabled", false);
     for (const name of ["Reconnect", "Restart", "Stop"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();

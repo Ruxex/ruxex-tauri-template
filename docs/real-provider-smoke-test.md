@@ -93,7 +93,6 @@ MCP_STREAMABLE_HTTP_BIND_ADDR=127.0.0.1:3920 \
 
 ```sh
 RUXEX_PROVIDER=cloudflare \
-RUXEX_APP_SERVER_MODE=daemon \
 pnpm tauri build --debug --no-bundle
 ```
 
@@ -119,7 +118,6 @@ set +a
 
 ```sh
 RUXEX_PROVIDER=cloudflare \
-RUXEX_APP_SERVER_MODE=daemon \
 tauri-driver --port 4444
 ```
 
@@ -129,7 +127,6 @@ WebKitWebDriverがPATHにない場合は、既存の`--native-driver`指定を�
 
 ```sh
 RUXEX_PROVIDER=cloudflare \
-RUXEX_APP_SERVER_MODE=daemon \
 RUXEX_SESSION_APP_BINARY=target/debug/ruxex-desktop \
 pnpm exec wdio session open ./wdio.tauri.conf.mjs 0 \
   --idle-timeout 0 \

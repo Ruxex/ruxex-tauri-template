@@ -11,7 +11,6 @@ export function AppServerPage() {
       <AppServerCard
         appServerVersion={status.data?.appServerVersion}
         appServerError={daemon.appServerError}
-        appServerReady={daemon.appServerReady}
         connected={events.connected}
         connectionError={status.isError ? status.error : undefined}
         controlError={daemon.control.error}
@@ -20,7 +19,6 @@ export function AppServerPage() {
         isAvailable={daemon.isAvailable}
         isFetching={status.isFetching}
         isRefreshing={daemon.status.isFetching}
-        mode={daemon.mode}
         isPending={daemon.control.isPending}
         isUpdatePending={daemon.update.isPending}
         onAction={(action) => daemon.control.mutate(action)}

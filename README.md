@@ -175,21 +175,10 @@ Skill so it can invoke it by an absolute path derived from `SKILL.md`.
 When updating either tool, bump its version and every target SHA-256 together in
 `scripts/stage-ruxex-package.py`, then update the license snapshots and notice.
 
-## App Server runtime mode
+## App Server runtime
 
-The Tauri application selects its local App Server mode from the
-`RUXEX_APP_SERVER_MODE` environment variable at launch:
-
-```sh
-RUXEX_APP_SERVER_MODE=daemon pnpm tauri dev
-RUXEX_APP_SERVER_MODE=inprocess pnpm tauri dev
-```
-
-The default is `daemon`, which keeps the managed App Server lifecycle controls
-in Settings. `inprocess` embeds the App Server in the Tauri process; Settings
-shows `InProcess mode` and hides the daemon PID, socket, and Start/Restart/Stop
-controls. The mode is selected at startup and cannot be changed while the app
-is running.
+The Tauri application always runs its local App Server as a managed daemon.
+`RUXEX_APP_SERVER_MODE=inprocess` is no longer supported.
 
 ## Local provider-host development
 
@@ -199,15 +188,8 @@ default. Set `RUXEX_PROVIDER=cloudflare` to use the existing Cloudflare
 provider implementation from that checkout; credentials are still required
 before making a model request.
 
-For a local in-process launch with that provider, run:
-
-```sh
-make local-cloudflare-inprocess
-```
-
-This target only changes the local process configuration. It does not select a
-remote or paid model by itself. Set `CLOUDFLARE_MODEL` to restrict the model
-catalog to one model and force chat requests to use that model.
+Set `CLOUDFLARE_MODEL` to restrict the model catalog to one model and force chat
+requests to use that model.
 
 ## Capability boundary
 

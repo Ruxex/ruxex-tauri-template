@@ -1,29 +1,17 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ruxex::arg0::{Arg0DispatchPaths, Arg0PathEntryGuard};
-use ruxex::desktop::config::LoaderOverrides;
-use ruxex::desktop::core::{
-    self,
-    config::{Config, ConfigOverrides},
-};
+use ruxex::arg0::Arg0PathEntryGuard;
 use ruxex::desktop::utils::absolute_path::AbsolutePathBuf;
 use ruxex::desktop::{
     app_server_control_socket_path,
     client::{
-        AppServerClient, AppServerEvent, AppServerRequestHandle,
-        DEFAULT_IN_PROCESS_CHANNEL_CAPACITY, EnvironmentManager, ExecServerRuntimePaths,
-        InProcessAppServerClient, InProcessClientStartArgs, RemoteAppServerClient,
+        AppServerClient, AppServerEvent, AppServerRequestHandle, RemoteAppServerClient,
         RemoteAppServerConnectArgs, RemoteAppServerEndpoint,
-        provider_init_from_config_with_descriptor,
     },
     daemon::{HOST_APP_SERVER_DAEMON_MODE_ARG, LifecycleCommand, LifecycleOutput, LifecycleStatus},
-    protocol::{
-        ClientRequest, ConfigWarningNotification, JSONRPCErrorError, RequestId,
-        Result as JsonRpcResult,
-    },
+    protocol::{ClientRequest, JSONRPCErrorError, RequestId, Result as JsonRpcResult},
 };
-use ruxex::protocol::protocol::SessionSource;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -35,12 +23,12 @@ mod daemon;
 mod daemon_host;
 mod skill_protocol;
 mod tool_output;
+use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
+use self::daemon::*;
 use self::skill_protocol::{
     desktop_skill_policy_request, desktop_user_skill_roots_from_request,
     desktop_vendored_skills_request, effective_desktop_skill_policy_state,
 };
-use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
-use self::daemon::*;
 pub use daemon_host::run_host_app_server_daemon_with_config;
 
 use crate::desktop::{
@@ -168,7 +156,6 @@ pub(crate) struct AppServerState {
     request_handle: tauri::async_runtime::Mutex<Option<AppServerRequestHandle>>,
     status: tauri::async_runtime::Mutex<Option<AppServerStatus>>,
     shutdown: tauri::async_runtime::Mutex<Option<tauri::async_runtime::Sender<()>>>,
-    arg0_paths: Arg0DispatchPaths,
     _arg0_path_guard: Option<Arg0PathEntryGuard>,
     config: DesktopConfig,
     vendored_skill_root: tauri::async_runtime::Mutex<Option<PathBuf>>,
@@ -176,18 +163,13 @@ pub(crate) struct AppServerState {
 }
 
 impl AppServerState {
-    pub(crate) fn with_arg0_paths(
-        arg0_paths: Arg0DispatchPaths,
-        arg0_path_guard: Option<Arg0PathEntryGuard>,
-        config: DesktopConfig,
-    ) -> Self {
+    pub(crate) fn new(arg0_path_guard: Option<Arg0PathEntryGuard>, config: DesktopConfig) -> Self {
         Self {
             initialization: tauri::async_runtime::Mutex::new(()),
             configuration_complete: tauri::async_runtime::Mutex::new(false),
             request_handle: tauri::async_runtime::Mutex::new(None),
             status: tauri::async_runtime::Mutex::new(None),
             shutdown: tauri::async_runtime::Mutex::new(None),
-            arg0_paths,
             _arg0_path_guard: arg0_path_guard,
             config,
             vendored_skill_root: tauri::async_runtime::Mutex::new(None),
@@ -198,11 +180,7 @@ impl AppServerState {
 
 impl Default for AppServerState {
     fn default() -> Self {
-        Self::with_arg0_paths(
-            Arg0DispatchPaths::default(),
-            None,
-            crate::desktop_config::default_config(),
-        )
+        Self::new(None, crate::desktop_config::default_config())
     }
 }
 
@@ -212,52 +190,23 @@ pub(crate) struct AppServerStatus {
     socket_path: String,
     home_data_dir: String,
     app_server_version: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    mode: Option<AppServerMode>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum AppServerMode {
-    Daemon,
-    InProcess,
-}
-
-fn parse_app_server_mode(value: Option<&str>) -> Result<AppServerMode, String> {
-    match value.unwrap_or("daemon") {
-        "daemon" => Ok(AppServerMode::Daemon),
-        "inprocess" => Ok(AppServerMode::InProcess),
-        value => Err(format!(
-            "unsupported {APP_SERVER_MODE_ENV_VAR} value `{value}`; expected `daemon` or `inprocess`"
+fn validate_app_server_mode(value: Option<&str>) -> Result<(), String> {
+    match value {
+        None | Some("daemon") => Ok(()),
+        Some("inprocess") => Err(format!(
+            "{APP_SERVER_MODE_ENV_VAR}=inprocess is no longer supported; the desktop always uses daemon mode"
+        )),
+        Some(value) => Err(format!(
+            "unsupported {APP_SERVER_MODE_ENV_VAR} value `{value}`; expected `daemon`"
         )),
     }
 }
 
-fn configured_app_server_mode() -> CommandResult<AppServerMode> {
-    parse_app_server_mode(std::env::var(APP_SERVER_MODE_ENV_VAR).ok().as_deref())
+fn ensure_app_server_mode() -> CommandResult<()> {
+    validate_app_server_mode(std::env::var(APP_SERVER_MODE_ENV_VAR).ok().as_deref())
         .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))
-}
-
-fn resolve_in_process_paths(
-    arg0_paths: &Arg0DispatchPaths,
-) -> CommandResult<(std::path::PathBuf, ExecServerRuntimePaths)> {
-    let executable = arg0_paths.ruxex_self_exe.clone().ok_or_else(|| {
-        command_error(
-            DesktopAppServerErrorKind::Initialization,
-            "failed to resolve the desktop executable for in-process App Server helpers",
-        )
-    })?;
-    let runtime_paths = ExecServerRuntimePaths::new(
-        executable.clone(),
-        arg0_paths.ruxex_linux_sandbox_exe.clone(),
-    )
-    .map_err(|error| {
-        command_error(
-            DesktopAppServerErrorKind::Initialization,
-            format!("failed to initialize in-process execution paths: {error}"),
-        )
-    })?;
-    Ok((executable, runtime_paths))
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -330,17 +279,6 @@ pub(crate) async fn app_server_daemon_control(
     action: AppServerDaemonAction,
 ) -> CommandResult<LifecycleOutput> {
     let _initialization = state.initialization.lock().await;
-    let status = state.status.lock().await.clone();
-    if status
-        .as_ref()
-        .is_some_and(|status| status.mode == Some(AppServerMode::InProcess))
-        || (status.is_none() && configured_app_server_mode()? == AppServerMode::InProcess)
-    {
-        return Err(command_error(
-            DesktopAppServerErrorKind::Lifecycle,
-            "App Server daemon controls are unavailable in InProcess mode",
-        ));
-    }
     if action != AppServerDaemonAction::Version {
         clear_connection_state(&state).await;
     }
@@ -407,6 +345,7 @@ pub(crate) async fn prepare_app_server(
     state: State<'_, AppServerState>,
 ) -> CommandResult<()> {
     let _initialization = state.initialization.lock().await;
+    ensure_app_server_mode()?;
     if state.vendored_skill_root.lock().await.is_some() {
         return Ok(());
     }
@@ -466,12 +405,6 @@ pub(crate) async fn prepare_app_server(
         cfg!(debug_assertions),
     )
     .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
-    if configured_app_server_mode()? != AppServerMode::Daemon {
-        return Err(command_error(
-            DesktopAppServerErrorKind::Initialization,
-            "Desktop requires the AppServer daemon mode",
-        ));
-    }
     run_desktop_app_server_lifecycle(LifecycleCommand::Start)
         .await
         .map_err(|error| {
@@ -723,15 +656,13 @@ mod tests {
     use std::ffi::OsString;
     use std::path::{Path, PathBuf};
 
-    use ruxex::arg0::Arg0DispatchPaths;
     use serde_json::json;
 
     use super::{
-        AppServerDaemonAction, AppServerMode, AppServerState, AppServerStatus,
-        DESKTOP_EXPERIMENTAL_API, DesktopAppServerEvent, HOST_APP_SERVER_DAEMON_MODE_ARG,
-        app_server_reject_server_request, app_server_request, app_server_resolve_server_request,
-        clear_connection_state, desktop_app_server_daemon_args,
-        parse_app_server_mode, resolve_in_process_paths, sync_default_browser_skills,
+        AppServerDaemonAction, AppServerState, AppServerStatus, DESKTOP_EXPERIMENTAL_API,
+        DesktopAppServerEvent, HOST_APP_SERVER_DAEMON_MODE_ARG, app_server_reject_server_request,
+        app_server_request, app_server_resolve_server_request, clear_connection_state,
+        desktop_app_server_daemon_args, sync_default_browser_skills, validate_app_server_mode,
     };
     use tauri::Manager;
 
@@ -837,9 +768,6 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
-    #[cfg(feature = "example")]
-    static APP_SERVER_MODE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
     #[cfg(unix)]
     #[test]
     fn client_physical_socket_path_survives_data_home_removal() {
@@ -892,9 +820,6 @@ mod tests {
         std::fs::remove_dir_all(&home).expect("test home should be removed");
     }
 
-    #[cfg(feature = "example")]
-    use super::connection::initialize_in_process_runtime;
-
     #[test]
     fn desktop_app_server_daemon_args_use_the_desktop_host_mode() {
         let args = desktop_app_server_daemon_args();
@@ -906,51 +831,6 @@ mod tests {
             ]
             .as_slice()
         );
-    }
-
-    #[test]
-    fn app_server_mode_defaults_to_daemon() {
-        assert_eq!(parse_app_server_mode(None).unwrap(), AppServerMode::Daemon);
-        assert_eq!(
-            parse_app_server_mode(Some("daemon")).unwrap(),
-            AppServerMode::Daemon
-        );
-        assert_eq!(
-            parse_app_server_mode(Some("inprocess")).unwrap(),
-            AppServerMode::InProcess
-        );
-    }
-
-    #[test]
-    fn app_server_mode_rejects_unknown_values() {
-        let error = parse_app_server_mode(Some("invalid")).unwrap_err();
-        assert!(error.contains("RUXEX_APP_SERVER_MODE"));
-        assert!(error.contains("daemon"));
-        assert!(error.contains("inprocess"));
-    }
-
-    #[test]
-    fn in_process_paths_include_the_sandbox_helper() {
-        let paths = Arg0DispatchPaths {
-            ruxex_self_exe: Some("/tmp/ruxex-desktop".into()),
-            ruxex_linux_sandbox_exe: Some("/tmp/ruxex-linux-sandbox".into()),
-        };
-        let (executable, runtime_paths) = resolve_in_process_paths(&paths).unwrap();
-
-        assert_eq!(executable, std::path::PathBuf::from("/tmp/ruxex-desktop"));
-        assert_eq!(
-            runtime_paths
-                .ruxex_linux_sandbox_exe
-                .as_ref()
-                .map(|path| path.display().to_string()),
-            Some("/tmp/ruxex-linux-sandbox".to_string())
-        );
-    }
-
-    #[test]
-    fn in_process_path_resolution_requires_a_desktop_executable() {
-        let error = resolve_in_process_paths(&Arg0DispatchPaths::default()).unwrap_err();
-        assert!(format!("{error:?}").contains("failed to resolve the desktop executable"));
     }
 
     #[test]
@@ -1056,44 +936,6 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "example")]
-    #[tokio::test]
-    async fn cloudflare_in_process_runtime_uses_the_injected_marker() {
-        let home = std::env::temp_dir().join(format!(
-            "ruxex-desktop-marker-test-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("test clock should be after the Unix epoch")
-                .as_nanos()
-        ));
-        std::fs::create_dir(&home).expect("test home should be created");
-        let result = async {
-            let config =
-                ruxex::desktop::core::Config::load_default_with_cli_overrides_for_ruxex_home(
-                    home.clone(),
-                    Vec::new(),
-                )
-                .await
-                .expect("test config should load");
-            let desktop_config = crate::desktop_config::example_provider_config(Some("cloudflare"));
-            ruxex::provider::mount_provider_home(
-                &config.ruxex_home,
-                desktop_config.product_identity().home_marker_file(),
-                &desktop_config.provider_factory.1,
-            )
-            .expect("Cloudflare marker should initialize");
-
-            let runtime = initialize_in_process_runtime(&config, &desktop_config)
-                .await
-                .expect("in-process provider runtime should initialize");
-            assert_eq!(runtime.provider_descriptor().provider_kind, "cloudflare");
-        }
-        .await;
-        std::fs::remove_dir_all(&home).expect("test home should be removed");
-        result
-    }
-
     #[test]
     fn desktop_skill_policy_requires_an_effective_disabled_response() {
         let response = serde_json::json!({"effectiveEnabled": false});
@@ -1177,7 +1019,6 @@ mod tests {
             socket_path: "/tmp/app-server.sock".to_string(),
             home_data_dir: "/home/test-user/.ruxex_desktop".to_string(),
             app_server_version: "local".to_string(),
-            mode: Some(AppServerMode::InProcess),
         };
         assert_eq!(
             serde_json::to_value(status).unwrap(),
@@ -1185,7 +1026,6 @@ mod tests {
                 "socketPath": "/tmp/app-server.sock",
                 "homeDataDir": "/home/test-user/.ruxex_desktop",
                 "appServerVersion": "local",
-                "mode": "inprocess",
             })
         );
     }
@@ -1202,75 +1042,6 @@ mod tests {
 
         assert!(shutdown_rx.recv().await.is_some());
         assert_eq!(*state.user_skill_roots.lock().await, roots);
-    }
-
-    #[cfg(feature = "example")]
-    #[test]
-    fn in_process_endpoint_connects_and_registers_the_desktop_skill_roots() {
-        std::thread::Builder::new()
-            .name("in-process-app-server-test".to_owned())
-            .stack_size(16 * 1024 * 1024)
-            .spawn(|| {
-                let runtime = tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                    .unwrap();
-                runtime.block_on(async {
-                    let _mode_lock = APP_SERVER_MODE_TEST_LOCK.lock().unwrap();
-                    struct ModeOverride(Option<OsString>);
-                    impl Drop for ModeOverride {
-                        fn drop(&mut self) {
-                            match self.0.take() {
-                                Some(value) => unsafe {
-                                    std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, value)
-                                },
-                                None => unsafe {
-                                    std::env::remove_var(super::APP_SERVER_MODE_ENV_VAR)
-                                },
-                            }
-                        }
-                    }
-                    let _mode_override =
-                        ModeOverride(std::env::var_os(super::APP_SERVER_MODE_ENV_VAR));
-                    unsafe { std::env::set_var(super::APP_SERVER_MODE_ENV_VAR, "inprocess") };
-                    let home = std::env::temp_dir().join(format!(
-                        "ruxex-inprocess-endpoint-{}-{}",
-                        std::process::id(),
-                        std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap()
-                            .as_nanos()
-                    ));
-                    std::fs::create_dir_all(&home).unwrap();
-                    let _home_lock = crate::desktop::TEST_RUXEX_HOME_LOCK.lock().unwrap();
-                    let _home_override = crate::desktop::TestRuxexHomeOverride::set(&home);
-                    let desktop_config = crate::desktop_config::example_provider_config(None);
-                    crate::desktop::initialize_provider_home(
-                        &home,
-                        &desktop_config.product_identity(),
-                        &desktop_config.provider_factory.1,
-                    )
-                    .unwrap();
-
-                    let paths = Arg0DispatchPaths {
-                        ruxex_self_exe: Some(std::env::current_exe().unwrap()),
-                        ..Arg0DispatchPaths::default()
-                    };
-                    let (client, status) =
-                        super::connection::connect_in_process_endpoint(paths, &desktop_config)
-                            .await
-                            .unwrap();
-                    assert_eq!(status.mode, Some(AppServerMode::InProcess));
-                    assert_eq!(status.socket_path, "in-process");
-                    assert!(!status.app_server_version.is_empty());
-                    client.shutdown().await.unwrap();
-                    drop(_home_override);
-                    std::fs::remove_dir_all(home).unwrap();
-                });
-            })
-            .unwrap()
-            .join()
-            .unwrap();
     }
 
     #[tokio::test]

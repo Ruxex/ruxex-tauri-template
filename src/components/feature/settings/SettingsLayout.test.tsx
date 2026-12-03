@@ -22,32 +22,6 @@ describe("settings cards", () => {
   it("shows the current app server state", () => {
     render(
       <AppServerCard
-        appServerReady
-        connected
-        isAvailable={false}
-        isFetching={false}
-        isPending={false}
-        isRefreshing={false}
-        isUpdatePending={false}
-        onReconnect={vi.fn()}
-        onRefresh={vi.fn()}
-        onUpdate={vi.fn()}
-        resynchronizing={false}
-        onAction={vi.fn()}
-        mode="inprocess"
-      />,
-    );
-
-    expect(screen.getByText("Connected")).toBeTruthy();
-    expect(screen.getByText("Synchronized")).toBeTruthy();
-    expect(screen.getByText("Running in this process")).toBeTruthy();
-  });
-
-  it("groups app server controls with distinct semantic variants", () => {
-    const onAction = vi.fn();
-    render(
-      <AppServerCard
-        appServerReady
         connected
         daemon={{
           status: "running",
@@ -60,7 +34,35 @@ describe("settings cards", () => {
         isPending={false}
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
+        onReconnect={vi.fn()}
+        onRefresh={vi.fn()}
+        onUpdate={vi.fn()}
+        resynchronizing={false}
+        onAction={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Connected")).toBeTruthy();
+    expect(screen.getByText("Synchronized")).toBeTruthy();
+    expect(screen.getByText("Running")).toBeTruthy();
+  });
+
+  it("groups app server controls with distinct semantic variants", () => {
+    const onAction = vi.fn();
+    render(
+      <AppServerCard
+        connected
+        daemon={{
+          status: "running",
+          pid: 123,
+          managedRuxexPath: "/tmp/ruxex",
+          socketPath: "/tmp/app.sock",
+        }}
+        isAvailable
+        isFetching={false}
+        isPending={false}
+        isRefreshing={false}
+        isUpdatePending={false}
         onAction={onAction}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}
@@ -108,7 +110,6 @@ describe("settings cards", () => {
   it("closes the App Server stop options when clicking outside", () => {
     render(
       <AppServerCard
-        appServerReady
         connected
         daemon={{
           status: "running",
@@ -120,7 +121,6 @@ describe("settings cards", () => {
         isPending={false}
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
         onAction={vi.fn()}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}
@@ -142,7 +142,6 @@ describe("settings cards", () => {
   it("shows only Start when the daemon is not running", () => {
     render(
       <AppServerCard
-        appServerReady
         connected={false}
         daemon={{
           status: "notRunning",
@@ -154,7 +153,6 @@ describe("settings cards", () => {
         isPending={false}
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
         onAction={vi.fn()}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}
@@ -172,7 +170,6 @@ describe("settings cards", () => {
   it("shows progress and disables app server actions while one is running", () => {
     render(
       <AppServerCard
-        appServerReady
         connected
         daemon={{
           status: "running",
@@ -184,7 +181,6 @@ describe("settings cards", () => {
         isPending
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
         onAction={vi.fn()}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}
@@ -399,7 +395,6 @@ describe("settings cards", () => {
     const onAction = vi.fn();
     render(
       <AppServerCard
-        appServerReady
         connected
         daemon={{
           status: "running",
@@ -412,7 +407,6 @@ describe("settings cards", () => {
         isPending={false}
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
         onAction={onAction}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}
@@ -441,7 +435,6 @@ describe("settings cards", () => {
   ] as const)("localizes the supported daemon status %s", async (status, english, japanese) => {
     render(
       <AppServerCard
-        appServerReady
         connected
         daemon={{
           status,
@@ -453,7 +446,6 @@ describe("settings cards", () => {
         isPending={false}
         isRefreshing={false}
         isUpdatePending={false}
-        mode="daemon"
         onAction={vi.fn()}
         onReconnect={vi.fn()}
         onRefresh={vi.fn()}

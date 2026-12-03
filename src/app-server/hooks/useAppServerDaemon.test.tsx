@@ -60,12 +60,6 @@ const connectedStatus: AppServerStatus = {
   appServerVersion: "0.4.10",
 };
 
-const inProcessStatus: AppServerStatus = {
-  ...connectedStatus,
-  socketPath: "in-process",
-  mode: "inprocess",
-};
-
 describe("useAppServerDaemon", () => {
   let useAppServerDaemon: typeof import("./useAppServerDaemon")["useAppServerDaemon"];
 
@@ -96,27 +90,8 @@ describe("useAppServerDaemon", () => {
     });
   });
 
-  it("does not query daemon controls in InProcess mode", async () => {
-    ensureAppServer.mockResolvedValue(inProcessStatus);
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    const { result } = renderHook(() => useAppServerDaemon(), {
-      wrapper: createWrapper(client),
-    });
-
-    await waitFor(() => {
-      expect(result.current.mode).toBe("inprocess");
-      expect(result.current.isAvailable).toBe(false);
-    });
-    expect(controlAppServerDaemon).not.toHaveBeenCalled();
-  });
-
   it("surfaces initialization errors while keeping daemon recovery available", async () => {
-    const error = new Error("in-process initialization failed");
+    const error = new Error("App Server initialization failed");
     ensureAppServer.mockRejectedValue(error);
     const client = new QueryClient({
       defaultOptions: {
@@ -133,29 +108,6 @@ describe("useAppServerDaemon", () => {
       expect(result.current.isAvailable).toBe(true);
     });
     expect(controlAppServerDaemon).not.toHaveBeenCalled();
-  });
-
-  it("retains the last local mode when the connection status is cleared", async () => {
-    ensureAppServer.mockResolvedValue(inProcessStatus);
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    const { result } = renderHook(() => useAppServerDaemon(), {
-      wrapper: createWrapper(client),
-    });
-
-    await waitFor(() => expect(result.current.mode).toBe("inprocess"));
-    act(() => {
-      client.setQueryData(appServerQueryKeys.status, null);
-    });
-
-    await waitFor(() => {
-      expect(result.current.mode).toBe("inprocess");
-      expect(result.current.isAvailable).toBe(false);
-    });
   });
 
   it("reconnects after start and clears the app-server status after stop", async () => {

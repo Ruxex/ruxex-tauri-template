@@ -5,18 +5,16 @@ use tauri::Manager;
 mod app_server;
 #[cfg(feature = "runtime")]
 pub use app_server::run_host_app_server_daemon_with_config;
-mod chat_workspace;
 #[cfg(feature = "runtime")]
 mod artifact_preview;
 mod branding;
 #[cfg(feature = "runtime")]
 mod branding_commands;
+mod chat_workspace;
 #[cfg(feature = "runtime")]
 mod desktop;
 #[cfg(feature = "runtime")]
 mod desktop_config;
-#[cfg(feature = "runtime")]
-mod goblin_settings;
 #[cfg(all(feature = "runtime", feature = "e2e", target_os = "linux"))]
 mod e2e_screenshot;
 mod editor;
@@ -30,6 +28,8 @@ mod github;
 mod github_issue_drafts;
 #[cfg(feature = "runtime")]
 mod github_links;
+#[cfg(feature = "runtime")]
+mod goblin_settings;
 mod legacy_browser_extension_cleanup;
 #[cfg(feature = "runtime")]
 mod marketplace_assets;
@@ -52,9 +52,7 @@ mod worktree_commands;
 
 pub use crate::branding::Branding;
 #[cfg(feature = "runtime")]
-pub use crate::desktop_config::{
-    DesktopConfig, DesktopConfigBuilder, default_config,
-};
+pub use crate::desktop_config::{DesktopConfig, DesktopConfigBuilder, default_config};
 #[cfg(feature = "runtime")]
 pub use crate::provider_prompt_policy::{
     ProviderInstructionDelivery, ProviderPromptPolicy, StaticProviderPromptPolicy,
@@ -90,10 +88,6 @@ pub fn run_with_config(config: DesktopConfig) {
     }
 
     let arg0_path_guard = ruxex::arg0::arg0_dispatch();
-    let arg0_paths = arg0_path_guard
-        .as_ref()
-        .map(|guard| guard.paths().clone())
-        .unwrap_or_default();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
@@ -117,11 +111,7 @@ pub fn run_with_config(config: DesktopConfig) {
     let builder = builder.plugin(tauri_plugin_wdio::init());
 
     builder
-        .manage(app_server::AppServerState::with_arg0_paths(
-            arg0_paths,
-            arg0_path_guard,
-            config,
-        ))
+        .manage(app_server::AppServerState::new(arg0_path_guard, config))
         .manage(runtime)
         .manage(goblin_settings)
         .manage(schedule_commands::ScheduleState::default())

@@ -166,7 +166,7 @@ class TauriE2ERunnerTests(unittest.TestCase):
                 environment["RUXEX_DUMMY_HOME"], str(home / ".ruxex_desktop")
             )
             self.assertNotIn("RUXEX_PROVIDER", environment)
-            self.assertEqual(environment["RUXEX_APP_SERVER_MODE"], "daemon")
+            self.assertNotIn("RUXEX_APP_SERVER_MODE", environment)
             self.assertEqual(environment["GDK_BACKEND"], "x11")
             for name in (
                 "XDG_CONFIG_HOME",

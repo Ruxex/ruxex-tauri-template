@@ -12,7 +12,7 @@ ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
 ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
 endif
 
-.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare local-cloudflare-inprocess e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
+.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
@@ -221,10 +221,7 @@ run:
 tauri-dev: run
 
 local-cloudflare:
-	RUXEX_PROVIDER=cloudflare RUXEX_APP_SERVER_MODE=daemon pnpm tauri dev
-
-# Keep the old entrypoint working while routing it through the safer daemon mode.
-local-cloudflare-inprocess: local-cloudflare
+	RUXEX_PROVIDER=cloudflare pnpm tauri dev
 
 e2e-build:
 	VITE_E2E=1 pnpm tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json

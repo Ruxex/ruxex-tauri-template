@@ -106,10 +106,7 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
                 .map_err(|error| error.message)?;
             let response = send_request(
                 self.handle,
-                build_thread_request_with_base_instructions(
-                    None,
-                    base_instructions.as_deref(),
-                )?,
+                build_thread_request_with_base_instructions(None, base_instructions.as_deref())?,
             )
             .await?;
             let thread_id = response
@@ -127,10 +124,6 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
             Ok(Some(thread_id))
         }
     }
-}
-
-pub fn build_thread_request(thread_id: Option<&str>) -> Result<ClientRequest, String> {
-    build_thread_request_with_base_instructions(thread_id, None)
 }
 
 pub fn build_thread_request_with_base_instructions(
@@ -223,8 +216,8 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::{
-        AppServerLogDirection, build_thread_request, build_turn_request, format_app_server_log,
-        write_app_server_log,
+        AppServerLogDirection, build_thread_request_with_base_instructions, build_turn_request,
+        format_app_server_log, write_app_server_log,
     };
     use chrono::Utc;
     use ruxex_scheduler::{
@@ -338,11 +331,13 @@ mod tests {
     #[test]
     fn builds_start_resume_and_turn_requests() {
         assert_eq!(
-            build_thread_request(None).unwrap().method_name(),
+            build_thread_request_with_base_instructions(None, None)
+                .unwrap()
+                .method_name(),
             "thread/start"
         );
         assert_eq!(
-            build_thread_request(Some("thread-1"))
+            build_thread_request_with_base_instructions(Some("thread-1"), None)
                 .unwrap()
                 .method_name(),
             "thread/resume"

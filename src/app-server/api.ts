@@ -8,7 +8,6 @@ export type AppServerStatus = {
   socketPath: string;
   homeDataDir?: string;
   appServerVersion: string;
-  mode?: "daemon" | "inprocess";
 };
 
 type ResponseFor<Request extends ClientRequest> = Extract<ClientResponse, { method: Request["method"] }>;

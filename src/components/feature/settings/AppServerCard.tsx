@@ -4,7 +4,6 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
   ServerIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -47,13 +46,11 @@ export function AppServerCard({
   daemonError,
   controlError,
   appServerError,
-  appServerReady,
   isAvailable,
   isFetching,
   isPending,
   isRefreshing,
   isUpdatePending,
-  mode,
   onAction,
   onReconnect,
   onRefresh,
@@ -62,7 +59,6 @@ export function AppServerCard({
   updateError,
 }: {
   appServerError?: unknown;
-  appServerReady: boolean;
   appServerVersion?: string;
   connected: boolean;
   connectionError?: unknown;
@@ -74,7 +70,6 @@ export function AppServerCard({
   isPending: boolean;
   isRefreshing: boolean;
   isUpdatePending: boolean;
-  mode?: "daemon" | "inprocess";
   onAction: (action: Exclude<AppServerDaemonAction, "version">) => void;
   onReconnect: () => void;
   onRefresh: () => void;
@@ -87,15 +82,8 @@ export function AppServerCard({
   const [confirmationAction, setConfirmationAction] = useState<"restart" | "stop" | "forceStop" | null>(null);
   const confirmationDialogRef = useNativeModalDialog(confirmationAction !== null);
   const stopOptionsRef = useCloseDropdownOnOutsidePointerDown();
-  const inProcess = mode === "inprocess";
   const error = connectionError ?? appServerError ?? controlError ?? updateError ?? daemonError;
-  const showDaemonControls = !inProcess && isAvailable;
-  const modeLabel = inProcess
-    ? t("settings:inProcessMode")
-    : appServerReady && appServerError == null
-      ? t("settings:daemonMode")
-      : t("settings:unavailable");
-  const modeTone: StateBadgeTone = inProcess ? "info" : appServerReady && appServerError == null ? "success" : "error";
+  const showDaemonControls = isAvailable;
   const daemonStatus = daemon?.status ?? "unavailable";
   const daemonRunning = showDaemonControls && isDaemonRunningStatus(daemonStatus);
   const daemonStatusLabel = daemonStatus
@@ -133,11 +121,6 @@ export function AppServerCard({
       title={t("settings:appServer")}
     >
       <dl className="divide-y divide-base-300 text-sm">
-        <SettingRow label={t("settings:mode")}>
-          <StateBadge icon={modeTone === "error" ? XCircleIcon : InformationCircleIcon} tone={modeTone}>
-            {modeLabel}
-          </StateBadge>
-        </SettingRow>
         <SettingRow label={t("settings:connection")}>
           <StateBadge icon={connected ? CheckCircleIcon : XCircleIcon} tone={connected ? "success" : "error"}>
             {connected ? t("settings:connected") : t("settings:disconnected")}
@@ -168,33 +151,23 @@ export function AppServerCard({
             )}
           </div>
         </SettingRow>
-        {inProcess ? (
-          <SettingRow label={t("settings:status")}>
-            <StateBadge icon={CheckCircleIcon} tone="success">
-              {t("settings:runningInThisProcess")}
-            </StateBadge>
+        <SettingRow label={t("settings:status")}>
+          <StateBadge
+            icon={appServerStatusTone(daemonStatus) === "success" ? CheckCircleIcon : ExclamationTriangleIcon}
+            tone={appServerStatusTone(daemonStatus)}
+          >
+            {t(`settings:daemonStatuses.${daemonStatus}`, {
+              defaultValue: daemonStatusLabel,
+            })}
+          </StateBadge>
+        </SettingRow>
+        {daemon?.pid !== undefined && <SettingRow label="PID">{daemon.pid}</SettingRow>}
+        {daemon?.socketPath && (
+          <SettingRow label="UnixSocket">
+            <span className="block max-w-full truncate font-mono text-xs" title={daemon.socketPath}>
+              {daemon.socketPath}
+            </span>
           </SettingRow>
-        ) : (
-          <>
-            <SettingRow label={t("settings:status")}>
-              <StateBadge
-                icon={appServerStatusTone(daemonStatus) === "success" ? CheckCircleIcon : ExclamationTriangleIcon}
-                tone={appServerStatusTone(daemonStatus)}
-              >
-                {t(`settings:daemonStatuses.${daemonStatus}`, {
-                  defaultValue: daemonStatusLabel,
-                })}
-              </StateBadge>
-            </SettingRow>
-            {daemon?.pid !== undefined && <SettingRow label="PID">{daemon.pid}</SettingRow>}
-            {daemon?.socketPath && (
-              <SettingRow label="UnixSocket">
-                <span className="block max-w-full truncate font-mono text-xs" title={daemon.socketPath}>
-                  {daemon.socketPath}
-                </span>
-              </SettingRow>
-            )}
-          </>
         )}
       </dl>
       {error !== undefined && error !== null && (

@@ -28,15 +28,18 @@ export const SettingsPanelState: Story = () => (
 
 export const AppServer: Story = () => (
   <AppServerCard
-    appServerReady
     appServerVersion="1.0.0"
     connected
-    isAvailable={false}
+    daemon={{
+      managedRuxexPath: "/workspace/.ruxex",
+      socketPath: "/tmp/ruxex.sock",
+      status: "running",
+    }}
+    isAvailable
     isFetching={false}
     isPending={false}
     isRefreshing={false}
     isUpdatePending={false}
-    mode="inprocess"
     onAction={() => undefined}
     onReconnect={() => undefined}
     onRefresh={() => undefined}
