@@ -96,7 +96,7 @@ describe("UI preference persistence", () => {
     });
 
     expect(next).toMatchObject({
-      version: 10,
+      version: DEFAULT_UI_PREFERENCES.version,
       theme: { accentColor: "rose", preset: "ruxex-light" },
     });
   });

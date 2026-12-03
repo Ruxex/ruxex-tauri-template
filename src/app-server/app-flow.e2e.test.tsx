@@ -46,6 +46,7 @@ describe("desktop app-server flow", () => {
     server = new MockAppServer();
     invoke.mockReset();
     invoke.mockImplementation((command: string, args: unknown) => {
+      if (command === "goblin_settings_read") return Promise.resolve({ enabled: false });
       if (command === "system_prompt_read") return Promise.resolve("");
       if (command === "system_prompt_update") return Promise.resolve(undefined);
       if (command === "create_chat_workspace") {

@@ -30,6 +30,15 @@ vi.mock("@/app-server/hooks", () => ({
   useSkillsList,
 }));
 vi.mock("@/platform/chat-workspace", () => ({ createChatWorkspace }));
+vi.mock("@/app/goblin-mode", () => ({
+  useGoblinSettings: () => ({
+    enabled: false,
+    isLoading: false,
+    isUpdating: false,
+    error: null,
+    setEnabled: vi.fn(),
+  }),
+}));
 vi.mock("@/components/feature/conversation/ComposerMessageInput", () => ({
   ComposerMessageInput: ({
     disabled,

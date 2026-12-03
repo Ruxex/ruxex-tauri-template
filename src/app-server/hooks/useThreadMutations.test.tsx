@@ -9,10 +9,20 @@ import { resetThreadSessionState } from "@/app-server/thread-session";
 
 const requestAppServerMethod = vi.hoisted(() => vi.fn());
 const readSystemPrompt = vi.hoisted(() => vi.fn());
+const readGoblinSettings = vi.hoisted(() => vi.fn());
+const readGoblinThreadMarker = vi.hoisted(() => vi.fn());
+const readProviderInstructionDelivery = vi.hoisted(() => vi.fn());
+const markGoblinThread = vi.hoisted(() => vi.fn());
 
 vi.mock("@/app-server/api", () => ({ requestAppServerMethod }));
 vi.mock("@/app-server/runtime", () => ({ isDesktopRuntime: true }));
-vi.mock("@/platform/native", () => ({ readSystemPrompt }));
+vi.mock("@/platform/native", () => ({
+  markGoblinThread,
+  readGoblinSettings,
+  readGoblinThreadMarker,
+  readProviderInstructionDelivery,
+  readSystemPrompt,
+}));
 
 function createWrapper(
   client = new QueryClient({
@@ -29,6 +39,10 @@ describe("thread mutation hooks", () => {
     resetThreadSessionState();
     requestAppServerMethod.mockReset();
     readSystemPrompt.mockReset().mockResolvedValue("");
+    readGoblinSettings.mockReset().mockResolvedValue({ enabled: false });
+    readGoblinThreadMarker.mockReset().mockResolvedValue(false);
+    readProviderInstructionDelivery.mockReset().mockResolvedValue("baseInstructions");
+    markGoblinThread.mockReset().mockResolvedValue(undefined);
     requestAppServerMethod.mockResolvedValue({ response: { ok: true } });
   });
 
@@ -141,7 +155,10 @@ describe("thread mutation hooks", () => {
       wrapper: createWrapper(),
     });
 
-    await expect(act(async () => result.current.mutateAsync({}))).resolves.toEqual(response);
+    await expect(act(async () => result.current.mutateAsync({}))).resolves.toEqual({
+      ...response,
+      goblinMode: false,
+    });
   });
 
   it("applies the saved system prompt to new threads", async () => {

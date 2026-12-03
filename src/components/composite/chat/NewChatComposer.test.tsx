@@ -21,6 +21,16 @@ vi.mock("react-router-dom", () => ({
 
 vi.mock("@/platform/chat-workspace", () => ({ createChatWorkspace }));
 
+vi.mock("@/app/goblin-mode", () => ({
+  useGoblinSettings: () => ({
+    enabled: false,
+    isLoading: false,
+    isUpdating: false,
+    error: null,
+    setEnabled: vi.fn(),
+  }),
+}));
+
 vi.mock("@/app/branding-context", () => ({
   useBranding: () => ({ assistantName: "Example Assistant" }),
 }));

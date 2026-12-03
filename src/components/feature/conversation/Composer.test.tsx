@@ -801,6 +801,9 @@ describe("Composer", () => {
     });
     expect(screen.getByLabelText("Model and effort").closest("details")?.open).toBe(false);
     fireEvent.click(screen.getByLabelText("Permission mode"));
+    await waitFor(() => {
+      expect((screen.getByRole("menuitem", { name: "Full access" }) as HTMLButtonElement).disabled).toBe(false);
+    });
     fireEvent.click(screen.getByRole("menuitem", { name: "Full access" }));
 
     await waitFor(() => expect(settingsMutation).toHaveBeenCalledTimes(3));
