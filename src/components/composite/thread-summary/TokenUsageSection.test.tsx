@@ -54,12 +54,12 @@ describe("TokenUsageSection", () => {
     expect(screen.queryByRole("heading", { name: "Token Usage" })).toBeNull();
     expect(screen.queryByText("No token usage yet.")).toBeNull();
   });
-  it("keeps compact token counts consistent across locales", async () => {
+  it("formats compact token counts using the selected locale", async () => {
     await i18n.changeLanguage("ja");
     render(<TokenUsageSection usage={usage} />);
     expect(screen.getByRole("heading", { name: "トークン使用量" })).toBeTruthy();
     const summary = screen.getByTitle("入力トークン: 100,000; 出力トークン: 23,456; 合計トークン: 123,456");
-    expect(summary.querySelector('[aria-hidden="true"]')?.textContent).toBe("123.5k");
+    expect(summary.querySelector('[aria-hidden="true"]')?.textContent).toBe("12.3万");
     expect(screen.getByText("入力 100,000、出力 23,456、合計 123,456")).toBeTruthy();
     expect(screen.getByTitle("合計金額: 1,234.57")).toBeTruthy();
   });

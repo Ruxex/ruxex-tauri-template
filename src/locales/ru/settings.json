@@ -157,9 +157,8 @@
   "modelReasoning": "· Аргументация: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "Новое уведомление (Универсфилд)",
-    "system": "Системное значение по умолчанию",
-    "Ping": "Пинг (macOS) Сообщение",
-    "message-new-instant": "(Linux)"
+    "play": "Прослушать",
+    "stop": "Остановить"
   },
   "daemonStatuses": {
     "running": "Выполняется",

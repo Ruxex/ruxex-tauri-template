@@ -199,8 +199,8 @@ describe("QuickPanelPage", () => {
     await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith("クイックリクエスト"));
     systemLanguage.mockReturnValue("fr-FR");
     act(() => window.dispatchEvent(new Event("languagechange")));
-    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith("Quick request"));
-    expect(document.documentElement.lang).toBe("en");
+    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith("Demande rapide"));
+    expect(document.documentElement.lang).toBe("fr");
   });
 
   it("does not access the Tauri window API in the browser runtime", async () => {

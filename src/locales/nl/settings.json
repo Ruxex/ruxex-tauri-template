@@ -157,9 +157,8 @@
   "modelReasoning": "· Redenering: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "Nieuwe melding (Universfield)",
-    "system": "Systeemstandaard",
-    "Ping": "Ping (macOS)",
-    "message-new-instant": "Bericht (Linux)"
+    "play": "Voorbeeld afspelen",
+    "stop": "Voorbeeld stoppen"
   },
   "daemonStatuses": {
     "running": "wordt uitgevoerd",

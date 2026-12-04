@@ -54,9 +54,6 @@ export function clampUiZoom(value: number): number {
 }
 export const UI_NOTIFICATION_SOUND_OPTIONS = [
   { value: "universfield-notification", label: "New Notification (Universfield)" },
-  { value: "system", label: "System default" },
-  { value: "Ping", label: "Ping (macOS)" },
-  { value: "message-new-instant", label: "Message (Linux)" },
 ] as const;
 export type UiNotificationSound = (typeof UI_NOTIFICATION_SOUND_OPTIONS)[number]["value"];
 export const DEFAULT_UI_NOTIFICATION_SOUND: UiNotificationSound = "universfield-notification";
@@ -178,10 +175,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
           storedNotifications?.desktop,
           DEFAULT_UI_PREFERENCES.notifications.desktop,
         ),
-        sound:
-          parsed.version < UI_PREFERENCES_VERSION && storedNotificationSound === "system"
-            ? DEFAULT_UI_NOTIFICATION_SOUND
-            : storedNotificationSound,
+        sound: storedNotificationSound,
       },
       theme: {
         accentColor: readEnum(storedTheme?.accentColor, UI_ACCENT_COLORS, DEFAULT_UI_PREFERENCES.theme.accentColor),

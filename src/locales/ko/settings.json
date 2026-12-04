@@ -157,9 +157,8 @@
   "modelReasoning": "· 추론: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "신규 공지 (유니버스필드)",
-    "system": "시스템 기본값",
-    "Ping": "핑(macOS)",
-    "message-new-instant": "메시지(Linux)"
+    "play": "미리 듣기",
+    "stop": "미리 듣기 중지"
   },
   "daemonStatuses": {
     "running": "실행 중",

@@ -157,9 +157,8 @@
   "modelReasoning": "· Muhakeme: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "Yeni Bildirim (Universfield)",
-    "system": "Sistem varsayılanı",
-    "Ping": "Ping (macOS)",
-    "message-new-instant": "Mesajı (Linux)"
+    "play": "Önizlemeyi oynat",
+    "stop": "Önizlemeyi durdur"
   },
   "daemonStatuses": {
     "running": "Çalışıyor",

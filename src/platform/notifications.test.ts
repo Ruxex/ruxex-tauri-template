@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isPermissionGranted = vi.hoisted(() => vi.fn());
 const requestPermission = vi.hoisted(() => vi.fn());
 const sendNotification = vi.hoisted(() => vi.fn());
+const resolveResource = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/plugin-notification", () => ({
   isPermissionGranted,
   requestPermission,
   sendNotification,
 }));
+vi.mock("@tauri-apps/api/path", () => ({ resolveResource }));
 
 import type { AppServerEvent } from "@/app-server/events";
 import { classifyAppServerEvent, createNotificationDispatcher, sendDesktopNotification } from "./notifications";
@@ -29,6 +31,7 @@ describe("notification adapter", () => {
     isPermissionGranted.mockReset();
     requestPermission.mockReset();
     sendNotification.mockReset();
+    resolveResource.mockReset().mockResolvedValue("/resources/notification.wav");
   });
 
   it("classifies only actionable background events", () => {
@@ -120,26 +123,24 @@ describe("notification adapter", () => {
       id: expect.any(Number),
       title: "Turn completed",
       body: "done",
+      sound: "/resources/notification.wav",
     });
   });
 
-  it("passes the selected native sound to the notification plugin", async () => {
+  it("passes the bundled notification sound to the notification plugin", async () => {
     isPermissionGranted.mockResolvedValueOnce(true);
 
-    await sendDesktopNotification(
-      {
-        id: "turn-1",
-        title: "Turn completed",
-        body: "done",
-      },
-      "Ping",
-    );
+    await sendDesktopNotification({
+      id: "turn-1",
+      title: "Turn completed",
+      body: "done",
+    });
 
     expect(sendNotification).toHaveBeenCalledWith({
       id: expect.any(Number),
       title: "Turn completed",
       body: "done",
-      sound: "Ping",
+      sound: "/resources/notification.wav",
     });
   });
 });

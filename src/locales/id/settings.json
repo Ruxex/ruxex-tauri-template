@@ -157,9 +157,8 @@
   "modelReasoning": "· Penalaran: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "Notifikasi Baru (Universfield)",
-    "system": "Default sistem Pemberitahuan",
-    "Ping": "Ping (macOS) Pesan",
-    "message-new-instant": "(Linux)"
+    "play": "Putar pratinjau",
+    "stop": "Hentikan pratinjau"
   },
   "daemonStatuses": {
     "running": "Menjalankan",

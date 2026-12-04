@@ -133,7 +133,7 @@ export function createNotificationDispatcher({
 
 export async function sendDesktopNotification(
   candidate: NotificationCandidate,
-  sound: UiNotificationSound = "system",
+  sound: UiNotificationSound = DEFAULT_UI_NOTIFICATION_SOUND,
 ): Promise<void> {
   let granted = await isPermissionGranted();
   if (!granted) {
@@ -152,11 +152,9 @@ export async function sendDesktopNotification(
       }
     }
     const nativeSound =
-      sound === "system"
-        ? undefined
-        : sound === DEFAULT_UI_NOTIFICATION_SOUND
-          ? await resolveResource("resources/notification-new-notification-051.wav").catch(() => undefined)
-          : sound;
+      sound === DEFAULT_UI_NOTIFICATION_SOUND
+        ? await resolveResource("resources/notification-new-notification-051.wav").catch(() => undefined)
+        : undefined;
     sendNotification({
       id: notificationId,
       title: candidate.title,

@@ -4,7 +4,6 @@ import { BellIcon } from "@heroicons/react/24/outline";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/app/i18n";
-import { UI_NOTIFICATION_SOUND_OPTIONS } from "@/app/ui-preferences";
 import {
   AppServerCard,
   CapabilitiesCard,
@@ -343,22 +342,20 @@ describe("settings cards", () => {
     render(
       <>
         <LanguageCard language="system" onLanguageChange={vi.fn()} />
-        <NotificationsCard enabled onEnabledChange={vi.fn()} onSoundChange={vi.fn()} sound="system" />
+        <NotificationsCard enabled onEnabledChange={vi.fn()} />
       </>,
     );
 
     expect(screen.getByLabelText("Language")).toBeTruthy();
     expect(screen.getByLabelText("Desktop notifications")).toBeTruthy();
-    const soundSelect = screen.getByLabelText("Notification sound");
-    for (const option of UI_NOTIFICATION_SOUND_OPTIONS) {
-      expect(within(soundSelect).getAllByRole("option", { name: option.label })).toHaveLength(1);
-    }
+    expect(screen.getByText("New Notification (Universfield)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Play preview" })).toBeTruthy();
   });
 
   it("does not render redundant explanatory panel descriptions", () => {
     render(
       <>
-        <NotificationsCard enabled onEnabledChange={vi.fn()} onSoundChange={vi.fn()} sound="system" />
+        <NotificationsCard enabled onEnabledChange={vi.fn()} />
         <UiPreferencesCard onThemePresetChange={vi.fn()} preset="system" />
         <TypographyCard
           chatFontFamily="system-ui"

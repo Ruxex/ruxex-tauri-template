@@ -81,13 +81,13 @@ describe("UI preference persistence", () => {
       parseUiPreferences(
         JSON.stringify({
           version: 4,
-          notifications: { desktop: true, sound: "message-new-instant" },
+          notifications: { desktop: true, sound: "system" },
         }),
       ),
     ).toMatchObject({
-      notifications: { desktop: true, sound: "message-new-instant" },
+      notifications: { desktop: true, sound: "universfield-notification" },
     });
-    expect(UI_NOTIFICATION_SOUNDS).toContain("system");
+    expect(UI_NOTIFICATION_SOUNDS).not.toContain("system");
   });
 
   it("updates presentation preferences with the current version", () => {

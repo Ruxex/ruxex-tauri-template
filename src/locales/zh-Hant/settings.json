@@ -157,9 +157,8 @@
   "modelReasoning": "·推理：{{efforts}}",
   "notificationSounds": {
     "universfield-notification": "新通知（Universfield）",
-    "system": "系統預設",
-    "Ping": "Ping (macOS)",
-    "message-new-instant": "訊息 (Linux)"
+    "play": "試聽",
+    "stop": "停止試聽"
   },
   "daemonStatuses": {
     "running": "運行中",

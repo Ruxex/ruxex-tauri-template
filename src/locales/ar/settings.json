@@ -157,9 +157,8 @@
   "modelReasoning": "· المنطق: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "إشعار جديد (Universfield)",
-    "system": "النظام الافتراضي إخطارات",
-    "Ping": "بينغ (ماك) رسالة",
-    "message-new-instant": "(لينكس)"
+    "play": "تشغيل المعاينة",
+    "stop": "إيقاف المعاينة"
   },
   "daemonStatuses": {
     "running": "قيد التشغيل",

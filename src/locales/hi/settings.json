@@ -157,9 +157,8 @@
   "modelReasoning": "· तर्क: {{efforts}}",
   "notificationSounds": {
     "universfield-notification": "नई अधिसूचना (यूनिवर्सफील्ड)",
-    "system": "सिस्टम डिफ़ॉल्ट",
-    "Ping": "पिंग (macOS)",
-    "message-new-instant": "संदेश (लिनक्स)"
+    "play": "पूर्वावलोकन चलाएँ",
+    "stop": "पूर्वावलोकन रोकें"
   },
   "daemonStatuses": {
     "running": "चल रहा है",
