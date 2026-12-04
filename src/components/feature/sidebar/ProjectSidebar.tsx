@@ -1,4 +1,4 @@
-import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, ServerIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, SignalIcon } from "@heroicons/react/24/outline";
 import { ExclamationTriangleIcon as SolidExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import { Fragment, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -212,7 +212,7 @@ function AppServerStatusRailLink() {
         to="/settings/app-server"
       >
         <span className="relative inline-flex">
-          <ServerIcon aria-hidden="true" className="size-5" />
+          <SignalIcon aria-hidden="true" className="size-5" />
           <span
             className={`absolute -bottom-1 -right-1 inline-flex size-3.5 items-center justify-center rounded-full bg-base-100 ${stateColor}`}
           >

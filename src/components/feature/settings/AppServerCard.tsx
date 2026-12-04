@@ -4,7 +4,7 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ExclamationTriangleIcon,
-  ServerIcon,
+  SignalIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
@@ -125,7 +125,7 @@ export function AppServerCard({
           )}
         </button>
       }
-      icon={ServerIcon}
+      icon={SignalIcon}
       title={t("settings:appServer")}
     >
       <dl className="divide-y divide-base-300 text-sm">

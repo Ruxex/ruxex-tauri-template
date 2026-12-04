@@ -1,4 +1,4 @@
-import { CheckCircleIcon, ExclamationTriangleIcon, UserCircleIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationTriangleIcon, RocketLaunchIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { PercentageBar } from "@/components/base/common/PercentageBar";
 import { StateBadge } from "@/components/base/common/StateBadge";
@@ -23,7 +23,7 @@ export function ProviderAccountCard({
 }: ProviderAccountCardProps) {
   const { t } = useTranslation("settings");
   return (
-    <SettingsPanel icon={UserCircleIcon} title={t("settings:providerAndAccount")}>
+    <SettingsPanel icon={RocketLaunchIcon} title={t("settings:providerAndAccount")}>
       <dl className="divide-y divide-base-300 text-sm">
         <SettingRow label={t("settings:provider")}>
           <span className="inline-flex items-center justify-end gap-2">

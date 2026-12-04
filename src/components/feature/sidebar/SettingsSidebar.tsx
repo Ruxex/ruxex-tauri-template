@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next";
 import {
   ArchiveBoxIcon,
   ChatBubbleLeftRightIcon,
-  CpuChipIcon,
   InformationCircleIcon,
   PuzzlePieceIcon,
-  ServerIcon,
+  RocketLaunchIcon,
+  SignalIcon,
   ShieldCheckIcon,
   SparklesIcon,
   TagIcon,
@@ -139,7 +139,7 @@ export function SettingsSidebar({ onClose }: { onClose: () => void }) {
                 }
                 to="/settings/provider"
               >
-                <CpuChipIcon aria-hidden="true" className="size-4" />
+                <RocketLaunchIcon aria-hidden="true" className="size-4" />
                 {t("navigation:provider")}
               </NavLink>
             </li>
@@ -150,7 +150,7 @@ export function SettingsSidebar({ onClose }: { onClose: () => void }) {
                 }
                 to="/settings/app-server"
               >
-                <ServerIcon aria-hidden="true" className="size-4" />
+                <SignalIcon aria-hidden="true" className="size-4" />
                 {t("navigation:appServer")}
               </NavLink>
             </li>
