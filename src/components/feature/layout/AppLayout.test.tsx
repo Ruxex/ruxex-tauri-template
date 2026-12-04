@@ -34,8 +34,12 @@ vi.mock("@/components/composite/terminal/TerminalPane", () => ({
     </div>
   ),
 }));
+vi.mock("@/components/composite/thread-summary/SubagentConversationPane", () => ({
+  SubagentConversationPane: ({ threadId }: { threadId: string }) => <div data-testid="subagent-pane">{threadId}</div>,
+}));
 
 import type { AppOutletContext } from "@/app/app-outlet-context";
+import { AppOutletContextBridge } from "@/app/AppOutletContextBridge";
 import { i18n } from "@/app/i18n";
 import { AppLayout } from "./AppLayout";
 
@@ -48,6 +52,28 @@ function DiffActions() {
       </button>
       <button onClick={() => openThreadDiff({ threadId: "thread-2", workspace: "/repo-two" })} type="button">
         Open second diff
+      </button>
+    </div>
+  );
+}
+
+function ThreadSummaryActions() {
+  const context = useOutletContext<AppOutletContext | undefined>();
+  return (
+    <div>
+      <button
+        disabled={!context}
+        onClick={() => context?.openThreadTerminal({ threadId: "thread-1", cwd: "/repo" })}
+        type="button"
+      >
+        Open thread terminal
+      </button>
+      <button
+        disabled={!context}
+        onClick={() => context?.openSubagentChat({ threadId: "subagent-1", label: "Subagent One" })}
+        type="button"
+      >
+        Open subagent chat
       </button>
     </div>
   );
@@ -124,6 +150,35 @@ describe("AppLayout", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
     expect(update).toHaveBeenCalledWith({ sidebarCollapsed: true });
+  });
+
+  it("forwards thread actions through the pathless outlet", () => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/chat/thread-1"]}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route element={<AppOutletContextBridge />}>
+              <Route path="chat/:threadId" element={<ThreadSummaryActions />} />
+            </Route>
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const terminalAction = screen.getByRole("button", { name: "Open thread terminal" });
+    const subagentAction = screen.getByRole("button", { name: "Open subagent chat" });
+    expect(terminalAction).toHaveProperty("disabled", false);
+    expect(subagentAction).toHaveProperty("disabled", false);
+
+    fireEvent.click(terminalAction);
+    expect(screen.getByRole("tab", { name: "Terminal — repo" })).toBeTruthy();
+    fireEvent.click(subagentAction);
+    expect(screen.getByRole("tab", { name: "Subagent One" })).toBeTruthy();
   });
 
   it("prevents Backspace from navigating back outside an editor", () => {

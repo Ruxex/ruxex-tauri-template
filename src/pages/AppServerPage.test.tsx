@@ -229,22 +229,23 @@ describe("AppServerPage", () => {
     status.isError = true;
     status.data = undefined;
     useAppServerStatus.mockReturnValue(status);
-    useAppServerDaemon.mockReturnValue(
-      useDaemonResult({
-        status: {
-          ...useDaemonResult().status,
-          data: undefined,
-        },
-        appServerError: new Error("App Server initialization failed"),
-        isAvailable: true,
-      }),
-    );
+    const daemon = useDaemonResult({
+      status: {
+        ...useDaemonResult().status,
+        data: undefined,
+      },
+      appServerError: new Error("App Server initialization failed"),
+      isAvailable: true,
+    });
+    useAppServerDaemon.mockReturnValue(daemon);
 
     render(<AppServerPage />);
 
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(screen.getByText("Error: App Server initialization failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start" })).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(daemon.control.mutate).toHaveBeenCalledWith("start");
     expect(screen.getByRole("button", { name: "Refresh" })).toHaveProperty("disabled", false);
     for (const name of ["Reconnect", "Restart", "Stop"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();

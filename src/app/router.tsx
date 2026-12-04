@@ -1,4 +1,5 @@
-import { createHashRouter, Navigate, Outlet } from "react-router-dom";
+import { createHashRouter, Navigate } from "react-router-dom";
+import { AppOutletContextBridge } from "@/app/AppOutletContextBridge";
 import { RouteErrorFallback } from "@/app/RouteErrorFallback";
 import { QuickPanelPage } from "@/components/composite/quick-panel/QuickPanelPage";
 import { AppLayout } from "@/components/feature/layout/AppLayout";
@@ -38,7 +39,7 @@ export const router = createHashRouter([
     errorElement: <RouteErrorFallback fullScreen />,
     children: [
       {
-        element: <Outlet />,
+        element: <AppOutletContextBridge />,
         errorElement: <RouteErrorFallback />,
         children: [
           { index: true, element: <HomePage /> },
