@@ -81,7 +81,7 @@ describe("conversation model", () => {
       id: "command-artifact-1",
       pluginId: null,
       scriptPath: null,
-      command: "ruxex-artifacts run /workspace/build.mjs",
+      command: "office-files run /workspace/build.mjs",
       cwd: "/workspace",
       processId: null,
       source: "agent",

@@ -1,8 +1,8 @@
-# Ruxex Artifacts
+# Office Files
 
-This plugin provides four agent-facing Skills — `documents`, `presentations`,
-`spreadsheets`, and `pdf` — backed by the shared bundled `ruxex-artifacts`
-runtime helper. The helper exposes Ruxex-owned JavaScript APIs for DOCX, PPTX,
+This plugin provides four agent-facing Skills — `office-documents`,
+`office-presentations`, `office-spreadsheets`, and `office-pdf` — backed by the
+shared bundled `office-files` runtime helper. The helper exposes Ruxex-owned JavaScript APIs for DOCX, PPTX,
 XLSX, and PDF creation and inspection, plus Codex-shaped `FileBlob`,
 `SpreadsheetFile`, `PresentationFile`, and `PdfDocument` facades for local file
 workflows. It also provides JSON read and validation commands for each format.
@@ -15,9 +15,10 @@ ship with the desktop package. Office and PDF rendering use the embedded Rust
 engines. CPython and Python packages are not bundled.
 
 The runtime layout, build inputs, manifest, and install location are defined in
-[`skills/RUNTIME.md`](skills/RUNTIME.md). Artifact tooling uses the bundled
-Node.js runtime and SDK through the sibling `ruxex-artifacts` launcher. Office
-and PDF previews use the embedded BetterOffice and Hayro renderers.
+[`skills/RUNTIME.md`](skills/RUNTIME.md). Office Files uses the bundled Node.js
+runtime and SDK through the sibling `office-files` launcher. Office and PDF
+previews use the embedded BetterOffice and Hayro renderers. The launcher
+delegates native file operations to the private `ruxex-artifacts-engine` binary.
 The documents Skill routes local DOCX reading and review, creation and editing,
 focused structure and accessibility audits, and core-properties metadata
 cleanup. It also includes local workflows for page rendering and comparison,

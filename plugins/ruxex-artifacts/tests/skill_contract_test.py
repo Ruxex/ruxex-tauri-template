@@ -23,11 +23,11 @@ SKILL_NAMES = {
 class ArtifactSkillContractTest(unittest.TestCase):
     def test_manifest_declares_the_artifact_plugin(self) -> None:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["name"], "ruxex-artifacts")
+        self.assertEqual(manifest["name"], "office-files")
         self.assertIn("skills", manifest)
 
     def test_exposes_codex_named_format_skills(self) -> None:
-        self.assertFalse((SKILLS_ROOT / "ruxex-artifacts/SKILL.md").exists())
+        self.assertFalse((SKILLS_ROOT / "office-files/SKILL.md").exists())
         for skill_name in SKILL_NAMES:
             skill_dir = SKILLS_ROOT / skill_name
             self.assertTrue((skill_dir / "SKILL.md").is_file())
@@ -60,7 +60,7 @@ class ArtifactSkillContractTest(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertIn("absolute path to this `SKILL.md`", skill)
-            self.assertIn('"/absolute/path/to/skill/ruxex-artifacts" run', skill)
+            self.assertIn('"/absolute/path/to/skill/office-files" run', skill)
             self.assertIn("@ruxex/artifact-tool", skill)
             self.assertIn(constructor, skill)
             self.assertIn(export_method, skill)
@@ -190,7 +190,7 @@ class ArtifactSkillContractTest(unittest.TestCase):
         ):
             with self.subTest(helper=phrase):
                 self.assertIn(phrase, skill)
-        self.assertNotIn("ruxex-artifacts python", skill)
+        self.assertNotIn("office-files python", skill)
         self.assertFalse(list((skill_dir / "scripts").glob("*.py")))
 
         for relative_path in (

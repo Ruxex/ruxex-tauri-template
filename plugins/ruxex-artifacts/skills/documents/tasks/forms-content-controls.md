@@ -7,7 +7,7 @@ Create a fillable template by authoring visible markers such as `{{ClientName}}`
 in ordinary main-body paragraphs, then wrap them:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper content-controls --action wrap-placeholders --json \
+"/absolute/path/to/skill/office-files" docx helper content-controls --action wrap-placeholders --json \
   --input "/absolute/path/template.docx" \
   --output "/absolute/path/form.docx"
 ```
@@ -32,14 +32,14 @@ controls are left unchanged. If there are no supported markers, creation fails.
 List controls:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper content-controls --action list --json \
+"/absolute/path/to/skill/office-files" docx helper content-controls --action list --json \
   --input "/absolute/path/form.docx"
 ```
 
 Fill all plain-text controls with an exact tag:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper content-controls --action fill --json \
+"/absolute/path/to/skill/office-files" docx helper content-controls --action fill --json \
   --input "/absolute/path/form.docx" \
   --output "/absolute/path/form-filled.docx" \
   --tag "ClientName" \

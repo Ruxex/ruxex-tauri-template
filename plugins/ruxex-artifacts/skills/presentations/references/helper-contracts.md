@@ -1,6 +1,6 @@
 # Helper command contracts
 
-Presentation helpers are subcommands of `ruxex-artifacts pptx helper`. They
+Presentation helpers are subcommands of `office-files pptx helper`. They
 accept absolute file paths and print JSON. Read-only operations leave the deck
 unchanged. `prepare-template-starter-deck` writes a separate output and refuses
 to overwrite an existing file.
@@ -22,4 +22,4 @@ messages and compare them with the requested output before changing a deck.
   have no `outputSlide`. Actions are reuse, adapt, rebuild, new, or omit.
 
 Helper command names and current options are listed with
-`ruxex-artifacts pptx helper list`.
+`office-files pptx helper list`.

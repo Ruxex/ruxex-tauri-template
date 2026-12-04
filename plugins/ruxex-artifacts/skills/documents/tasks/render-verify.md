@@ -9,7 +9,7 @@ The Rust helper renders DOCX pages with the embedded BetterOffice engine. It
 writes PNGs without changing the source DOCX and does not call a hosted service.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper render \
+"/absolute/path/to/skill/office-files" docx helper render \
   --input "/absolute/path/report.docx" \
   --output-dir "/absolute/path/rendered-report" \
   --dpi 150 --json

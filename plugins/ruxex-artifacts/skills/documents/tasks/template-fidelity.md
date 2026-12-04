@@ -12,7 +12,7 @@ when the request is specifically to transplant styles into another document.
 2. Capture the package inventory before authoring:
 
    ```sh
-   "/absolute/path/to/skill/ruxex-artifacts" docx helper template-fidelity snapshot \
+   "/absolute/path/to/skill/office-files" docx helper template-fidelity snapshot \
      --reference "/absolute/path/reference.docx" \
      --manifest "/absolute/path/reference-manifest.json" --json
    ```
@@ -65,7 +65,7 @@ Confirm the retained source still matches the manifest, and check the output's
 package preservation:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper template-fidelity verify \
+"/absolute/path/to/skill/office-files" docx helper template-fidelity verify \
   --reference "/absolute/path/reference.docx" \
   --manifest "/absolute/path/reference-manifest.json" \
   --input "/absolute/path/final.docx" \

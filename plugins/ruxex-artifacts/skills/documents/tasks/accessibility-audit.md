@@ -4,7 +4,7 @@ Run the local structure audit on a DOCX when its heading hierarchy, images, or
 tables matter to readers using assistive technology.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx audit --input /absolute/input.docx --json
+"/absolute/path/to/skill/office-files" docx audit --input /absolute/input.docx --json
 ```
 
 The audit reports findings for heading-level skips, images without alternative
@@ -25,7 +25,7 @@ separate copy with filename-based image alternative text and/or the first row
 of each table marked as a repeating header:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper a11y-fixes \
+"/absolute/path/to/skill/office-files" docx helper a11y-fixes \
   "/absolute/input.docx" \
   --fix_image_alt from_filename \
   --fix_table_headers first_row \

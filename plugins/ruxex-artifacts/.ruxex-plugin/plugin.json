@@ -1,11 +1,11 @@
 {
-  "name": "ruxex-artifacts",
+  "name": "office-files",
   "version": "0.1.0",
-  "description": "Create and inspect local document, presentation, spreadsheet, and PDF artifacts through the bundled Ruxex command.",
+  "description": "Create, read, inspect, validate, preview, and edit local Word, Excel, PowerPoint, CSV/TSV, and PDF files with the bundled command.",
   "skills": "./skills",
   "interface": {
-    "displayName": "Ruxex Artifacts",
-    "shortDescription": "Create and validate local artifact files",
+    "displayName": "Office Files",
+    "shortDescription": "Create and manage Word, Excel, PowerPoint, CSV/TSV, and PDF files",
     "category": "Productivity"
   }
 }

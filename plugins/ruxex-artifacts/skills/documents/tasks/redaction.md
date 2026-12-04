@@ -4,7 +4,7 @@ Use this helper to mask or replace regex matches across text runs within each
 Word paragraph. It reads the source and writes a separate DOCX.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper redact-text \
+"/absolute/path/to/skill/office-files" docx helper redact-text \
   --input "/absolute/path/source.docx" \
   --output "/absolute/path/redacted.docx" \
   --pattern "person@example.test" \

@@ -4,7 +4,7 @@ Use the read-only helper to inspect common OOXML features before editing or
 sharing a document:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper audit-features \
+"/absolute/path/to/skill/office-files" docx helper audit-features \
   --input "/absolute/path/document.docx" --json
 ```
 
@@ -25,7 +25,7 @@ security, or Word compatibility audit. It does not change the document.
 To set or clear a non-password editing restriction on a separate copy:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper protection-set \
+"/absolute/path/to/skill/office-files" docx helper protection-set \
   --input "/absolute/path/document.docx" \
   --mode readOnly \
   --output "/absolute/path/document-read-only.docx" --json
@@ -37,7 +37,7 @@ These are editing restrictions, not password protection or encryption.
 To add a classic VML text watermark to an existing referenced header:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper watermark-add \
+"/absolute/path/to/skill/office-files" docx helper watermark-add \
   --input "/absolute/path/document.docx" \
   --output "/absolute/path/document-watermarked.docx" \
   --text "CONFIDENTIAL" \
@@ -62,7 +62,7 @@ To remove detected VML text watermarks or editing protection from a separate
 copy, use:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper publishing-controls-remove \
+"/absolute/path/to/skill/office-files" docx helper publishing-controls-remove \
   --input "/absolute/path/document.docx" \
   --output "/absolute/path/document-without-watermark.docx" \
   --kind watermark --json

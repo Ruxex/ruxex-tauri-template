@@ -15,7 +15,7 @@ from pptx.util import Inches
 ROOT = Path(__file__).parents[1]
 SCRIPTS = ROOT / "skills" / "presentations" / "scripts"
 REPO_ROOT = ROOT.parent.parent
-ARTIFACT_CLI = REPO_ROOT / "target" / "debug" / "ruxex-artifacts"
+ARTIFACT_CLI = REPO_ROOT / "target" / "debug" / "office-files"
 HELPERS = {
     "inspect_template_deck.py": "inspect-template",
     "validate_template_plan.py": "validate-template-plan",
@@ -73,7 +73,7 @@ class PresentationSkillToolsTest(unittest.TestCase):
     def test_presentation_skill_has_no_python_runtime_or_helper_files(self) -> None:
         skill_root = ROOT / "skills" / "presentations"
         documents = "\n".join(path.read_text(encoding="utf-8") for path in skill_root.rglob("*.md"))
-        self.assertNotIn("ruxex-artifacts python", documents)
+        self.assertNotIn("office-files python", documents)
         self.assertFalse(list((skill_root / "scripts").glob("*.py")))
 
     def test_template_inspector_returns_slide_and_shape_inventory(self) -> None:

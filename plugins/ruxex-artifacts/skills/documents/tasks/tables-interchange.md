@@ -43,7 +43,7 @@ column widths in DXA (twentieths of a point). For example, this sets a two-colum
 table to 4000 and 5000 DXA, with a total width of 9000 DXA:
 
 ```sh
-ruxex-artifacts docx helper table-geometry-set \
+office-files docx helper table-geometry-set \
   --input "/absolute/path/report.docx" \
   --output "/absolute/path/report-table-fixed.docx" \
   --table-index 0 \
@@ -58,7 +58,7 @@ and rows whose cell count differs from the requested columns.
 To extract Word table text as separate CSV files:
 
 ```sh
-ruxex-artifacts docx helper tables-to-csv \
+office-files docx helper tables-to-csv \
   --input "/absolute/path/report.docx" \
   --output-dir "/absolute/path/tables"
 ```

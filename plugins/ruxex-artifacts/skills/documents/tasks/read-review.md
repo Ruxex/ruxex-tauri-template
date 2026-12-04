@@ -8,13 +8,13 @@ its content and structure.
 1. Validate the package:
 
    ```sh
-   "/absolute/path/to/skill/ruxex-artifacts" docx validate --input /absolute/input.docx --json
+   "/absolute/path/to/skill/office-files" docx validate --input /absolute/input.docx --json
    ```
 
 2. Read supported text and tables:
 
    ```sh
-   "/absolute/path/to/skill/ruxex-artifacts" docx read --input /absolute/input.docx --json
+   "/absolute/path/to/skill/office-files" docx read --input /absolute/input.docx --json
    ```
 
    Or use the JavaScript facade:

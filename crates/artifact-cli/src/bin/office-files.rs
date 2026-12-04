@@ -82,7 +82,7 @@ fn run_builder(args: &[OsString]) -> ExitCode {
     let Some(builder) = args.first() else {
         return print_error(
             "invalid_arguments",
-            "ruxex-artifacts run requires a builder path",
+            "office-files run requires a builder path",
         );
     };
     let (runtime, runner, engine) = if let Some(root) = package_root() {
@@ -250,7 +250,7 @@ mod tests {
     fn locates_shared_runtime_from_packaged_and_installed_skill_layouts() {
         let package = runtime_root();
         let packaged_executable =
-            package.join("ruxex-resources/vendored/skills/documents/ruxex-artifacts");
+            package.join("ruxex-resources/vendored/skills/documents/office-files");
         fs::create_dir_all(packaged_executable.parent().unwrap()).unwrap();
         fs::write(&packaged_executable, "binary").unwrap();
         assert_eq!(
@@ -262,7 +262,7 @@ mod tests {
         let installed_manifest = installed_root.join("ruxex-resources/runtime-manifest.json");
         fs::create_dir_all(installed_manifest.parent().unwrap()).unwrap();
         fs::write(installed_manifest, "{}").unwrap();
-        let installed_executable = installed_root.join("documents/ruxex-artifacts");
+        let installed_executable = installed_root.join("documents/office-files");
         fs::create_dir_all(installed_executable.parent().unwrap()).unwrap();
         fs::write(&installed_executable, "binary").unwrap();
         assert_eq!(

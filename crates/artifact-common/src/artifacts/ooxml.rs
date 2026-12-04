@@ -29,7 +29,7 @@ pub fn run_ooxml(format: &str, args: &[String]) -> Result<Value, ArtifactError> 
         "validate" => inspect_ooxml(format, cli::required_flag(&flags, "input")?),
         "create" => Err(ArtifactError::new(
             "unsupported_operation",
-            format!("{format} creation is available through `ruxex-artifacts run`"),
+            format!("{format} creation is available through `office-files run`"),
         )),
         _ => Err(ArtifactError::new(
             "invalid_arguments",

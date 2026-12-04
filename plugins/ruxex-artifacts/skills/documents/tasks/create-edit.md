@@ -10,7 +10,7 @@ Use the bundled JavaScript facade for new documents and supported local edits.
    preserve its structure and style where supported. Do not silently rebuild a
    template-based document from generic defaults.
 3. Check available operations and formatting options with
-   `"/absolute/path/to/skill/ruxex-artifacts" capabilities --json` and write a
+   `"/absolute/path/to/skill/office-files" capabilities --json` and write a
    builder that imports `Document` from `@ruxex/artifact-tool`.
 4. Add a descriptive title and an opening that explains scope and purpose,
    followed by connected paragraphs and tables only where
@@ -85,7 +85,7 @@ For text substitutions that should preserve the original DOCX package and run
 formatting, use the targeted OOXML replacement helper:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper text-replace \
+"/absolute/path/to/skill/office-files" docx helper text-replace \
   --input "/absolute/path/source.docx" \
   --output "/absolute/path/source-edited.docx" \
   --replace "draft=final" --json
@@ -119,7 +119,7 @@ existing DOCX package, pass a JSON operation list to the Rust helper:
 ```
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper content-edit \
+"/absolute/path/to/skill/office-files" docx helper content-edit \
   --input "/absolute/path/source.docx" \
   --output "/absolute/path/source-edited.docx" \
   --operations-file "/absolute/path/operations.json" --json

@@ -76,16 +76,16 @@ fn write_minimal_docx(path: &Path) {
 }
 
 fn run_helper(args: &[&str]) -> Value {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_ruxex-artifacts"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_office-files"));
     command.args(args);
     command.env("RUXEX_RUNTIME_ROOT", "");
     if let Some(path) = std::env::var_os("RUXEX_TEST_PATH") {
         command.env("PATH", path);
     }
-    let result = command.output().expect("run ruxex-artifacts");
+    let result = command.output().expect("run office-files");
     assert!(
         result.status.success(),
-        "ruxex-artifacts failed: {}\n{}",
+        "office-files failed: {}\n{}",
         String::from_utf8_lossy(&result.stdout),
         String::from_utf8_lossy(&result.stderr)
     );

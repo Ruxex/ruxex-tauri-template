@@ -6,8 +6,8 @@ license = "Apache-2.0"
 publish = false
 
 [[bin]]
-name = "ruxex-artifacts"
-path = "src/bin/ruxex-artifacts.rs"
+name = "office-files"
+path = "src/bin/office-files.rs"
 
 [dependencies]
 ruxex-artifact-engine = { path = "../artifact-engine" }

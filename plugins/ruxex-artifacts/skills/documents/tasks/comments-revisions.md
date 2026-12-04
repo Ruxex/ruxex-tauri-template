@@ -7,11 +7,11 @@ write a new output document for edits and preserve the input.
 Inspect comments or revisions:
 
 ```sh
-ruxex-artifacts docx helper inspect-review-markup \
+office-files docx helper inspect-review-markup \
   --input "/absolute/path/review.docx" \
   --kind comments --json
 
-ruxex-artifacts docx helper inspect-review-markup \
+office-files docx helper inspect-review-markup \
   --input "/absolute/path/review.docx" \
   --kind revisions --json
 ```
@@ -23,7 +23,7 @@ semantic review of revision order.
 Add a comment to a zero-based paragraph index:
 
 ```sh
-ruxex-artifacts docx helper comments-add \
+office-files docx helper comments-add \
   --input "/absolute/path/review.docx" \
   --output "/absolute/path/review-commented.docx" \
   --paragraph-index 4 \
@@ -36,7 +36,7 @@ makes matching case-insensitive, and `--require-all` fails if any requested
 substring is missing:
 
 ```sh
-ruxex-artifacts docx helper comments-add \
+office-files docx helper comments-add \
   --input "/absolute/path/review.docx" \
   --output "/absolute/path/review-commented.docx" \
   --add "Risk table=Please double-check these values." \
@@ -46,7 +46,7 @@ ruxex-artifacts docx helper comments-add \
 Update, resolve, or strip classic comments with `comments-manage`:
 
 ```sh
-ruxex-artifacts docx helper comments-manage \
+office-files docx helper comments-manage \
   --input "/absolute/path/review.docx" \
   --output "/absolute/path/review-updated.docx" \
   --operation update --id 0 --text "Please verify the date." --json
@@ -61,7 +61,7 @@ comments are not fully managed.
 Extract classic comment text and paragraph anchors to JSON:
 
 ```sh
-ruxex-artifacts docx helper comments-extract \
+office-files docx helper comments-extract \
   --input "/absolute/path/review.docx" \
   --output-json "/absolute/path/review-comments.json" --json
 ```
@@ -74,7 +74,7 @@ write a JSON patch file keyed by comment id:
 ```
 
 ```sh
-ruxex-artifacts docx helper comments-apply-patches \
+office-files docx helper comments-apply-patches \
   --input "/absolute/path/review.docx" \
   --patch-json "/absolute/path/comment-patches.json" \
   --output "/absolute/path/review-patched.docx" --json
@@ -86,7 +86,7 @@ spans.
 Accept or reject simple tracked-change wrappers into a separate output:
 
 ```sh
-ruxex-artifacts docx helper tracked-process \
+office-files docx helper tracked-process \
   --input "/absolute/path/review.docx" \
   --output "/absolute/path/review-accepted.docx" \
   --operation accept --json
@@ -101,7 +101,7 @@ wrappers; it is not a complete Word revision engine.
 To add tracked text replacements, pass one or more `OLD=NEW` values:
 
 ```sh
-ruxex-artifacts docx helper tracked-add-replacements \
+office-files docx helper tracked-add-replacements \
   --input "/absolute/path/review.docx" \
   --output "/absolute/path/review-with-changes.docx" \
   --replace "draft=final" --author "Reviewer" --json

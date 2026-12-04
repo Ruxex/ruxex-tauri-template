@@ -298,7 +298,7 @@ def validate_package(
         "ruxex-package.json",
         "bin/ruxex-code-mode-host",
         "ruxex-path/rg",
-        "ruxex-path/ruxex-artifacts",
+        "ruxex-path/office-files",
         "ruxex-path/ruxex-artifacts-engine",
         *[
             f"ruxex-path/{asset['binary']}"
@@ -333,7 +333,7 @@ def validate_package(
         *[
             f"ruxex-resources/vendored/skills/{name}/{relative}"
             for name in ("documents", "presentations", "spreadsheets", "pdf")
-            for relative in ("SKILL.md", "agents/ruxex.yaml", "ruxex-artifacts")
+            for relative in ("SKILL.md", "agents/ruxex.yaml", "office-files")
         ],
     ]
     if not desktop_host:
@@ -344,7 +344,7 @@ def validate_package(
         "bin/ruxex",
         "bin/ruxex-code-mode-host",
         "ruxex-path/rg",
-        "ruxex-path/ruxex-artifacts",
+        "ruxex-path/office-files",
         "ruxex-path/ruxex-artifacts-engine",
         *[
             f"ruxex-path/{asset['binary']}"
@@ -352,7 +352,7 @@ def validate_package(
         ],
         "ruxex-resources/node/bin/node",
         *[
-            f"ruxex-resources/vendored/skills/{name}/ruxex-artifacts"
+            f"ruxex-resources/vendored/skills/{name}/office-files"
             for name in ("documents", "presentations", "spreadsheets", "pdf")
         ],
     }
@@ -413,7 +413,7 @@ def main() -> None:
     )
     parser.add_argument("--code-mode-host", type=Path)
     parser.add_argument("--rg", type=Path, default=discover_tool("rg"))
-    parser.add_argument("--artifact-tools", type=Path, default=discover_tool("ruxex-artifacts"))
+    parser.add_argument("--artifact-tools", type=Path, default=discover_tool("office-files"))
     parser.add_argument("--artifact-runtime", type=Path)
     parser.add_argument("--artifact-engine", type=Path)
     parser.add_argument("--bwrap", type=Path, default=discover_tool("bwrap"))
@@ -474,7 +474,7 @@ def main() -> None:
     if args.rg is None:
         raise SystemExit("missing rg: install ripgrep or pass --rg")
     if args.artifact_tools is None:
-        raise SystemExit("missing ruxex-artifacts: build it or pass --artifact-tools")
+        raise SystemExit("missing office-files: build it or pass --artifact-tools")
     if sys.platform == "linux" and args.bwrap is None:
         raise SystemExit("missing bwrap: install bubblewrap or pass --bwrap")
     browser_tool_binaries = download_browser_tools(args.target)
@@ -497,7 +497,7 @@ def main() -> None:
         copy_executable(args.ruxex_bin, output / "bin/ruxex")
     copy_executable(args.code_mode_host, output / "bin/ruxex-code-mode-host")
     copy_executable(args.rg, output / "ruxex-path/rg")
-    copy_executable(args.artifact_tools, output / "ruxex-path/ruxex-artifacts")
+    copy_executable(args.artifact_tools, output / "ruxex-path/office-files")
     copy_executable(args.artifact_engine, output / "ruxex-path/ruxex-artifacts-engine")
     browser_assets = browser_tool_assets_for_target(args.target)
     for name, content in browser_tool_binaries.items():
@@ -534,7 +534,7 @@ def main() -> None:
     for name in ("documents", "presentations", "spreadsheets", "pdf"):
         copy_executable(
             args.artifact_tools,
-            output / f"ruxex-resources/vendored/skills/{name}/ruxex-artifacts",
+            output / f"ruxex-resources/vendored/skills/{name}/office-files",
         )
     if args.bwrap is not None:
         copy_executable(args.bwrap, output / "ruxex-resources/bwrap")

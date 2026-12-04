@@ -6,7 +6,7 @@ use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn binary() -> &'static str {
-    env!("CARGO_BIN_EXE_ruxex-artifacts")
+    env!("CARGO_BIN_EXE_office-files")
 }
 
 fn temp_dir(label: &str) -> PathBuf {
@@ -14,7 +14,7 @@ fn temp_dir(label: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .expect("clock is after unix epoch")
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("ruxex-artifacts-{label}-{suffix}"));
+    let path = std::env::temp_dir().join(format!("office-files-{label}-{suffix}"));
     fs::create_dir_all(&path).expect("temporary directory is writable");
     path
 }

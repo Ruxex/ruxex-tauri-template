@@ -138,7 +138,7 @@ crate (published or kept in your application workspace).
 
 The Tauri application bundles a platform-specific `ruxex-package` containing
 the Ruxex executable, the code-mode host, ripgrep, the bundled
-`ruxex-artifacts` launcher and engine, the Node.js/JS artifact runtime, and
+`office-files` launcher, the Rust artifact engine, the Node.js/JS runtime, and
 the platform sandbox helper where applicable.
 This template repository does not include or publish platform-specific
 runtime binaries or Rusty V8 artifacts; staging is an explicit local or CI
@@ -302,7 +302,7 @@ Ruxex CLI executable is not required:
 make release
 ```
 
-`rg` and `ruxex-artifacts` are discovered or built by the release target; the
+`rg` and `office-files` are discovered or built by the release target; the
 artifact engine is built by the target as well. Run the command on the platform
 and architecture you intend to package. For macOS, the staged AgentBrowser and
 Moli executables and the Tauri app bundle receive ad-hoc signatures. This

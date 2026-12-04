@@ -515,13 +515,13 @@ fn install_or_update_development_artifact_tools_at(
     target_dir: &Path,
 ) -> Result<(), String> {
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
-    let cli_source = target_dir.join(format!("ruxex-artifacts{executable_suffix}"));
+    let cli_source = target_dir.join(format!("office-files{executable_suffix}"));
     let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
     if cli_source.is_file() {
         for name in VENDORED_SKILL_NAMES {
             let destination = skills_dir
                 .join(name)
-                .join(format!("ruxex-artifacts{executable_suffix}"));
+                .join(format!("office-files{executable_suffix}"));
             reject_symlink(&destination)?;
             fs::copy(&cli_source, &destination).map_err(|error| {
                 format!(
@@ -1218,14 +1218,14 @@ mod tests {
         let runtime_marker = skills.join("ruxex-resources/install-sentinel");
         fs::write(&runtime_marker, "preserved").unwrap();
         fs::create_dir_all(&target).unwrap();
-        fs::write(target.join("ruxex-artifacts"), "launcher").unwrap();
+        fs::write(target.join("office-files"), "launcher").unwrap();
         fs::write(target.join("ruxex-artifacts-engine"), "engine").unwrap();
 
         install_or_update_development_artifact_tools_at(&skills, &development_resources, &target)
             .unwrap();
 
         assert_eq!(
-            fs::read_to_string(skills.join("presentations/ruxex-artifacts")).unwrap(),
+            fs::read_to_string(skills.join("presentations/office-files")).unwrap(),
             "launcher"
         );
         assert_eq!(

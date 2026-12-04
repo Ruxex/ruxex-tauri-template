@@ -342,7 +342,7 @@ The local evaluator supports the database functions `DAVERAGE`, `DCOUNT`, `DCOUN
 ## Render previews
 
 ```js
-const preview = await workbook.render({ sheetName: "Summary", autoCrop: "all", scale: 1, format: "png" });
+const preview = await workbook.render({ sheetName: "Summary", scale: 1, format: "png" });
 ```
 
 This uses the embedded BetterOffice Rust engine and returns a PNG `Blob`. `format` may be omitted or set to "png"; other formats are rejected. Pass `range: "B2:E12"` to render up to 100,000 selected cells with direct formatting; the temporary preview copy does not modify the workbook and omits formula text, tables, conditional formatting, charts, images, shapes, and sparklines. The selected worksheet’s used range is rendered; `autoCrop: "all"` remains accepted for compatibility and has no additional effect. General print-area and pagination settings are not exposed.

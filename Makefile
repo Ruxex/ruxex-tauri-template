@@ -69,7 +69,7 @@ install:
 	uv sync --project plugins/ruxex-artifacts/tests --locked
 	cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 	cargo build --locked --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --manifest-path crates/artifact-cli/Cargo.toml --bin office-files
 	$(UV_PYTHON) scripts/prepare_artifact_runtime.py \
 		--output target/development-artifact-runtime/ruxex-resources
 	./scripts/run-with-rusty-v8.sh --download-only
@@ -156,7 +156,7 @@ rust-build-artifact-engine:
 
 rust-build-artifact-runtime:
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin office-files
 
 rust-test-artifact-engine:
 	cargo test --locked --manifest-path crates/artifact-engine/Cargo.toml
@@ -194,14 +194,14 @@ release:
 	pnpm install --frozen-lockfile
 	$(UV_PYTHON) scripts/build_code_mode_host.py --output target/dependencies/ruxex-code-mode-host
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
-	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin ruxex-artifacts
+	cargo build --locked --release --manifest-path crates/artifact-cli/Cargo.toml --bin office-files
 	$(UV_PYTHON) scripts/prepare_artifact_runtime.py --output target/artifact-runtime
 	$(UV_PYTHON) scripts/stage-ruxex-package.py \
 		--output src-tauri/resources/ruxex-package \
 		--desktop-host \
 		--code-mode-host target/dependencies/ruxex-code-mode-host \
 		--artifact-runtime target/artifact-runtime \
-		--artifact-tools target/release/ruxex-artifacts \
+		--artifact-tools target/release/office-files \
 		--artifact-engine target/release/ruxex-artifacts-engine
 	RUXEX_RUNTIME_ROOT="$(CURDIR)/src-tauri/resources/ruxex-package/ruxex-resources" \
 		$(MAKE) rust-test-docx-render-integration

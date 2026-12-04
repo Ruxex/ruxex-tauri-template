@@ -5,7 +5,7 @@ use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn binary() -> &'static str {
-    env!("CARGO_BIN_EXE_ruxex-artifacts")
+    env!("CARGO_BIN_EXE_office-files")
 }
 
 fn temp_dir(label: &str) -> PathBuf {

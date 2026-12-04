@@ -27,7 +27,7 @@ resolves it relative to its own directory as `../RUNTIME.md`.
 
 ## Invoking the runtime
 
-- Run JavaScript builders with the Skill's sibling `ruxex-artifacts run`
+- Run JavaScript builders with the Skill's sibling `office-files run`
   command. It uses the packaged Node.js executable, module tree, Ruxex API, and
   artifact engine.
 - Use the bundled Rust artifact engine for Office and PDF rendering. Do not

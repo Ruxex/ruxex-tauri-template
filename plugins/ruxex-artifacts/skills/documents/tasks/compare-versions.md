@@ -4,7 +4,7 @@ Use the Rust helper to compare extracted main-document text and corresponding
 rendered page images. The source files are read-only.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper compare \
+"/absolute/path/to/skill/office-files" docx helper compare \
   --before "/absolute/path/before.docx" \
   --after "/absolute/path/after.docx" \
   --output-dir "/absolute/path/comparison" \

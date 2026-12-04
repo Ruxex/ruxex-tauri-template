@@ -8,7 +8,7 @@ Use metadata scrubbing when a DOCX is leaving a private working context and its
 standard document properties should not identify the author or editing history.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx privacy-scrub \
+"/absolute/path/to/skill/office-files" docx privacy-scrub \
   --input /absolute/input.docx \
   --output /absolute/output.docx \
   --json
@@ -27,7 +27,7 @@ To remove Word revision-session IDs (`w:rsid*` attributes) from the main
 document, headers, footers, footnotes, and endnotes, make a separate copy with:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper rsid-strip \
+"/absolute/path/to/skill/office-files" docx helper rsid-strip \
   --input "/absolute/input.docx" \
   --output "/absolute/without-rsid.docx" --json
 ```

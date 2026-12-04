@@ -2,7 +2,7 @@
 
 Create editable local PPTX files with `@ruxex/artifact-tool`. Use CSS pixels at
 96 DPI for positions and font sizes. Run the builder through the bundled
-`ruxex-artifacts run` command.
+`office-files run` command.
 
 ```js
 import { Presentation, PresentationFile } from "@ruxex/artifact-tool";

@@ -8,7 +8,7 @@ to edit a copy and verify package preservation.
 Create a style inventory without copying personal document properties:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper distill-template \
+"/absolute/path/to/skill/office-files" docx helper distill-template \
   --input "/absolute/path/reference.dotx" \
   --output "/absolute/path/template-style-guide.md" --json
 ```
@@ -16,7 +16,7 @@ Create a style inventory without copying personal document properties:
 Apply template styles and theme assets to a DOCX copy:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper template-styles-apply \
+"/absolute/path/to/skill/office-files" docx helper template-styles-apply \
   --template "/absolute/path/reference.dotx" \
   --input "/absolute/path/draft.docx" \
   --output "/absolute/path/draft-styled.docx" --json

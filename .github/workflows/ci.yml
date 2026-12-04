@@ -153,5 +153,5 @@ jobs:
             --node-modules node_modules \
             --artifact-sdk artifact-tool \
             --native-runtime "$RUNNER_TEMP/ruxex-artifact-runtime" \
-            --artifact-cli target/release/ruxex-artifacts \
+            --artifact-cli target/release/office-files \
             --artifact-engine target/release/ruxex-artifacts-engine

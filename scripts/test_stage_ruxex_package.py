@@ -206,7 +206,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(paths["rg"]),
                     "--artifact-tools",
-                    str(paths["ruxex-artifacts"]),
+                    str(paths["office-files"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -298,7 +298,7 @@ class StageRuxexPackageTest(unittest.TestCase):
         inputs = root / "inputs"
         inputs.mkdir()
         paths = {}
-        for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "ruxex-artifacts"):
+        for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "office-files"):
             path = inputs / name
             path.write_text(name, encoding="utf-8")
             path.chmod(0o755)
@@ -311,7 +311,7 @@ class StageRuxexPackageTest(unittest.TestCase):
             root = Path(temporary)
             inputs = root / "inputs"
             inputs.mkdir()
-            for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "ruxex-artifacts"):
+            for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "office-files"):
                 path = inputs / name
                 path.write_text(name, encoding="utf-8")
                 path.chmod(0o755)
@@ -334,7 +334,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(inputs / "rg"),
                     "--artifact-tools",
-                    str(inputs / "ruxex-artifacts"),
+                    str(inputs / "office-files"),
                     "--artifact-runtime",
                     str(resources["artifact-runtime"]),
                     "--artifact-engine",
@@ -365,7 +365,7 @@ class StageRuxexPackageTest(unittest.TestCase):
 
             tools = root / "tools"
             tools.mkdir()
-            for name in ("rg", "bwrap", "ruxex-artifacts"):
+            for name in ("rg", "bwrap", "office-files"):
                 path = tools / name
                 path.write_text(name, encoding="utf-8")
                 path.chmod(0o755)
@@ -401,7 +401,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     os.environ["PATH"] = old_path
 
             self.assertTrue((output / "ruxex-path/rg").is_file())
-            self.assertTrue((output / "ruxex-path/ruxex-artifacts").is_file())
+            self.assertTrue((output / "ruxex-path/office-files").is_file())
             self.assertTrue((output / "ruxex-resources/bwrap").is_file())
 
     def test_stages_layout_consumed_by_install_context(self) -> None:
@@ -409,7 +409,7 @@ class StageRuxexPackageTest(unittest.TestCase):
             root = Path(temporary)
             inputs = root / "inputs"
             inputs.mkdir()
-            for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "ruxex-artifacts"):
+            for name in ("ruxex", "ruxex-code-mode-host", "rg", "bwrap", "office-files"):
                 path = inputs / name
                 path.write_text(name, encoding="utf-8")
                 path.chmod(0o755)
@@ -429,7 +429,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(inputs / "rg"),
                     "--artifact-tools",
-                    str(inputs / "ruxex-artifacts"),
+                    str(inputs / "office-files"),
                     "--artifact-runtime",
                     str(resources["artifact-runtime"]),
                     "--artifact-engine",
@@ -456,7 +456,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-package.json",
                     "ruxex-path",
                     "ruxex-path/rg",
-                    "ruxex-path/ruxex-artifacts",
+                    "ruxex-path/office-files",
                     "ruxex-path/ruxex-artifacts-engine",
                     "ruxex-path/agent-browser",
                     "ruxex-path/moli",
@@ -507,7 +507,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/documents/agents",
                     "ruxex-resources/vendored/skills/documents/agents/ruxex.yaml",
                     "ruxex-resources/vendored/skills/documents/assets/word-skill.svg",
-                    "ruxex-resources/vendored/skills/documents/ruxex-artifacts",
+                    "ruxex-resources/vendored/skills/documents/office-files",
                     "ruxex-resources/vendored/skills/documents/tasks",
                     "ruxex-resources/vendored/skills/documents/tasks/accessibility-audit.md",
                     "ruxex-resources/vendored/skills/documents/tasks/advanced-ooxml.md",
@@ -519,7 +519,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/pdf/agents",
                     "ruxex-resources/vendored/skills/pdf/agents/ruxex.yaml",
                     "ruxex-resources/vendored/skills/pdf/assets/pdf-skill.svg",
-                    "ruxex-resources/vendored/skills/pdf/ruxex-artifacts",
+                    "ruxex-resources/vendored/skills/pdf/office-files",
                     "ruxex-resources/vendored/skills/presentations",
                     "ruxex-resources/vendored/skills/presentations/SKILL.md",
                     "ruxex-resources/vendored/skills/presentations/agents",
@@ -532,7 +532,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/presentations/references/design-guidance.md",
                     "ruxex-resources/vendored/skills/presentations/references/finalization.md",
                     "ruxex-resources/vendored/skills/presentations/references/template-workflow.md",
-                    "ruxex-resources/vendored/skills/presentations/ruxex-artifacts",
+                    "ruxex-resources/vendored/skills/presentations/office-files",
                     "ruxex-resources/vendored/skills/spreadsheets",
                     "ruxex-resources/vendored/skills/spreadsheets/SKILL.md",
                     "ruxex-resources/vendored/skills/spreadsheets/agents",
@@ -548,7 +548,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/spreadsheets/references",
                     "ruxex-resources/vendored/skills/spreadsheets/references/read_only_qna.md",
                     "ruxex-resources/vendored/skills/spreadsheets/references/workbook_design.md",
-                    "ruxex-resources/vendored/skills/spreadsheets/ruxex-artifacts",
+                    "ruxex-resources/vendored/skills/spreadsheets/office-files",
                     "ruxex-resources/vendored/skills/spreadsheets/style_guidelines.md",
                     "ruxex-resources/vendored/skills/spreadsheets/workflows",
                     "ruxex-resources/vendored/skills/spreadsheets/workflows/create_workflows.md",
@@ -605,7 +605,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(paths["rg"]),
                     "--artifact-tools",
-                    str(paths["ruxex-artifacts"]),
+                    str(paths["office-files"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -662,7 +662,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(paths["rg"]),
                     "--artifact-tools",
-                    str(paths["ruxex-artifacts"]),
+                    str(paths["office-files"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",
@@ -682,7 +682,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                 "bin/ruxex",
                 "bin/ruxex-code-mode-host",
                 "ruxex-path/rg",
-                "ruxex-path/ruxex-artifacts",
+                "ruxex-path/office-files",
                 "ruxex-path/ruxex-artifacts-engine",
                 "ruxex-path/agent-browser",
                 "ruxex-path/moli",
@@ -699,7 +699,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"
                     for name in ("documents", "presentations", "spreadsheets", "pdf")
-                    for relative in ("SKILL.md", "agents/ruxex.yaml", "ruxex-artifacts")
+                    for relative in ("SKILL.md", "agents/ruxex.yaml", "office-files")
                 ],
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"
@@ -764,7 +764,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            with self.assertRaisesRegex(SystemExit, "missing ruxex-path/ruxex-artifacts"):
+            with self.assertRaisesRegex(SystemExit, "missing ruxex-path/office-files"):
                 MODULE.validate_package(root, "0.1.0", "x86_64-unknown-linux-gnu")
 
     def test_refuses_to_stage_into_the_filesystem_root(self) -> None:
@@ -784,7 +784,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "--rg",
                     str(paths["rg"]),
                     "--artifact-tools",
-                    str(paths["ruxex-artifacts"]),
+                    str(paths["office-files"]),
                     "--artifact-runtime",
                     str(paths["artifact-runtime"]),
                     "--artifact-engine",

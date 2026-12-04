@@ -29,13 +29,13 @@ Do not run these recalculation checks on an imported workbook when doing so coul
 ## Check charts and visual output
 
 - Check chart series names, categories, value ranges, category/series alignment, and point counts before export. Keep missing values blank and preserve relevant baselines.
-- Review the full selected worksheet with `Workbook.render({sheetName, autoCrop: "all"})` when the bundled renderer is available. Without `autoCrop: "all"`, rendering covers only the first printed page. Print-area and pagination controls are not exposed. If the renderer is unavailable, state that visual review could not be performed.
+- Review the selected worksheet's used range with `Workbook.render({sheetName})` when the bundled renderer is available. `autoCrop: "all"` is accepted for compatibility and has no effect. A `range` preview is bounded and shows cell values and direct formatting, but omits formula text, tables, conditional formatting, charts, images, shapes, and sparklines. Print-area and pagination controls are not exposed. If the renderer is unavailable, state that visual review could not be performed.
 - Check titles, units, number formats, clipping, wrapping, and chart labels at a useful zoom. Fix issues within the authorized scope and supported format controls.
 
 ## Validate the saved file
 
 - Export only if `workbook.lossyFeatures` is empty and the workbook's required content can safely pass through the Ruxex import/export boundary. `SpreadsheetFile.exportXlsx()` refuses detected lossy exports before it creates an output file.
-- Run `"/absolute/path/to/skill/ruxex-artifacts" xlsx validate --input /absolute/path/report.xlsx --json` on the saved file.
+- Run `"/absolute/path/to/skill/office-files" xlsx validate --input /absolute/path/report.xlsx --json` on the saved file.
 - Treat validation as a structural file check. It does not prove that formulas calculate correctly, charts render correctly, styles or images were preserved, or the target spreadsheet application behaves as intended.
 - Inspect the saved file or open it in the intended application when an affected feature or export concern requires that check. Report any engine or visual checks that could not be performed.
 

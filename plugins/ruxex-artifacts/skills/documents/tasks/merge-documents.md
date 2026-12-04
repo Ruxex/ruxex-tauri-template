@@ -3,7 +3,7 @@
 Append text paragraphs from one document to the end of a base DOCX:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper merge-text \
+"/absolute/path/to/skill/office-files" docx helper merge-text \
   --base "/absolute/path/base.docx" \
   --append "/absolute/path/appendix.docx" \
   --output "/absolute/path/combined.docx" --json
@@ -15,7 +15,7 @@ paragraph and table body elements with no relationship-backed content, use the
 OOXML append helper:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper merge-append \
+"/absolute/path/to/skill/office-files" docx helper merge-append \
   --base "/absolute/path/base.docx" \
   --append "/absolute/path/appendix.docx" \
   --output "/absolute/path/combined.docx" --json

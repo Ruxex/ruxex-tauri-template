@@ -5,7 +5,7 @@ heading style usage, and inventory explicitly assigned fonts before applying a
 template or normalizing a document.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper style-lint \
+"/absolute/path/to/skill/office-files" docx helper style-lint \
   --input "/absolute/path/report.docx" --json
 ```
 
@@ -22,7 +22,7 @@ document using Ruxex's supported authoring options.
 To clear direct run formatting overrides, write a separate copy:
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" docx helper style-normalize \
+"/absolute/path/to/skill/office-files" docx helper style-normalize \
   --input "/absolute/path/report.docx" \
   --output "/absolute/path/report-normalized.docx" --json
 ```

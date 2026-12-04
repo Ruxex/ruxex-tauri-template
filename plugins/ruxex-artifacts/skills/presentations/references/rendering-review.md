@@ -5,11 +5,11 @@ authoring. Use the `render-slides` helper after export to review the actual PPTX
 package through the embedded BetterOffice Rust renderer.
 
 ```sh
-"/absolute/path/to/skill/ruxex-artifacts" pptx helper render-slides \
+"/absolute/path/to/skill/office-files" pptx helper render-slides \
   --input "/absolute/path/to/review.pptx" \
   --output-dir "/absolute/path/to/private-review"
 
-"/absolute/path/to/skill/ruxex-artifacts" pptx helper make-contact-sheet \
+"/absolute/path/to/skill/office-files" pptx helper make-contact-sheet \
   --image "/absolute/path/to/private-review/slide-001.png" \
   --image "/absolute/path/to/private-review/slide-002.png" \
   --output "/absolute/path/to/private-review/contact-sheet.png"
