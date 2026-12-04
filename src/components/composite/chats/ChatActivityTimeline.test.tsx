@@ -615,6 +615,8 @@ describe("ChatActivityTimeline", () => {
     );
 
     const timeline = screen.getByRole("region", { name: "Chat activity" });
+    const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
+    expect(replySpace?.classList.contains("h-8")).toBe(true);
     setScrollMetrics(timeline, {
       clientHeight: 400,
       scrollHeight: 1000,
@@ -649,6 +651,7 @@ describe("ChatActivityTimeline", () => {
     const initialItems = [viewItem("message-1", "agentMessage", "Older reply", "message")];
     const { rerender } = render(<ChatActivityTimeline {...timelineProps(initialItems)} />);
     const timeline = screen.getByRole("region", { name: "Chat activity" });
+    const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
     setScrollMetrics(timeline, {
       clientHeight: 600,
       scrollHeight: 1000,
@@ -662,7 +665,19 @@ describe("ChatActivityTimeline", () => {
     );
 
     expect(timeline.scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 0 });
-    expect(timeline.querySelector<HTMLElement>("[data-reply-space]")?.style.height).toBe("200px");
+    expect(replySpace?.style.height).toBe("200px");
+
+    rerender(
+      <ChatActivityTimeline
+        {...timelineProps([
+          ...initialItems,
+          viewItem("message-2", "userMessage", "New request", "message"),
+          viewItem("message-3", "agentMessage", "Reply complete", "message"),
+        ])}
+      />,
+    );
+
+    expect(replySpace?.style.height).toBe("32px");
   });
 
   it("does not scroll to a new reply while the user is reading history", () => {

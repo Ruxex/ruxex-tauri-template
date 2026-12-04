@@ -4,6 +4,7 @@ import type { PendingServerRequest } from "@/app-server/event-reducer";
 import type { ConversationViewItem } from "@/components/feature/conversation/conversation-model";
 
 const BOTTOM_TOLERANCE_PX = 24;
+const MIN_REPLY_SPACE_PX = 32;
 
 function scrollContainerFor(timeline: HTMLElement): HTMLElement {
   return timeline.closest<HTMLElement>("[data-conversation-scroll]") ?? timeline;
@@ -68,7 +69,10 @@ export function useTimelineAutoScroll({
       const currentReplySpace = Number.parseFloat(replySpace.style.height) || 0;
       const maxScrollWithoutReplySpace =
         scrollContainer.scrollHeight - currentReplySpace - scrollContainer.clientHeight;
-      const remainingReplySpace = Math.max(0, scrollContainer.scrollTop - maxScrollWithoutReplySpace);
+      const remainingReplySpace = Math.max(
+        MIN_REPLY_SPACE_PX,
+        scrollContainer.scrollTop - maxScrollWithoutReplySpace,
+      );
       replySpace.style.height = `${remainingReplySpace}px`;
     }
   }, [items, liveStatus, timelineRef]);

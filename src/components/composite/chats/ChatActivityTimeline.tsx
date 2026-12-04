@@ -140,7 +140,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
         />
       ))}
       {showActiveIndicator && <WorkingIndicator active bubble label={workingLabel} />}
-      <div aria-hidden="true" data-reply-space="true" />
+      <div aria-hidden="true" className="h-8" data-reply-space="true" />
       {visibleItems.length === 0 &&
         pendingRequests.length === 0 &&
         !isBusy &&
