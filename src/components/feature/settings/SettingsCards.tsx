@@ -13,3 +13,4 @@ export { ThemeColorsCard } from "./ThemeColorsCard";
 export { TerminalSessionCard } from "./TerminalSessionCard";
 export { TypographyCard } from "./TypographyCard";
 export { UiPreferencesCard } from "./UiPreferencesCard";
+export { WorkbenchBackgroundCard } from "./WorkbenchBackgroundCard";

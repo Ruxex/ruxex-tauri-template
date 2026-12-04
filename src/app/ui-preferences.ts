@@ -1,7 +1,8 @@
 import { createContext, createElement, type ReactNode, useContext, useCallback, useEffect, useState } from "react";
 
 import { i18n, resolveUiLanguage } from "./i18n";
-import { detectEditorCommand } from "@/platform/native";
+import { detectEditorCommand, readImageFile } from "@/platform/native";
+import { isTauri } from "@tauri-apps/api/core";
 
 import {
   applyUiTheme,
@@ -17,7 +18,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 11;
+const UI_PREFERENCES_VERSION = 12;
 
 export type UiLanguage = "system" | "en" | "ja";
 export const UI_FONT_SIZE_MIN = 10;
@@ -76,6 +77,7 @@ export type UiPreferences = {
   uiFontFamily: UiFontFamily;
   uiZoom: number;
   goblinEffects: boolean;
+  workbenchBackgroundImagePath: string | null;
 };
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -91,6 +93,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   uiFontFamily: DEFAULT_FONT_FAMILY,
   uiZoom: DEFAULT_UI_ZOOM,
   goblinEffects: true,
+  workbenchBackgroundImagePath: null,
 };
 
 export type UiPreferencePatch = Partial<Omit<UiPreferences, "version">>;
@@ -129,6 +132,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 8 &&
         parsed.version !== 9 &&
         parsed.version !== 10 &&
+        parsed.version !== 11 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -180,6 +184,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       uiFontFamily: readFontFamily(parsed.uiFontFamily, DEFAULT_UI_PREFERENCES.uiFontFamily),
       uiZoom: clampUiZoom(typeof parsed.uiZoom === "number" ? parsed.uiZoom : DEFAULT_UI_PREFERENCES.uiZoom),
       goblinEffects: readBoolean(parsed.goblinEffects, DEFAULT_UI_PREFERENCES.goblinEffects),
+      workbenchBackgroundImagePath: readImagePath(parsed.workbenchBackgroundImagePath),
     };
   } catch {
     return DEFAULT_UI_PREFERENCES;
@@ -214,6 +219,10 @@ function readFontFamily(value: unknown, fallback: UiFontFamily): UiFontFamily {
 
 function readEditorCommand(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, 1024) : "";
+}
+
+function readImagePath(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 4096) : null;
 }
 
 function readThemeColors(value: unknown): UiThemeColors {
@@ -301,6 +310,34 @@ function useStoredUiPreferences(): UiPreferencesContextValue {
     document.documentElement.style.setProperty("--ruxex-chat-font-family", preferences.chatFontFamily);
     document.documentElement.style.zoom = `${preferences.uiZoom}%`;
   }, [preferences]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    let active = true;
+    root.dataset.workbenchBackground = "disabled";
+    root.style.removeProperty("--ruxex-workbench-background-image");
+
+    if (!preferences.workbenchBackgroundImagePath || !isTauri()) {
+      return () => {
+        active = false;
+      };
+    }
+
+    void readImageFile(preferences.workbenchBackgroundImagePath)
+      .then((dataUrl) => {
+        if (active) {
+          root.style.setProperty("--ruxex-workbench-background-image", `url("${dataUrl}")`);
+          root.dataset.workbenchBackground = "enabled";
+        }
+      })
+      .catch(() => {
+        // Keep the saved path so the user can remove or replace an unavailable file.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [preferences.workbenchBackgroundImagePath]);
 
   useEffect(() => {
     const applyLanguage = () => {

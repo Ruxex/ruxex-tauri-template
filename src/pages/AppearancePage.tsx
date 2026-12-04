@@ -6,7 +6,12 @@ import {
   DEFAULT_UI_ZOOM,
   useUiPreferences,
 } from "@/app/ui-preferences";
-import { ThemeColorsCard, TypographyCard, UiPreferencesCard } from "@/components/feature/settings/SettingsCards";
+import {
+  ThemeColorsCard,
+  TypographyCard,
+  UiPreferencesCard,
+  WorkbenchBackgroundCard,
+} from "@/components/feature/settings/SettingsCards";
 
 export function AppearancePage() {
   const { t } = useTranslation("settings");
@@ -32,6 +37,10 @@ export function AppearancePage() {
           update({ theme: { ...preferences.theme, colors } });
         }}
         preset={preferences.theme.preset ?? "system"}
+      />
+      <WorkbenchBackgroundCard
+        imagePath={preferences.workbenchBackgroundImagePath}
+        onImagePathChange={(workbenchBackgroundImagePath) => update({ workbenchBackgroundImagePath })}
       />
       <TypographyCard
         chatFontFamily={preferences.chatFontFamily}

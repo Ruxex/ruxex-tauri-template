@@ -432,16 +432,23 @@ body {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background-image: url("/branding/goblin-mode-on.svg");
-  background-position: center 48%;
+  background-image: var(--ruxex-workbench-background-image, none);
+  background-position: center;
   background-repeat: no-repeat;
-  background-size: min(74%, 44rem) auto;
+  background-size: cover;
   content: "";
   opacity: 0;
   pointer-events: none;
 }
 
+:root[data-workbench-background="enabled"] .workbench-main::before {
+  opacity: 0.075;
+}
+
 :root[data-goblin-mode="enabled"][data-goblin-effects="enabled"] .workbench-main::before {
+  background-image: url("/branding/goblin-mode-on.svg");
+  background-position: center 48%;
+  background-size: min(74%, 44rem) auto;
   opacity: 0.075;
 }
 
