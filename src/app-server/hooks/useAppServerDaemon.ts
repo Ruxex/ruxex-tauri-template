@@ -18,14 +18,18 @@ export function useAppServerDaemon() {
   const status = useQuery({
     queryKey: appServerQueryKeys.daemonStatus,
     queryFn: () => controlAppServerDaemon("version"),
-    enabled: isNativeDesktopRuntime && appServerStatus.isSuccess,
+    enabled: isNativeDesktopRuntime,
     retry: false,
     staleTime: 0,
   });
 
+  const refreshConnection = () => {
+    void queryClient.invalidateQueries({ queryKey: appServerQueryKeys.status });
+  };
+
   const control = useMutation({
     mutationFn: (action: AppServerDaemonAction) => controlAppServerDaemon(action),
-    onSuccess: async (output, action) => {
+    onSuccess: (output, action) => {
       queryClient.setQueryData(appServerQueryKeys.daemonStatus, output);
       if (action === "stop" || action === "forceStop") {
         queryClient.setQueryData(appServerQueryKeys.status, null);
@@ -34,9 +38,7 @@ export function useAppServerDaemon() {
       if (action === "version" || !isNativeDesktopRuntime) {
         return;
       }
-
-      const connectedStatus = await ensureAppServerRuntime();
-      queryClient.setQueryData(appServerQueryKeys.status, connectedStatus);
+      refreshConnection();
     },
     onError: (_error, action) => {
       if (action !== "version") {
@@ -53,8 +55,7 @@ export function useAppServerDaemon() {
 
       const started = await controlAppServerDaemon("start");
       queryClient.setQueryData(appServerQueryKeys.daemonStatus, started);
-      const connectedStatus = await ensureAppServerRuntime();
-      queryClient.setQueryData(appServerQueryKeys.status, connectedStatus);
+      refreshConnection();
       return started;
     },
     onError: () => {

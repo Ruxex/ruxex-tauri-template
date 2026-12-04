@@ -11,7 +11,7 @@ export function AppServerPage() {
       <AppServerCard
         appServerVersion={status.data?.appServerVersion}
         appServerError={daemon.appServerError}
-        connected={events.connected}
+        connected={status.isSuccess && status.data !== null && status.data !== undefined}
         connectionError={status.isError ? status.error : undefined}
         controlError={daemon.control.error}
         daemon={daemon.status.data}
@@ -21,6 +21,7 @@ export function AppServerPage() {
         isRefreshing={daemon.status.isFetching}
         isPending={daemon.control.isPending}
         isUpdatePending={daemon.update.isPending}
+        eventsConnected={events.connected}
         onAction={(action) => daemon.control.mutate(action)}
         onReconnect={() => void status.refetch()}
         onRefresh={() => void daemon.status.refetch()}

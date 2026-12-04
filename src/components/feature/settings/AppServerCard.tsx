@@ -46,6 +46,7 @@ export function AppServerCard({
   daemonError,
   controlError,
   appServerError,
+  eventsConnected = connected,
   isAvailable,
   isFetching,
   isPending,
@@ -65,6 +66,7 @@ export function AppServerCard({
   daemon?: AppServerDaemonOutput;
   daemonError?: unknown;
   controlError?: unknown;
+  eventsConnected?: boolean;
   isAvailable: boolean;
   isFetching: boolean;
   isPending: boolean;
@@ -96,7 +98,13 @@ export function AppServerCard({
       daemon?.managedRuxexVersion &&
       displayedVersion !== daemon.managedRuxexVersion,
   );
-  const actionDisabled = isFetching || isRefreshing || isPending || isUpdatePending;
+  const actionDisabled = isPending || isUpdatePending;
+  const liveStateConnected = connected && eventsConnected;
+  const liveStateLabel = !liveStateConnected
+    ? t("settings:disconnected")
+    : resynchronizing
+      ? t("settings:resynchronizing")
+      : t("settings:synchronized");
 
   return (
     <SettingsPanel
@@ -105,7 +113,7 @@ export function AppServerCard({
         <button
           aria-label={t("settings:refresh")}
           className="btn btn-ghost btn-sm btn-square"
-          disabled={isFetching || isRefreshing || isPending || isUpdatePending}
+          disabled={isPending || isUpdatePending}
           title={t("settings:refreshAppServerStatus")}
           type="button"
           onClick={onRefresh}
@@ -128,10 +136,10 @@ export function AppServerCard({
         </SettingRow>
         <SettingRow label={t("settings:liveState")}>
           <StateBadge
-            icon={resynchronizing ? ExclamationTriangleIcon : CheckCircleIcon}
-            tone={resynchronizing ? "warning" : "success"}
+            icon={!liveStateConnected || resynchronizing ? ExclamationTriangleIcon : CheckCircleIcon}
+            tone={!liveStateConnected || resynchronizing ? "warning" : "success"}
           >
-            {resynchronizing ? t("settings:resynchronizing") : t("settings:synchronized")}
+            {liveStateLabel}
           </StateBadge>
         </SettingRow>
         <SettingRow label={t("settings:appServerVersion")}>
@@ -141,7 +149,7 @@ export function AppServerCard({
               <button
                 aria-label={isUpdatePending ? t("settings:updating") : t("settings:update")}
                 className="btn btn-outline btn-xs"
-                disabled={isUpdatePending || isPending || isRefreshing || isFetching}
+                disabled={isUpdatePending || isPending}
                 onClick={onUpdate}
                 type="button"
               >
@@ -180,7 +188,7 @@ export function AppServerCard({
             className="btn btn-sm btn-outline"
             type="button"
             onClick={onReconnect}
-            disabled={isFetching || isRefreshing || isPending || isUpdatePending}
+            disabled={isFetching || isPending || isUpdatePending}
           >
             {isFetching && <span aria-hidden="true" className="loading loading-spinner loading-xs" />}
             {t("settings:reconnect")}
@@ -255,7 +263,7 @@ export function AppServerCard({
           <button
             aria-label={t("settings:start")}
             className="btn btn-sm btn-outline btn-success"
-            disabled={actionDisabled}
+            disabled={isPending || isUpdatePending}
             onClick={() => onAction("start")}
             type="button"
           >

@@ -107,7 +107,7 @@ describe("useAppServerDaemon", () => {
       expect(result.current.appServerError).toBe(error);
       expect(result.current.isAvailable).toBe(true);
     });
-    expect(controlAppServerDaemon).not.toHaveBeenCalled();
+    expect(controlAppServerDaemon).toHaveBeenCalledWith("version");
   });
 
   it("reconnects after start and clears the app-server status after stop", async () => {
@@ -180,7 +180,6 @@ describe("useAppServerDaemon", () => {
 
   it("does not start an update when stopping fails", async () => {
     const error = new Error("stop failed");
-    controlAppServerDaemon.mockRejectedValueOnce(error);
     const client = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -192,6 +191,8 @@ describe("useAppServerDaemon", () => {
       wrapper: createWrapper(client),
     });
 
+    await waitFor(() => expect(result.current.status.isSuccess).toBe(true));
+    controlAppServerDaemon.mockReset().mockRejectedValueOnce(error);
     await expect(act(async () => result.current.update.mutateAsync())).rejects.toBe(error);
     expect(controlAppServerDaemon).toHaveBeenCalledWith("stop");
     expect(controlAppServerDaemon).not.toHaveBeenCalledWith("start");

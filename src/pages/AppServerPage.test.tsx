@@ -64,7 +64,8 @@ function createStatusResult() {
     data: {
       socketPath: "/tmp/ruxex.sock",
       appServerVersion: "0.4.10",
-    } as AppServerStatus,
+    } as AppServerStatus | null | undefined,
+    isSuccess: true,
     isError: false,
     error: null,
     isFetching: false,
@@ -223,6 +224,11 @@ describe("AppServerPage", () => {
   });
 
   it("shows App Server initialization errors with daemon recovery controls", () => {
+    const status = createStatusResult();
+    status.isFetching = true;
+    status.isError = true;
+    status.data = undefined;
+    useAppServerStatus.mockReturnValue(status);
     useAppServerDaemon.mockReturnValue(
       useDaemonResult({
         status: {
@@ -239,6 +245,7 @@ describe("AppServerPage", () => {
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(screen.getByText("Error: App Server initialization failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start" })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "Refresh" })).toHaveProperty("disabled", false);
     for (const name of ["Reconnect", "Restart", "Stop"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
