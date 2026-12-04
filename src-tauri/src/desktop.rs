@@ -286,7 +286,7 @@ const VENDORED_SKILL_NAMES: [&str; 4] = ["documents", "presentations", "spreadsh
 fn validate_vendored_skills(source_root: &Path) -> Result<(), String> {
     for name in VENDORED_SKILL_NAMES {
         let source = source_root.join(name);
-        for relative in ["SKILL.md", "agents/ruxex.yaml"] {
+        for relative in ["SKILL.md", "agents/openai.yaml"] {
             if !source.join(relative).is_file() {
                 return Err(format!(
                     "bundled Skill asset is missing: {}",
@@ -859,7 +859,7 @@ mod tests {
             let skill = root.join(name);
             fs::create_dir_all(skill.join("agents")).unwrap();
             fs::write(skill.join("SKILL.md"), file_content).unwrap();
-            fs::write(skill.join("agents/ruxex.yaml"), "interface: {}\n").unwrap();
+            fs::write(skill.join("agents/openai.yaml"), "interface: {}\n").unwrap();
         }
     }
 
@@ -997,7 +997,7 @@ mod tests {
                 "new bundled skill\n"
             );
             assert!(
-                home.join(format!("vendored/skills/{name}/agents/ruxex.yaml"))
+                home.join(format!("vendored/skills/{name}/agents/openai.yaml"))
                     .is_file()
             );
         }

@@ -333,7 +333,7 @@ def validate_package(
         *[
             f"ruxex-resources/vendored/skills/{name}/{relative}"
             for name in ("documents", "presentations", "spreadsheets", "pdf")
-            for relative in ("SKILL.md", "agents/ruxex.yaml", "office-files")
+            for relative in ("SKILL.md", "agents/openai.yaml", "office-files")
         ],
     ]
     if not desktop_host:

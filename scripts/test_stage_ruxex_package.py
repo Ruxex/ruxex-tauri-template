@@ -505,7 +505,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/documents",
                     "ruxex-resources/vendored/skills/documents/SKILL.md",
                     "ruxex-resources/vendored/skills/documents/agents",
-                    "ruxex-resources/vendored/skills/documents/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/documents/agents/openai.yaml",
                     "ruxex-resources/vendored/skills/documents/assets/word-skill.svg",
                     "ruxex-resources/vendored/skills/documents/office-files",
                     "ruxex-resources/vendored/skills/documents/tasks",
@@ -517,13 +517,13 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/pdf",
                     "ruxex-resources/vendored/skills/pdf/SKILL.md",
                     "ruxex-resources/vendored/skills/pdf/agents",
-                    "ruxex-resources/vendored/skills/pdf/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/pdf/agents/openai.yaml",
                     "ruxex-resources/vendored/skills/pdf/assets/pdf-skill.svg",
                     "ruxex-resources/vendored/skills/pdf/office-files",
                     "ruxex-resources/vendored/skills/presentations",
                     "ruxex-resources/vendored/skills/presentations/SKILL.md",
                     "ruxex-resources/vendored/skills/presentations/agents",
-                    "ruxex-resources/vendored/skills/presentations/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/presentations/agents/openai.yaml",
                     "ruxex-resources/vendored/skills/presentations/assets/presentation-skill.svg",
                     "ruxex-resources/vendored/skills/presentations/domain-guidance",
                     "ruxex-resources/vendored/skills/presentations/domain-guidance/finance.md",
@@ -536,7 +536,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                     "ruxex-resources/vendored/skills/spreadsheets",
                     "ruxex-resources/vendored/skills/spreadsheets/SKILL.md",
                     "ruxex-resources/vendored/skills/spreadsheets/agents",
-                    "ruxex-resources/vendored/skills/spreadsheets/agents/ruxex.yaml",
+                    "ruxex-resources/vendored/skills/spreadsheets/agents/openai.yaml",
                     "ruxex-resources/vendored/skills/spreadsheets/assets/excel-skill.svg",
                     "ruxex-resources/vendored/skills/spreadsheets/domain_guidance",
                     "ruxex-resources/vendored/skills/spreadsheets/domain_guidance/financial_models.md",
@@ -699,7 +699,7 @@ class StageRuxexPackageTest(unittest.TestCase):
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"
                     for name in ("documents", "presentations", "spreadsheets", "pdf")
-                    for relative in ("SKILL.md", "agents/ruxex.yaml", "office-files")
+                    for relative in ("SKILL.md", "agents/openai.yaml", "office-files")
                 ],
                 *[
                     f"ruxex-resources/vendored/skills/{name}/{relative}"

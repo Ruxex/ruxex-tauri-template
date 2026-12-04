@@ -304,7 +304,6 @@ pub(super) fn validate_marketplace_svg(bytes: &[u8]) -> Result<(), String> {
             "<video",
             "javascript:",
             "data:",
-            "url(",
             "href=",
             "onload=",
             "onerror=",
@@ -312,10 +311,32 @@ pub(super) fn validate_marketplace_svg(bytes: &[u8]) -> Result<(), String> {
         ]
         .iter()
         .any(|marker| lower.contains(marker))
+        || contains_unsafe_marketplace_svg_url_reference(&lower)
     {
         return Err("marketplace SVG contains unsafe content".to_string());
     }
     Ok(())
+}
+
+fn contains_unsafe_marketplace_svg_url_reference(text: &str) -> bool {
+    let mut remaining = text;
+    while let Some((_, after_url)) = remaining.split_once("url(") {
+        let Some((reference, after_reference)) = after_url.split_once(')') else {
+            return true;
+        };
+        let Some(fragment) = reference.trim().strip_prefix('#') else {
+            return true;
+        };
+        if fragment.is_empty()
+            || !fragment
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"_.:-".contains(&byte))
+        {
+            return true;
+        }
+        remaining = after_reference;
+    }
+    false
 }
 
 #[cfg(test)]
@@ -532,11 +553,12 @@ mod tests {
         );
         assert_eq!(detect_marketplace_image_mime(&[0xff]), None);
         assert!(validate_marketplace_svg(b"<svg></svg>").is_ok());
+        assert!(validate_marketplace_svg(b"<svg><rect fill=\"url(#gradient)\" /></svg>").is_ok());
         for unsafe_svg in [
             b"plain text".as_slice(),
             b"<svg onload=\"x\" />",
             b"<svg href=\"x\" />",
-            b"<svg>url(#x)</svg>",
+            b"<svg>url(https://example.com/image.svg)</svg>",
         ] {
             assert!(validate_marketplace_svg(unsafe_svg).is_err());
         }
