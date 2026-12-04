@@ -280,7 +280,9 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   return (
     <div className="flex min-h-full flex-col">
       <div className="flex flex-1 items-center justify-center px-4 pb-8">
-        <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">{t("letsGetStarted")}</h1>
+        <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+          {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
+        </h1>
       </div>
       <div className="mx-auto w-full max-w-3xl">
         <div className="mb-1 w-fit max-w-full rounded-box border border-base-300 bg-base-100 px-2 py-0.5">

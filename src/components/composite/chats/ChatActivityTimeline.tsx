@@ -29,6 +29,7 @@ type ChatActivityTimelineProps = {
   onReject: (requestId: PendingServerRequest["requestId"], message: string) => Promise<void>;
   onResolve: (requestId: PendingServerRequest["requestId"], result: unknown) => Promise<void>;
   pendingRequests: PendingServerRequest[];
+  onAtBottomChange?: (atBottom: boolean) => void;
   requestSourceLabels?: ReadonlyMap<string, string>;
   timelineRef?: RefObject<HTMLElement | null>;
   turns?: v2.Turn[];
@@ -47,6 +48,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
   onReject,
   onResolve,
   pendingRequests,
+  onAtBottomChange,
   requestSourceLabels,
   timelineRef: suppliedTimelineRef,
   turns = [],
@@ -63,6 +65,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
     pendingRequests,
     liveStatus,
     timelineRef: suppliedTimelineRef,
+    onAtBottomChange,
   });
   const turnGroups = groupConversationItems(visibleItems);
   const completedTurns = new Map(turns.filter((turn) => turn.status === "completed").map((turn) => [turn.id, turn]));
@@ -109,7 +112,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
         return (
           <Fragment key={`turn:${group.turnId}`}>
             {showTerminalHere && <WorkingIndicator active={false} label={indicatorLabel} />}
-            {showActiveHere && insertionIndex === 0 && <WorkingIndicator active label={indicatorLabel} />}
+            {showActiveHere && insertionIndex === 0 && <WorkingIndicator active label={workingLabel} />}
             {group.items.map((item, index) => (
               <Fragment key={`item:${item.turnId}:${item.id}`}>
                 <TimelineItem
@@ -117,7 +120,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
                   isStreaming={showActiveHere && item.type === "agentMessage"}
                   onEdit={onEdit}
                 />
-                {showActiveHere && index + 1 === insertionIndex && <WorkingIndicator active label={indicatorLabel} />}
+                {showActiveHere && index + 1 === insertionIndex && <WorkingIndicator active label={workingLabel} />}
               </Fragment>
             ))}
             {group.turnId !== workingTurnId && turnDiffs?.[group.turnId] && (
@@ -136,6 +139,7 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
           sourceLabel={pending.threadId ? requestSourceLabels?.get(pending.threadId) : undefined}
         />
       ))}
+      {showActiveIndicator && <WorkingIndicator active bubble label={workingLabel} />}
       <div aria-hidden="true" data-reply-space="true" />
       {visibleItems.length === 0 &&
         pendingRequests.length === 0 &&
@@ -157,6 +161,7 @@ function areChatActivityTimelinePropsEqual(
     left.onOpenTurnDiffFile === right.onOpenTurnDiffFile &&
     left.onReject === right.onReject &&
     left.onResolve === right.onResolve &&
+    left.onAtBottomChange === right.onAtBottomChange &&
     left.requestSourceLabels === right.requestSourceLabels &&
     left.timelineRef === right.timelineRef &&
     left.workingTurnId === right.workingTurnId &&

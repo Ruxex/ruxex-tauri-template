@@ -14,6 +14,7 @@ type UseTimelineAutoScrollOptions = {
   pendingRequests: PendingServerRequest[];
   liveStatus?: string;
   timelineRef?: RefObject<HTMLElement | null>;
+  onAtBottomChange?: (atBottom: boolean) => void;
 };
 
 export function useTimelineAutoScroll({
@@ -21,6 +22,7 @@ export function useTimelineAutoScroll({
   pendingRequests,
   liveStatus,
   timelineRef: suppliedTimelineRef,
+  onAtBottomChange,
 }: UseTimelineAutoScrollOptions) {
   const internalTimelineRef = useRef<HTMLElement | null>(null);
   const timelineRef = suppliedTimelineRef ?? internalTimelineRef;
@@ -41,14 +43,16 @@ export function useTimelineAutoScroll({
     const scrollContainer = scrollContainerFor(timeline);
 
     const updateBottomState = () => {
-      wasAtBottomRef.current =
+      const isAtBottom =
         scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight <= BOTTOM_TOLERANCE_PX;
+      wasAtBottomRef.current = isAtBottom;
+      onAtBottomChange?.(isAtBottom);
     };
 
     updateBottomState();
     scrollContainer.addEventListener("scroll", updateBottomState);
     return () => scrollContainer.removeEventListener("scroll", updateBottomState);
-  }, [timelineRef]);
+  }, [onAtBottomChange, timelineRef]);
 
   useLayoutEffect(() => {
     if (liveStatus === "running" || liveStatus === "resynchronizing") {
@@ -98,7 +102,7 @@ export function useTimelineAutoScroll({
         : null;
 
       if (target && replySpace) {
-        replySpace.style.height = `${scrollContainer.clientHeight}px`;
+        replySpace.style.height = `${scrollContainer.clientHeight / 3}px`;
       }
 
       if (target) {
@@ -111,6 +115,7 @@ export function useTimelineAutoScroll({
         }
       }
       wasAtBottomRef.current = false;
+      onAtBottomChange?.(false);
       return;
     }
 
@@ -127,7 +132,7 @@ export function useTimelineAutoScroll({
       scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
     wasAtBottomRef.current = true;
-  }, [contentSignature, itemKeys, items, timelineRef]);
+  }, [contentSignature, itemKeys, items, onAtBottomChange, timelineRef]);
 
   return timelineRef;
 }

@@ -16,6 +16,7 @@ const useSendMessage = vi.hoisted(() => vi.fn());
 const useCollaborationModes = vi.hoisted(() => vi.fn());
 const useSkillsList = vi.hoisted(() => vi.fn());
 const createChatWorkspace = vi.hoisted(() => vi.fn());
+const goblinSettings = vi.hoisted(() => ({ enabled: false }));
 
 vi.mock("@/app-server/hooks", () => ({
   useAccount: () => ({ data: { authStatus: "authenticated" } }),
@@ -32,7 +33,7 @@ vi.mock("@/app-server/hooks", () => ({
 vi.mock("@/platform/chat-workspace", () => ({ createChatWorkspace }));
 vi.mock("@/app/goblin-mode", () => ({
   useGoblinSettings: () => ({
-    enabled: false,
+    enabled: goblinSettings.enabled,
     isLoading: false,
     isUpdating: false,
     error: null,
@@ -72,6 +73,7 @@ describe("HomePage", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    goblinSettings.enabled = false;
     createChatWorkspace.mockReset().mockResolvedValue("/home/test/.ruxex/workspaces/chat-1");
     useSkillsList.mockReturnValue({ data: { data: [] } });
     useCollaborationModes.mockReturnValue({
@@ -152,6 +154,20 @@ describe("HomePage", () => {
     expect(screen.getByRole("option", { name: "Project Alpha" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "New chat" })).toBeNull();
+  });
+
+  it("uses the mischievous welcome greeting in Goblin Mode", async () => {
+    goblinSettings.enabled = true;
+    await i18n.changeLanguage("en");
+    const { HomePage } = await import("./HomePage");
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Heh, what are we tackling today?" })).toBeTruthy();
   });
 
   it("starts a thread from the shared composer", async () => {

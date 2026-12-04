@@ -126,6 +126,49 @@ describe("AppLayout", () => {
     expect(update).toHaveBeenCalledWith({ sidebarCollapsed: true });
   });
 
+  it("prevents Backspace from navigating back outside an editor", () => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppLayout />
+      </MemoryRouter>,
+    );
+
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Backspace" });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it.each(["textarea", "contenteditable"]) ("keeps Backspace editing available in a %s", (editor) => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+    const content = editor === "textarea" ? <textarea aria-label="Editor" /> : <div contentEditable />;
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={content} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const target = editor === "textarea" ? screen.getByLabelText("Editor") : document.querySelector("[contenteditable]");
+    if (!target) throw new Error("Expected an editable target");
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Backspace" });
+    target.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it("does not show the sidebar overlay on the project page", () => {
     useUiPreferences.mockReturnValue({
       preferences: {

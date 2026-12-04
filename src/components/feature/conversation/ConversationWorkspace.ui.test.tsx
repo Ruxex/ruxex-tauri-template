@@ -380,6 +380,30 @@ describe("ConversationWorkspace", () => {
     expect(mainChat?.getAttribute("data-conversation-scroll")).toBeNull();
   });
 
+  it("shows a scroll-to-latest button away from the bottom and scrolls when pressed", async () => {
+    const { ConversationWorkspace } = await import("./ConversationWorkspace");
+
+    renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
+
+    const timeline = screen.getByRole("region", { name: "Chat activity" });
+    expect(screen.queryByRole("button", { name: "Scroll to latest" })).toBeNull();
+    Object.defineProperties(timeline, {
+      clientHeight: { configurable: true, value: 400 },
+      scrollHeight: { configurable: true, value: 1000 },
+      scrollTop: { configurable: true, value: 0, writable: true },
+      scrollTo: { configurable: true, value: vi.fn() },
+    });
+    fireEvent.scroll(timeline);
+
+    const button = await screen.findByRole("button", { name: "Scroll to latest" });
+    fireEvent.click(button);
+
+    expect(timeline.scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 1000 });
+    Object.defineProperty(timeline, "scrollTop", { configurable: true, value: 600, writable: true });
+    fireEvent.scroll(timeline);
+    expect(screen.queryByRole("button", { name: "Scroll to latest" })).toBeNull();
+  });
+
   it("shows an error when the completed turn fails asynchronously", async () => {
     const { ConversationWorkspace } = await import("./ConversationWorkspace");
 

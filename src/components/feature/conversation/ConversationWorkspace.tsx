@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
@@ -46,6 +47,17 @@ export function ConversationWorkspace({
 
   const branding = useBranding();
   const timelineRef = useRef<HTMLElement | null>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const scrollToBottom = useCallback(() => {
+    const timeline = timelineRef.current;
+    const scrollContainer = timeline?.closest<HTMLElement>("[data-conversation-scroll]") ?? timeline;
+    if (!scrollContainer) return;
+    if (typeof scrollContainer.scrollTo === "function") {
+      scrollContainer.scrollTo({ behavior: "smooth", top: scrollContainer.scrollHeight });
+    } else {
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+  }, []);
   const conversation = useThreadConversation(threadId);
   const tokenUsageQuery = useThreadTokenUsage(threadId);
   const gitDiffQuery = useGitDiffSummary(conversation.data?.thread.cwd ?? null);
@@ -318,6 +330,7 @@ export function ConversationWorkspace({
           onReject={handleReject}
           onResolve={handleResolve}
           pendingRequests={pendingRequests}
+          onAtBottomChange={setIsAtBottom}
           requestSourceLabels={subagentRequestSourceLabels}
           timelineRef={timelineRef}
           turns={turns}
@@ -326,7 +339,23 @@ export function ConversationWorkspace({
           workingStartedAt={workingStartedAt}
           completedTurn={completedTurn}
         />
-        <div className="sticky bottom-0 z-10 mt-auto shrink-0 bg-base-200 pt-3 pb-2">
+        <div className="relative sticky bottom-0 z-10 mt-auto shrink-0 bg-base-200 pt-3 pb-2">
+          <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex justify-center">
+            <button
+              aria-hidden={isAtBottom}
+              aria-label={t("scrollToLatest", { ns: "chats" })}
+              className={`btn btn-circle btn-sm pointer-events-auto border border-base-300 bg-base-100 text-base-content shadow-lg transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:translate-y-0 ${
+                isAtBottom ? "pointer-events-none translate-y-2 opacity-0" : "translate-y-0 opacity-100"
+              }`}
+              disabled={isAtBottom}
+              onClick={scrollToBottom}
+              tabIndex={isAtBottom ? -1 : 0}
+              title={t("scrollToLatest", { ns: "chats" })}
+              type="button"
+            >
+              <ChevronDownIcon aria-hidden="true" className="size-4" />
+            </button>
+          </div>
           <CurrentGoal threadId={threadId} />
           <QueuedMessages threadId={threadId} />
           <Composer

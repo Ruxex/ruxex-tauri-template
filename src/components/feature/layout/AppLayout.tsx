@@ -28,6 +28,20 @@ const MAX_RIGHT_PANE_WIDTH = 1536;
 const LEFT_PANE_COLLAPSED_SIZE = 56;
 type PanelResizeHandler = NonNullable<ComponentProps<typeof ResizablePanel>["onResize"]>;
 
+const NON_TEXT_INPUT_TYPES = new Set(["button", "checkbox", "color", "hidden", "image", "radio", "range", "reset", "submit"]);
+
+function isTextEditingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const editor = target.closest<HTMLElement>("textarea, input, [contenteditable]");
+  if (!editor) return false;
+  if (editor instanceof HTMLTextAreaElement || editor.isContentEditable) return true;
+  const contentEditable = editor.getAttribute("contenteditable");
+  if (contentEditable !== null) {
+    return ["", "true", "plaintext-only"].includes(contentEditable.toLowerCase());
+  }
+  return editor instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(editor.type);
+}
+
 type RightPaneTab =
   | {
       id: string;
@@ -258,6 +272,17 @@ export function AppLayout() {
   useEffect(() => {
     setActivePanel(routePanel);
   }, [routePanel]);
+
+  useEffect(() => {
+    function preventBackspaceNavigation(event: KeyboardEvent) {
+      if (event.key === "Backspace" && !isTextEditingTarget(event.target)) {
+        event.preventDefault();
+      }
+    }
+
+    window.addEventListener("keydown", preventBackspaceNavigation);
+    return () => window.removeEventListener("keydown", preventBackspaceNavigation);
+  }, []);
 
   useEffect(() => {
     const enteredProjects = routePanel === "projects" && previousRoutePanel.current !== "projects";

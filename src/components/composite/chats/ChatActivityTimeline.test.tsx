@@ -287,7 +287,7 @@ describe("ChatActivityTimeline", () => {
     const working = screen.getByRole("status", { name: "Working for 42s" });
     expect(working.textContent).toBe("Working for 42s");
     expect(screen.getByTestId("working-indicator-label").textContent).toBe("Working for 42s");
-    expect(screen.getByTestId("working-indicator-dots")).toBeTruthy();
+    expect(within(working).getByTestId("working-indicator-dots")).toBeTruthy();
     expect(working.querySelector(".loading-spinner")).toBeNull();
 
     act(() => {
@@ -296,7 +296,7 @@ describe("ChatActivityTimeline", () => {
     expect(screen.getByRole("status", { name: "Working for 45s" })).toBeTruthy();
   });
 
-  it("places the active working indicator after the user message", () => {
+  it("keeps the active working indicator after the user message and adds dots at the timeline end", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(43_000));
     const userMessage = viewItem("user-1", "userMessage", "Think through this", "message");
@@ -316,8 +316,14 @@ describe("ChatActivityTimeline", () => {
     );
 
     const timeline = screen.getByRole("region", { name: "Chat activity" });
+    const working = screen.getByRole("status", { name: "Working for 42s" });
+    const bubble = timeline.children[3];
     expect(timeline.children[0]?.getAttribute("data-testid")).toBe("conversation-item");
-    expect(timeline.children[1]).toBe(screen.getByRole("status", { name: "Working for 42s" }));
+    expect(timeline.children[1]).toBe(working);
+    expect(timeline.children[2]?.getAttribute("data-testid")).toBe("activity-item");
+    expect(bubble?.getAttribute("aria-hidden")).toBe("true");
+    expect(bubble?.querySelector("[data-testid='working-indicator-dots']")).toBeTruthy();
+    expect(timeline.lastElementChild?.getAttribute("data-reply-space")).toBe("true");
   });
 
   it("renders the completed turn duration at the completed turn", () => {
@@ -527,7 +533,7 @@ describe("ChatActivityTimeline", () => {
     );
 
     expect(screen.getByRole("status", { name: "Working" }).textContent).toBe("Working");
-    expect(screen.getByTestId("working-indicator-dots")).toBeTruthy();
+    expect(within(screen.getByRole("status", { name: "Working" })).getByTestId("working-indicator-dots")).toBeTruthy();
     expect(screen.getByRole("status", { name: "Working" }).className).toContain("max-w-md");
   });
 
@@ -623,7 +629,7 @@ describe("ChatActivityTimeline", () => {
     const { rerender } = render(<ChatActivityTimeline {...timelineProps(initialItems)} />);
     const timeline = screen.getByRole("region", { name: "Chat activity" });
     setScrollMetrics(timeline, {
-      clientHeight: 400,
+      clientHeight: 600,
       scrollHeight: 1000,
       scrollTop: 0,
     });
@@ -635,7 +641,7 @@ describe("ChatActivityTimeline", () => {
     );
 
     expect(timeline.scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 0 });
-    expect(timeline.querySelector<HTMLElement>("[data-reply-space]")?.style.height).toBe("400px");
+    expect(timeline.querySelector<HTMLElement>("[data-reply-space]")?.style.height).toBe("200px");
   });
 
   it("does not scroll to a new reply while the user is reading history", () => {

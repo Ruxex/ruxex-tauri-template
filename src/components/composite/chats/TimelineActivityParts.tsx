@@ -81,21 +81,26 @@ export function CompletedTurnGroup({
 
 export function WorkingIndicator({
   active = false,
+  bubble = false,
   empty = false,
   label,
 }: {
   active?: boolean;
+  bubble?: boolean;
   empty?: boolean;
   label: string;
 }) {
   return (
     <div
+      aria-hidden={bubble || undefined}
       aria-label={label}
-      aria-live="polite"
+      aria-live={bubble ? "off" : "polite"}
       className={
         empty
           ? "mx-auto flex max-w-md items-center justify-center gap-3 rounded-box border border-dashed border-primary/30 bg-base-100 px-5 py-6 text-center text-sm text-base-content/70 shadow-sm"
-          : "border-t border-base-300 pt-3 text-left text-sm text-base-content/60"
+          : bubble
+            ? "mt-3 flex w-fit items-center gap-2 rounded-box bg-base-200 px-3 py-2 text-xs text-base-content/60"
+            : "border-t border-base-300 pt-3 text-left text-sm text-base-content/60"
       }
       role="status"
     >
@@ -106,9 +111,7 @@ export function WorkingIndicator({
             <span />
             <span />
           </span>
-          <span className="ml-2" data-testid="working-indicator-label">
-            {label}
-          </span>
+          {!bubble && <span className="ml-2" data-testid="working-indicator-label">{label}</span>}
         </>
       ) : (
         <span data-testid="working-indicator-label">{label}</span>
