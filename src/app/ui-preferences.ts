@@ -18,7 +18,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 12;
+const UI_PREFERENCES_VERSION = 13;
 
 export type UiLanguage = "system" | UiLocale;
 export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
@@ -53,11 +53,13 @@ export function clampUiZoom(value: number): number {
   return Math.min(UI_ZOOM_MAX, Math.max(UI_ZOOM_MIN, Math.round(value / 5) * 5));
 }
 export const UI_NOTIFICATION_SOUND_OPTIONS = [
+  { value: "universfield-notification", label: "New Notification (Universfield)" },
   { value: "system", label: "System default" },
   { value: "Ping", label: "Ping (macOS)" },
   { value: "message-new-instant", label: "Message (Linux)" },
 ] as const;
 export type UiNotificationSound = (typeof UI_NOTIFICATION_SOUND_OPTIONS)[number]["value"];
+export const DEFAULT_UI_NOTIFICATION_SOUND: UiNotificationSound = "universfield-notification";
 export const UI_NOTIFICATION_SOUNDS: readonly UiNotificationSound[] = UI_NOTIFICATION_SOUND_OPTIONS.map(
   (option) => option.value,
 );
@@ -86,7 +88,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   sidebarCollapsed: false,
   editorCommand: "",
   language: "system",
-  notifications: { desktop: true, sound: "system" },
+  notifications: { desktop: true, sound: DEFAULT_UI_NOTIFICATION_SOUND },
   theme: { accentColor: "blue", preset: "system" },
   chatFontSize: DEFAULT_CHAT_FONT_SIZE,
   uiFontSize: DEFAULT_UI_FONT_SIZE,
@@ -134,6 +136,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 9 &&
         parsed.version !== 10 &&
         parsed.version !== 11 &&
+        parsed.version !== 12 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -158,6 +161,13 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
               ? "system"
               : undefined;
 
+    const storedNotifications = isRecord(parsed.notifications) ? parsed.notifications : undefined;
+    const storedNotificationSound = readEnum(
+      storedNotifications?.sound,
+      UI_NOTIFICATION_SOUNDS,
+      DEFAULT_UI_PREFERENCES.notifications.sound,
+    );
+
     return {
       version: UI_PREFERENCES_VERSION,
       sidebarCollapsed: readBoolean(parsed.sidebarCollapsed, DEFAULT_UI_PREFERENCES.sidebarCollapsed),
@@ -165,14 +175,13 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       language: readEnum(parsed.language, UI_LANGUAGE_OPTIONS, DEFAULT_UI_PREFERENCES.language),
       notifications: {
         desktop: readBoolean(
-          isRecord(parsed.notifications) ? parsed.notifications.desktop : undefined,
+          storedNotifications?.desktop,
           DEFAULT_UI_PREFERENCES.notifications.desktop,
         ),
-        sound: readEnum(
-          isRecord(parsed.notifications) ? parsed.notifications.sound : undefined,
-          UI_NOTIFICATION_SOUNDS,
-          DEFAULT_UI_PREFERENCES.notifications.sound,
-        ),
+        sound:
+          parsed.version < UI_PREFERENCES_VERSION && storedNotificationSound === "system"
+            ? DEFAULT_UI_NOTIFICATION_SOUND
+            : storedNotificationSound,
       },
       theme: {
         accentColor: readEnum(storedTheme?.accentColor, UI_ACCENT_COLORS, DEFAULT_UI_PREFERENCES.theme.accentColor),

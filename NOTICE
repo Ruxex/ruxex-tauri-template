@@ -21,5 +21,20 @@ names, upstream licenses, and license files remain unchanged:
 Exact dependency revisions and sources are recorded in `Cargo.toml` and
 `Cargo.lock`.
 
+## Audio assets
+
+"New Notification 051" by Universfield is bundled as the default desktop
+notification sound.
+
+- Source: https://pixabay.com/sound-effects/technology-new-notification-051-494246/
+- License: Pixabay Content License, https://pixabay.com/service/license-summary/
+- Accessed: 2026-12-04
+- Original download: `universfield-new-notification-051-494246.mp3`
+- Original SHA-256: `b1559967dedb7994a82371f10cec9f7f3992e6b147b4cd88d62112bcdc3f9ba3`
+- Bundled as mono 44.1 kHz, 16-bit PCM WAV for desktop platform compatibility.
+
+The Pixabay license permits free use and adaptation without attribution; this
+source record is retained for provenance.
+
 This notice does not grant permission to use any upstream or third-party
 trademark beyond what is allowed by the applicable license or law.

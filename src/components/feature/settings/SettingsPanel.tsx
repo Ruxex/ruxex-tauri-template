@@ -27,6 +27,7 @@ export function SettingsPanel({
 
   return (
     <section
+      data-overlay-boundary={allowOverflow ? "" : undefined}
       className={`${allowOverflow ? "overflow-visible" : "overflow-hidden"} relative isolate rounded-box border border-base-300 bg-base-100 shadow-sm`}
     >
       {decoration && (

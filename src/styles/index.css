@@ -6,6 +6,10 @@
 @source "../../node_modules/@streamdown/code/dist/*.js";
 @source "../../node_modules/@streamdown/mermaid/dist/*.js";
 
+[data-overlay-boundary]:has(details[open]) {
+  z-index: 20;
+}
+
 .input:focus,
 .input:focus-within,
 .select:focus,

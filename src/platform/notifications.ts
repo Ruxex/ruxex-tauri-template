@@ -1,9 +1,9 @@
 import { isPermissionGranted, onAction, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
+import { resolveResource } from "@tauri-apps/api/path";
 
 import { currentUiLocale, i18n, resolveUiLanguage } from "@/app/i18n";
-import type { UiLanguage } from "@/app/ui-preferences";
+import { DEFAULT_UI_NOTIFICATION_SOUND, type UiLanguage, type UiNotificationSound } from "@/app/ui-preferences";
 import type { AppServerEvent } from "@/app-server/events";
-import type { UiNotificationSound } from "@/app/ui-preferences";
 
 export type NotificationCandidate = {
   id: string;
@@ -151,11 +151,17 @@ export async function sendDesktopNotification(
         threadIdByNotificationId.delete(oldestId);
       }
     }
+    const nativeSound =
+      sound === "system"
+        ? undefined
+        : sound === DEFAULT_UI_NOTIFICATION_SOUND
+          ? await resolveResource("resources/notification-new-notification-051.wav").catch(() => undefined)
+          : sound;
     sendNotification({
       id: notificationId,
       title: candidate.title,
       body: candidate.body,
-      ...(sound === "system" ? {} : { sound }),
+      ...(nativeSound ? { sound: nativeSound } : {}),
     });
   }
 }
