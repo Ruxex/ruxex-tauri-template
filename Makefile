@@ -12,7 +12,7 @@ ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
 ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
 endif
 
-.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
+.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-cli rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
@@ -118,7 +118,7 @@ package-test:
 	$(UV_PYTHON) -m unittest discover -s scripts -p 'test_*.py' -v
 	$(MAKE) artifact-runtime-test
 
-artifact-runtime-test:
+artifact-runtime-test: rust-build-artifact-cli
 	$(UV_PYTHON) -m unittest scripts.test_build_artifact_runtime scripts.test_prepare_artifact_runtime scripts.test_stage_ruxex_package -v
 	node --test artifact-tool/tests/loader.test.mjs
 	uv run --project plugins/ruxex-artifacts/tests --locked python -m unittest discover -s plugins/ruxex-artifacts/tests -p '*_test.py' -v
@@ -153,6 +153,9 @@ rust-check-artifact-pptx:
 
 rust-build-artifact-engine:
 	cargo build --locked --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine
+
+rust-build-artifact-cli:
+	cargo build --locked --manifest-path crates/artifact-cli/Cargo.toml --bin office-files
 
 rust-build-artifact-runtime:
 	cargo build --locked --release --manifest-path crates/artifact-engine/Cargo.toml --bin ruxex-artifacts-engine

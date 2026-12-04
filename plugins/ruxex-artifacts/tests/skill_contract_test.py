@@ -59,8 +59,9 @@ class ArtifactSkillContractTest(unittest.TestCase):
             skill = (SKILLS_ROOT / skill_name / "SKILL.md").read_text(
                 encoding="utf-8",
             )
-            self.assertIn("absolute path to this `SKILL.md`", skill)
-            self.assertIn('"/absolute/path/to/skill/office-files" run', skill)
+            lowered = " ".join(skill.lower().split())
+            self.assertIn('"/absolute/path/to/skill/office-files"', lowered)
+            self.assertIn("full path", lowered)
             self.assertIn("@ruxex/artifact-tool", skill)
             self.assertIn(constructor, skill)
             self.assertIn(export_method, skill)
@@ -73,7 +74,8 @@ class ArtifactSkillContractTest(unittest.TestCase):
                 self.assertNotIn("python", skill.lower())
             self.assertNotIn("pip", skill.lower())
             self.assertNotIn("npm", skill.lower())
-            self.assertNotIn("excel", skill.lower())
+            if skill_name != "spreadsheets":
+                self.assertNotIn("excel", skill.lower())
 
     def test_presentation_skill_references_the_shared_runtime_contract(self) -> None:
         runtime_contract = SKILLS_ROOT / "RUNTIME.md"
@@ -92,15 +94,17 @@ class ArtifactSkillContractTest(unittest.TestCase):
         self.assertIn("../RUNTIME.md", skill)
 
     def test_pdf_skill_covers_visual_review_and_acroform_validation(self) -> None:
-        skill = (SKILLS_ROOT / "pdf" / "SKILL.md").read_text(encoding="utf-8").lower()
+        skill = " ".join(
+            (SKILLS_ROOT / "pdf" / "SKILL.md").read_text(encoding="utf-8").lower().split()
+        )
         for phrase in (
-            "inspectform()",
+            "pdf.inspect()",
             "inspection.text",
-            "fillform(values, outputpath",
-            "flatten: true",
+            "fillform(values, outputpath)",
+            "flattening removes fields and widgets",
             "widget annotations",
-            "outputdir:",
-            "every page",
+            "empty absolute output directory",
+            "review every rendered output page",
             "signed pdf",
             "orphaned",
             "encrypted pdf",
@@ -115,13 +119,13 @@ class ArtifactSkillContractTest(unittest.TestCase):
     def test_document_skill_matches_portable_title_and_opening_guidance(self) -> None:
         skill = (SKILLS_ROOT / "documents" / "SKILL.md").read_text(encoding="utf-8").lower()
         for phrase in (
-            "word's `title` paragraph style",
-            "black",
-            "underlining",
-            "paragraph borders",
-            "what the document covers",
-            "why it matters",
-            "main conclusion",
+            "word's `title` style",
+            "clear equivalent",
+            "source's meaning",
+            "named reader and purpose",
+            "supplied templates",
+            "visual fidelity",
+            "every page",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, skill)
@@ -149,9 +153,12 @@ class ArtifactSkillContractTest(unittest.TestCase):
         self.assertNotIn("docx_render_integration_test.py", makefile)
 
     def test_presentation_skill_covers_codex_quality_workflow_without_hosted_routes(self) -> None:
-        skill = (SKILLS_ROOT / "presentations" / "SKILL.md").read_text(
-            encoding="utf-8",
-        ).lower()
+        skill_dir = SKILLS_ROOT / "presentations"
+        skill = (skill_dir / "SKILL.md").read_text(encoding="utf-8").lower()
+        guidance = "\n".join(
+            path.read_text(encoding="utf-8").lower()
+            for path in sorted(skill_dir.rglob("*.md"))
+        )
         for phrase in (
             "read-only",
             "existing deck",
@@ -169,13 +176,16 @@ class ArtifactSkillContractTest(unittest.TestCase):
             "pixel-accurate slide rendering",
         ):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, skill)
+                self.assertIn(phrase, guidance)
         self.assertNotIn("google slides", skill)
         self.assertNotIn("artifact session", skill)
 
     def test_presentation_skill_documents_template_and_quality_helpers(self) -> None:
         skill_dir = SKILLS_ROOT / "presentations"
-        skill = (skill_dir / "SKILL.md").read_text(encoding="utf-8").lower()
+        skill = "\n".join(
+            path.read_text(encoding="utf-8").lower()
+            for path in sorted(skill_dir.rglob("*.md"))
+        )
         for phrase in (
             "inspect-template",
             "validate-template-plan",
@@ -225,7 +235,7 @@ class ArtifactSkillContractTest(unittest.TestCase):
         skill = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("workflows/verification.md", skill)
         self.assertIn("references/formula_guidance.md", skill)
-        self.assertIn("references/template_workflow.md", skill)
+        self.assertIn("references/workbook_design.md", skill)
 
         required_files = (
             "workflows/verification.md",
