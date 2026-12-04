@@ -515,23 +515,36 @@ fn install_or_update_development_artifact_tools_at(
     target_dir: &Path,
 ) -> Result<(), String> {
     let executable_suffix = if cfg!(windows) { ".exe" } else { "" };
+    let vendored_dir = skills_dir
+        .parent()
+        .ok_or_else(|| "vendored Skills directory has no parent".to_string())?;
+    let development_tools_dir = vendored_dir.join(".development-tools");
+    reject_symlink(&development_tools_dir)?;
+    fs::create_dir_all(&development_tools_dir).map_err(|error| {
+        format!(
+            "failed to create development artifact cache {}: {error}",
+            development_tools_dir.display()
+        )
+    })?;
+
     let cli_source = target_dir.join(format!("office-files{executable_suffix}"));
-    let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    let cli_cache = development_tools_dir.join(format!("office-files{executable_suffix}"));
     if cli_source.is_file() {
+        copy_versioned_development_binary(
+            &cli_source,
+            &cli_cache,
+            env!("RUXEX_OFFICE_FILES_VERSION"),
+        )?;
         for name in VENDORED_SKILL_NAMES {
             let destination = skills_dir
                 .join(name)
                 .join(format!("office-files{executable_suffix}"));
-            reject_symlink(&destination)?;
-            fs::copy(&cli_source, &destination).map_err(|error| {
-                format!(
-                    "failed to sync development artifact launcher to {}: {error}",
-                    destination.display()
-                )
-            })?;
+            link_development_binary(&cli_cache, &destination)?;
         }
     }
 
+    let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    let engine_cache = development_tools_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
     if engine_source.is_file() {
         let path_dir = skills_dir.join("ruxex-path");
         reject_symlink(&path_dir)?;
@@ -540,13 +553,12 @@ fn install_or_update_development_artifact_tools_at(
         })?;
         let engine_destination =
             path_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
-        reject_symlink(&engine_destination)?;
-        fs::copy(&engine_source, &engine_destination).map_err(|error| {
-            format!(
-                "failed to sync development artifact engine to {}: {error}",
-                engine_destination.display()
-            )
-        })?;
+        copy_versioned_development_binary(
+            &engine_source,
+            &engine_cache,
+            env!("RUXEX_ARTIFACTS_ENGINE_VERSION"),
+        )?;
+        link_development_binary(&engine_cache, &engine_destination)?;
     }
 
     let resources_destination = skills_dir.join("ruxex-resources");
@@ -597,6 +609,69 @@ fn install_or_update_development_artifact_tools_at(
         }
     }
     Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn copy_versioned_development_binary(
+    source: &Path,
+    destination: &Path,
+    version: &str,
+) -> Result<(), String> {
+    reject_symlink(destination)?;
+    let version_path = destination.with_extension("version");
+    reject_symlink(&version_path)?;
+    if destination.is_file()
+        && fs::read_to_string(&version_path)
+            .is_ok_and(|cached_version| cached_version.trim() == version)
+    {
+        return Ok(());
+    }
+
+    let temporary = destination.with_extension("next");
+    reject_symlink(&temporary)?;
+    remove_path_if_exists(&temporary)?;
+    fs::copy(source, &temporary).map_err(|error| {
+        format!(
+            "failed to cache development artifact {}: {error}",
+            source.display()
+        )
+    })?;
+    remove_path_if_exists(destination)?;
+    fs::rename(&temporary, destination).map_err(|error| {
+        format!(
+            "failed to install development artifact {}: {error}",
+            destination.display()
+        )
+    })?;
+    fs::write(&version_path, format!("{version}\n")).map_err(|error| {
+        format!(
+            "failed to record development artifact version {}: {error}",
+            version_path.display()
+        )
+    })?;
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn link_development_binary(source: &Path, destination: &Path) -> Result<(), String> {
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent).map_err(|error| {
+            format!(
+                "failed to create development artifact directory {}: {error}",
+                parent.display()
+            )
+        })?;
+    }
+    reject_symlink(destination)?;
+    remove_path_if_exists(destination)?;
+    fs::hard_link(source, destination)
+        .or_else(|_| fs::copy(source, destination).map(|_| ()))
+        .map_err(|error| {
+            format!(
+                "failed to install development artifact {}: {error}",
+                destination.display()
+            )
+        })
 }
 
 fn artifact_runtime_version_matches(source: &Path, destination: &Path) -> Result<bool, String> {

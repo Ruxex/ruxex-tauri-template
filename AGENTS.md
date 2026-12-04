@@ -40,6 +40,10 @@ and upstream provenance notices.
 
 - Use the pinned toolchains and the repository `Makefile` as the supported
   local verification entrypoint.
+- Bump the affected package version in `crates/artifact-cli/Cargo.toml` or
+  `crates/artifact-engine/Cargo.toml` whenever its development binary changes;
+  the desktop caches those binaries by package version and intentionally
+  reuses same-version copies.
 - For frontend changes, run `make check-tests`; for a complete desktop change,
   run `make verify`.
 - Use `make package-test` when runtime-package staging behavior changes and

@@ -263,7 +263,7 @@ export function AppServerCard({
           <button
             aria-label={t("settings:start")}
             className="btn btn-sm btn-outline btn-success"
-            disabled={isPending || isUpdatePending}
+            disabled={actionDisabled || isFetching || isRefreshing}
             onClick={() => onAction("start")}
             type="button"
           >
