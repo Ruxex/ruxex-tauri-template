@@ -280,8 +280,8 @@ export function AppLayout() {
       }
     }
 
-    window.addEventListener("keydown", preventBackspaceNavigation);
-    return () => window.removeEventListener("keydown", preventBackspaceNavigation);
+    window.addEventListener("keydown", preventBackspaceNavigation, true);
+    return () => window.removeEventListener("keydown", preventBackspaceNavigation, true);
   }, []);
 
   useEffect(() => {

@@ -624,6 +624,27 @@ describe("ChatActivityTimeline", () => {
     expect(timeline.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("keeps the latest position when short history fits without scrolling", () => {
+    const onAtBottomChange = vi.fn();
+    const { rerender } = render(<ChatActivityTimeline {...timelineProps([])} onAtBottomChange={onAtBottomChange} />);
+    const timeline = screen.getByRole("region", { name: "Chat activity" });
+    setScrollMetrics(timeline, {
+      clientHeight: 400,
+      scrollHeight: 200,
+      scrollTop: 0,
+    });
+
+    rerender(
+      <ChatActivityTimeline
+        {...timelineProps([viewItem("message-1", "userMessage", "Short conversation", "message")])}
+        onAtBottomChange={onAtBottomChange}
+      />,
+    );
+
+    expect(onAtBottomChange).toHaveBeenLastCalledWith(true);
+    expect(timeline.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("aligns a new user message to the top and reserves reply space", () => {
     const initialItems = [viewItem("message-1", "agentMessage", "Older reply", "message")];
     const { rerender } = render(<ChatActivityTimeline {...timelineProps(initialItems)} />);

@@ -94,6 +94,14 @@ export function useTimelineAutoScroll({
 
     const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
     if (addedUserMessage) {
+      const hasScrollableContent =
+        scrollContainer.scrollHeight - scrollContainer.clientHeight > BOTTOM_TOLERANCE_PX;
+      if (!hasScrollableContent) {
+        wasAtBottomRef.current = true;
+        onAtBottomChange?.(true);
+        return;
+      }
+
       const latestUserMessage = [...items].reverse().find((item) => item.type === "userMessage");
       const target = latestUserMessage
         ? [...timeline.querySelectorAll<HTMLElement>("[data-conversation-item-id]")].find(

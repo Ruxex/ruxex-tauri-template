@@ -157,7 +157,7 @@ export function ConversationWorkspace({
   useLayoutEffect(() => {
     const scrollContainer = timelineRef.current?.closest<HTMLElement>("[data-conversation-scroll]");
     if (scrollContainer) {
-      scrollContainer.scrollTop = 0;
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
   }, [conversation.isLoading, conversation.isPending, threadId]);
 

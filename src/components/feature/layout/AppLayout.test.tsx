@@ -199,6 +199,29 @@ describe("AppLayout", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it("prevents Backspace when a child stops the key event from bubbling", () => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<button onKeyDown={(event) => event.stopPropagation()}>Stop key propagation</button>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const target = screen.getByRole("button", { name: "Stop key propagation" });
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Backspace" });
+    target.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it.each(["textarea", "contenteditable"]) ("keeps Backspace editing available in a %s", (editor) => {
     useUiPreferences.mockReturnValue({
       preferences: { sidebarCollapsed: false },
