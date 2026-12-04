@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Глобальные ярлыки Linux/Wayland в настоящее время недоступны.",
+  "windowTitle": "Быстрый запрос",
+  "placeholder": "Спросите что-нибудь…",
+  "imageAttachment": "Прикрепленное изображение",
+  "imageAttached": "Изображение прилагается",
+  "audioRecorded": "Аудиозапись",
+  "imageAndAudioAttached": "Изображение прилагается · аудиозапись",
+  "captureScreen": "Захват экрана",
+  "capturing": "Захват…",
+  "attachImage": "Прикрепить изображение",
+  "stopRecording": "Остановить запись",
+  "recordAudio": "Запись звука",
+  "send": "Отправить",
+  "sending": "Отправка…",
+  "errors": {
+    "imageOnly": "Поддерживаются только вложения изображений.",
+    "captureUnavailable": "Снимок экрана недоступен.",
+    "captureCancelled": "Снимок экрана отменен.",
+    "audioUnavailable": "Аудиозапись недоступна.",
+    "audioReadFailed": "Невозможно прочитать записанный звук.",
+    "audioCancelled": "Запись звука отменена.",
+    "sendFailed": "Невозможно отправить быстрый запрос."
+  }
+}

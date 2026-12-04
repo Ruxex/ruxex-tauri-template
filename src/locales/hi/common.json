@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "रद्द करें",
+    "save": "सहेजें",
+    "close": "बंद करें",
+    "delete": "हटाएँ"
+  },
+  "states": {
+    "loading": "लोड हो रहा है…"
+  },
+  "removeImageAttachment": "छवि अनुलग्नक हटाएँ",
+  "closeDialog": "संवाद बंद करें",
+  "close": "बंद करें",
+  "selectedImage": "चयनित छवि: {{name}}",
+  "skillIcon": "{{name}} आइकन",
+  "imageOnlySupported": "केवल छवि अनुलग्नक समर्थित हैं।",
+  "visualizationLoading": "विज़ुअलाइज़ेशन लोड हो रहा है…",
+  "visualizationTitle": "विज़ुअलाइज़ेशन",
+  "visualizationTooLarge": "विज़ुअलाइज़ेशन बहुत बड़ा है.",
+  "visualizationLoadFailed": "विज़ुअलाइज़ेशन लोड करने में असमर्थ."
+}

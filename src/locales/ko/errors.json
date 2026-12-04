@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "오류를 표시할 수 없습니다.",
+  "unexpectedErrorTitle": "문제가 발생했습니다",
+  "unexpectedErrorDescription": "이 화면을 표시할 수 없습니다.",
+  "returnHome": "홈으로 이동",
+  "reloadApp": "앱 새로고침",
+  "pluginLocalMarketplaceRequired": "플러그인 세부정보에는 현지 마켓플레이스가 필요합니다.",
+  "mcpResourceSelectionRequired": "MCP 리소스 선택이 필요합니다.",
+  "marketplaceImageSourceNotAllowed": "이 마켓플레이스 이미지 소스는 허용되지 않습니다.",
+  "marketplaceImagePathNotAllowed": "이 마켓플레이스 이미지 경로는 허용되지 않습니다.",
+  "imageReadFailed": "이미지 첨부를 읽을 수 없습니다.",
+  "audioReadFailed": "캡처된 오디오를 읽을 수 없습니다."
+}

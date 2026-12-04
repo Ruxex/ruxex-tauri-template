@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "close": "Fermer",
+    "delete": "Supprimer"
+  },
+  "states": {
+    "loading": "Chargement…"
+  },
+  "removeImageAttachment": "Supprimer l'image jointe",
+  "closeDialog": "Fermer la boîte de dialogue",
+  "close": "Fermer",
+  "selectedImage": "Image sélectionnée : {{name}}",
+  "skillIcon": "{{name}} icône",
+  "imageOnlySupported": "Seules les pièces jointes d'images sont prises en charge.",
+  "visualizationLoading": "Chargement de la visualisation…",
+  "visualizationTitle": "Visualisation",
+  "visualizationTooLarge": "La visualisation est trop volumineuse.",
+  "visualizationLoadFailed": "Impossible de charger la visualisation."
+}

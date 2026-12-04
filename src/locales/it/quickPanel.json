@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Le scorciatoie globali Linux/Wayland non sono attualmente disponibili.",
+  "windowTitle": "Richiesta rapida",
+  "placeholder": "Chiedi qualcosa...",
+  "imageAttachment": "Immagine allegata",
+  "imageAttached": "Immagine allegata",
+  "audioRecorded": "Audio registrato",
+  "imageAndAudioAttached": "Immagine allegata · audio registrato",
+  "captureScreen": "Cattura schermata",
+  "capturing": "Cattura…",
+  "attachImage": "Allega immagine",
+  "stopRecording": "Interrompe la registrazione",
+  "recordAudio": "Registra l'audio",
+  "send": "Invia",
+  "sending": "Invio in corso...",
+  "errors": {
+    "imageOnly": "Sono supportati solo gli allegati di immagini.",
+    "captureUnavailable": "L'acquisizione dello schermo non è disponibile.",
+    "captureCancelled": "Acquisizione schermata annullata.",
+    "audioUnavailable": "La registrazione audio non è disponibile.",
+    "audioReadFailed": "Impossibile leggere l'audio registrato.",
+    "audioCancelled": "La registrazione audio è stata annullata.",
+    "sendFailed": "Impossibile inviare una richiesta rapida."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Невозможно отобразить ошибку.",
+  "unexpectedErrorTitle": "Что-то пошло не так",
+  "unexpectedErrorDescription": "Этот экран невозможно отобразить.",
+  "returnHome": "Перейти домой",
+  "reloadApp": "Перезагрузить приложение",
+  "pluginLocalMarketplaceRequired": "Для получения информации о плагине требуется местный магазин.",
+  "mcpResourceSelectionRequired": "MCP Требуется выбор ресурса.",
+  "marketplaceImageSourceNotAllowed": "Этот источник изображения торговой площадки не разрешен.",
+  "marketplaceImagePathNotAllowed": "Этот путь к изображению торговой площадки недопустим.",
+  "imageReadFailed": "Невозможно прочитать вложенное изображение.",
+  "audioReadFailed": "Невозможно прочитать записанный звук."
+}

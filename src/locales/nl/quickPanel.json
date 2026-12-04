@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "De algemene snelkoppelingen voor Linux/Wayland zijn momenteel niet beschikbaar.",
+  "windowTitle": "Snel aanvragen",
+  "placeholder": "Vraag iets…",
+  "imageAttachment": "Afbeeldingsbijlage",
+  "imageAttached": "Afbeelding bijgevoegd",
+  "audioRecorded": "Audio opgenomen",
+  "imageAndAudioAttached": "Afbeelding bijgevoegd · audio opgenomen",
+  "captureScreen": "Vastlegscherm",
+  "capturing": "Vastleggen…",
+  "attachImage": "Afbeelding bijvoegen",
+  "stopRecording": "Opname stoppen",
+  "recordAudio": "Audio opnemen",
+  "send": "verzenden",
+  "sending": "Bezig met verzenden…",
+  "errors": {
+    "imageOnly": "Alleen afbeeldingsbijlagen worden ondersteund.",
+    "captureUnavailable": "Schermopname is niet beschikbaar.",
+    "captureCancelled": "Schermopname geannuleerd.",
+    "audioUnavailable": "Audio-opname is niet beschikbaar.",
+    "audioReadFailed": "Kan opgenomen audio niet lezen.",
+    "audioCancelled": "Audio-opname is geannuleerd.",
+    "sendFailed": "Kan geen snel verzoek verzenden."
+  }
+}

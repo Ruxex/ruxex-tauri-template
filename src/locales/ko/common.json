@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "취소",
+    "save": "저장",
+    "close": "닫기",
+    "delete": "삭제"
+  },
+  "states": {
+    "loading": "로드 중…"
+  },
+  "removeImageAttachment": "이미지 첨부 파일 제거",
+  "closeDialog": "대화상자 닫기",
+  "close": "닫기",
+  "selectedImage": "선택한 이미지: {{name}}",
+  "skillIcon": "{{name}} 아이콘",
+  "imageOnlySupported": "이미지 첨부만 지원됩니다.",
+  "visualizationLoading": "시각화 로드 중…",
+  "visualizationTitle": "시각화",
+  "visualizationTooLarge": "시각화가 너무 큽니다.",
+  "visualizationLoadFailed": "시각화를 로드할 수 없습니다."
+}

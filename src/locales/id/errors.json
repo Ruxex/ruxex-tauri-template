@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Tidak dapat menampilkan kesalahan.",
+  "unexpectedErrorTitle": "Ada yang tidak beres",
+  "unexpectedErrorDescription": "Layar ini tidak dapat ditampilkan.",
+  "returnHome": "Pulang ke rumah",
+  "reloadApp": "Muat ulang aplikasi Detail Plugin",
+  "pluginLocalMarketplaceRequired": "memerlukan pasar lokal.",
+  "mcpResourceSelectionRequired": "MCP Pemilihan sumber daya diperlukan.",
+  "marketplaceImageSourceNotAllowed": "Sumber gambar pasar ini tidak diperbolehkan.",
+  "marketplaceImagePathNotAllowed": "Jalur gambar pasar ini tidak diperbolehkan.",
+  "imageReadFailed": "Tidak dapat membaca lampiran gambar.",
+  "audioReadFailed": "Tidak dapat membaca audio yang diambil."
+}

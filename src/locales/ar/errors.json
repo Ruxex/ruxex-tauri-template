@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "غير قادر على عرض الخطأ.",
+  "unexpectedErrorTitle": "حدث خطأ ما",
+  "unexpectedErrorDescription": "لا يمكن عرض هذه الشاشة.",
+  "returnHome": "اذهب إلى المنزل",
+  "reloadApp": "إعادة تحميل التطبيق تتطلب تفاصيل البرنامج المساعد",
+  "pluginLocalMarketplaceRequired": "وجود سوق محلي.",
+  "mcpResourceSelectionRequired": "MCP مطلوب تحديد الموارد.",
+  "marketplaceImageSourceNotAllowed": "غير مسموح بمصدر صورة السوق هذا.",
+  "marketplaceImagePathNotAllowed": "مسار صورة السوق هذا غير مسموح به.",
+  "imageReadFailed": "غير قادر على قراءة مرفق الصورة.",
+  "audioReadFailed": "غير قادر على قراءة الصوت الملتقط. مشكلات"
+}

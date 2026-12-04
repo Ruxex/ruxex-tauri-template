@@ -5,6 +5,24 @@ import { fileURLToPath } from "node:url";
 const root = process.argv[2]
   ? resolve(process.argv[2])
   : resolve(dirname(fileURLToPath(import.meta.url)), "../src/locales");
+const supportedLocales = [
+  "en",
+  "ja",
+  "zh-Hans",
+  "zh-Hant",
+  "es",
+  "fr",
+  "de",
+  "it",
+  "pt-BR",
+  "ru",
+  "ko",
+  "hi",
+  "id",
+  "tr",
+  "nl",
+  "ar",
+];
 const issues = [];
 
 function loadCatalogs(locale) {
@@ -47,37 +65,49 @@ function interpolationNames(message) {
 
 try {
   const english = loadCatalogs("en");
-  const japanese = loadCatalogs("ja");
+  const availableLocales = readdirSync(root).filter((name) => name !== "en").sort();
+  const localesToValidate = process.argv[2]
+    ? availableLocales
+    : supportedLocales.filter((locale) => locale !== "en");
   if (english.size === 0) issues.push("en: no catalog namespaces found");
-  for (const [namespace, source] of english) {
-    const translation = japanese.get(namespace);
-    if (!translation) {
-      issues.push(`ja: missing namespace: ${namespace}`);
+  for (const locale of localesToValidate) {
+    let catalogs;
+    try {
+      catalogs = loadCatalogs(locale);
+    } catch {
+      issues.push(`${locale}: missing locale catalog directory`);
       continue;
     }
-    for (const [key, message] of source) {
-      if (!translation.has(key)) {
-        issues.push(`ja/${namespace}: missing key: ${key}`);
-      } else if (
-        typeof message === "string" &&
-        typeof translation.get(key) === "string" &&
-        interpolationNames(message) !== interpolationNames(translation.get(key))
-      ) {
-        issues.push(`ja/${namespace}: interpolation mismatch: ${key}`);
+    for (const [namespace, source] of english) {
+      const translation = catalogs.get(namespace);
+      if (!translation) {
+        issues.push(`${locale}: missing namespace: ${namespace}`);
+        continue;
+      }
+      for (const [key, message] of source) {
+        if (!translation.has(key)) {
+          issues.push(`${locale}/${namespace}: missing key: ${key}`);
+        } else if (
+          typeof message === "string" &&
+          typeof translation.get(key) === "string" &&
+          interpolationNames(message) !== interpolationNames(translation.get(key))
+        ) {
+          issues.push(`${locale}/${namespace}: interpolation mismatch: ${key}`);
+        }
+      }
+      for (const key of translation.keys()) {
+        if (!source.has(key)) issues.push(`${locale}/${namespace}: extra key: ${key}`);
       }
     }
-    for (const key of translation.keys()) {
-      if (!source.has(key)) issues.push(`ja/${namespace}: extra key: ${key}`);
+    for (const namespace of catalogs.keys()) {
+      if (!english.has(namespace)) issues.push(`${locale}: extra namespace: ${namespace}`);
     }
-  }
-  for (const namespace of japanese.keys()) {
-    if (!english.has(namespace)) issues.push(`ja: extra namespace: ${namespace}`);
   }
   if (issues.length) {
     console.error(issues.join("\n"));
     process.exitCode = 1;
   } else {
-    console.log(`Validated ${english.size} English/Japanese catalog namespaces.`);
+    console.log(`Validated ${localesToValidate.length} locale catalogs across ${english.size} namespaces.`);
   }
 } catch (error) {
   console.error(`Cannot validate catalogs: ${error.message}`);

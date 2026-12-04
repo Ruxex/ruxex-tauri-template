@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland genel kısayolları şu anda kullanılamıyor.",
+  "windowTitle": "Hızlı istek",
+  "placeholder": "Bir şey sorun…",
+  "imageAttachment": "Resim eki",
+  "imageAttached": "Resim ekli",
+  "audioRecorded": "Ses kaydedildi",
+  "imageAndAudioAttached": "Resim eklendi · ses kaydedildi",
+  "captureScreen": "Yakalama ekranı",
+  "capturing": "Yakalanıyor…",
+  "attachImage": "Resmi ekle",
+  "stopRecording": "Kaydı durdur",
+  "recordAudio": "Ses kaydet",
+  "send": "'yu gönder",
+  "sending": "Gönderiliyor…",
+  "errors": {
+    "imageOnly": "Yalnızca resim ekleri desteklenir.",
+    "captureUnavailable": "Ekran yakalama kullanılamıyor.",
+    "captureCancelled": "Ekran yakalama iptal edildi.",
+    "audioUnavailable": "Ses kaydı kullanılamıyor.",
+    "audioReadFailed": "Kaydedilen ses okunamıyor.",
+    "audioCancelled": "Ses kaydı iptal edildi.",
+    "sendFailed": "Hızlı istek gönderilemiyor."
+  }
+}

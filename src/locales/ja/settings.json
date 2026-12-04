@@ -156,6 +156,7 @@
   "modelInput": "入力: {{modalities}}",
   "modelReasoning": " · 推論: {{efforts}}",
   "notificationSounds": {
+    "universfield-notification": "新しい通知音 (Universfield)",
     "system": "システムの既定値",
     "Ping": "Ping (macOS)",
     "message-new-instant": "メッセージ (Linux)"

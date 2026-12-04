@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland saat ini tidak tersedia.",
+  "windowTitle": "Permintaan cepat",
+  "placeholder": "Tanyakan sesuatu…",
+  "imageAttachment": "Lampiran gambar",
+  "imageAttached": "Gambar terlampir",
+  "audioRecorded": "Audio direkam",
+  "imageAndAudioAttached": "Gambar terlampir · rekaman audio",
+  "captureScreen": "Menangkap layar",
+  "capturing": "Menangkap…",
+  "attachImage": "Lampirkan gambar",
+  "stopRecording": "Berhenti merekam",
+  "recordAudio": "Rekam audio",
+  "send": "Kirim",
+  "sending": "Mengirim…",
+  "errors": {
+    "imageOnly": "Hanya lampiran gambar yang didukung.",
+    "captureUnavailable": "Tangkapan layar tidak tersedia.",
+    "captureCancelled": "Tangkapan layar dibatalkan. Rekaman audio",
+    "audioUnavailable": "tidak tersedia.",
+    "audioReadFailed": "Tidak dapat membaca rekaman audio. Perekaman audio",
+    "audioCancelled": "dibatalkan.",
+    "sendFailed": "Tidak dapat mengirim permintaan cepat."
+  }
+}

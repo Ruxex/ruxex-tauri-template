@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland estão indisponíveis no momento.",
+  "windowTitle": "Solicitação rápida",
+  "placeholder": "Pergunte algo…",
+  "imageAttachment": "Anexo de imagem",
+  "imageAttached": "Imagem anexada",
+  "audioRecorded": "Áudio gravado",
+  "imageAndAudioAttached": "Imagem anexada · áudio gravado",
+  "captureScreen": "Tela de captura",
+  "capturing": "Capturando…",
+  "attachImage": "Anexar imagem",
+  "stopRecording": "Parar a gravação",
+  "recordAudio": "Gravar áudio",
+  "send": "Enviar",
+  "sending": "Enviando…",
+  "errors": {
+    "imageOnly": "Somente anexos de imagem são suportados.",
+    "captureUnavailable": "A captura de tela não está disponível.",
+    "captureCancelled": "Captura de tela cancelada.",
+    "audioUnavailable": "A gravação de áudio não está disponível.",
+    "audioReadFailed": "Não é possível ler o áudio gravado.",
+    "audioCancelled": "A gravação de áudio foi cancelada.",
+    "sendFailed": "Não é possível enviar solicitação rápida."
+  }
+}

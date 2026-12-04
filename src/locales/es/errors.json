@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "No se puede mostrar el error.",
+  "unexpectedErrorTitle": "Algo salió mal",
+  "unexpectedErrorDescription": "No se pudo mostrar esta pantalla.",
+  "returnHome": "Ir a casa",
+  "reloadApp": "Recargar aplicación Los detalles del complemento",
+  "pluginLocalMarketplaceRequired": "requieren un mercado local.",
+  "mcpResourceSelectionRequired": "MCP Se requiere selección de recursos.",
+  "marketplaceImageSourceNotAllowed": "Esta fuente de imágenes de mercado no está permitida.",
+  "marketplaceImagePathNotAllowed": "Esta ruta de imagen de mercado no está permitida.",
+  "imageReadFailed": "No se puede leer la imagen adjunta.",
+  "audioReadFailed": "No se puede leer el audio capturado."
+}

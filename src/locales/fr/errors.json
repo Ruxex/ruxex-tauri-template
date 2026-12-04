@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Impossible d'afficher l'erreur.",
+  "unexpectedErrorTitle": "Une erreur s'est produite",
+  "unexpectedErrorDescription": "Cet écran n'a pas pu être affiché.",
+  "returnHome": "Aller à l'accueil",
+  "reloadApp": "Recharger l'application Les détails du plugin",
+  "pluginLocalMarketplaceRequired": "nécessitent un marché local.",
+  "mcpResourceSelectionRequired": "MCP La sélection des ressources est requise.",
+  "marketplaceImageSourceNotAllowed": "Cette source d'image de marché n'est pas autorisée.",
+  "marketplaceImagePathNotAllowed": "Ce chemin d'image de place de marché n'est pas autorisé.",
+  "imageReadFailed": "Impossible de lire la pièce jointe de l'image.",
+  "audioReadFailed": "Impossible de lire l'audio capturé."
+}

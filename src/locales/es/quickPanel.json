@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Los accesos directos globales de Linux/Wayland no están disponibles actualmente.",
+  "windowTitle": "Solicitud rápida",
+  "placeholder": "Pregunta algo…",
+  "imageAttachment": "Imagen adjunta",
+  "imageAttached": "Imagen adjunta",
+  "audioRecorded": "Audio grabado",
+  "imageAndAudioAttached": "Imagen adjunta · audio grabado",
+  "captureScreen": "Captura de pantalla",
+  "capturing": "Capturando…",
+  "attachImage": "Adjuntar imagen",
+  "stopRecording": "Detener grabación",
+  "recordAudio": "Grabar audio",
+  "send": "Enviar",
+  "sending": "Enviando…",
+  "errors": {
+    "imageOnly": "Sólo se admiten archivos adjuntos de imágenes.",
+    "captureUnavailable": "La captura de pantalla no está disponible.",
+    "captureCancelled": "Captura de pantalla cancelada.",
+    "audioUnavailable": "La grabación de audio no está disponible.",
+    "audioReadFailed": "No se puede leer el audio grabado.",
+    "audioCancelled": "Se canceló la grabación de audio.",
+    "sendFailed": "No se puede enviar la solicitud rápida."
+  }
+}

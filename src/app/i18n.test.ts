@@ -15,7 +15,7 @@ describe("UI language", () => {
     ["system", "ja-JP", "ja"],
     ["system", "JA-jp", "ja"],
     ["system", "en-US", "en"],
-    ["system", "fr-FR", "en"],
+    ["system", "fr-FR", "fr"],
     ["system", "", "en"],
   ] as const)("resolves %s with system %s to %s", (language, system, expected) => {
     expect(localization.resolveUiLanguage).toBeTypeOf("function");
@@ -44,12 +44,14 @@ describe("localization runtime", () => {
     expect(localization.i18n.t("actions.cancel", { ns: "common" })).toBe("Cancel");
   });
 
-  it("selects Japanese and falls back to English for an unsupported locale", async () => {
+  it("selects translated locales and falls back to English for an unsupported locale", async () => {
     expect(localization.i18n).toBeDefined();
     try {
       await localization.i18n.changeLanguage("ja");
       expect(localization.i18n.t("actions.cancel", { ns: "common" })).toBe("キャンセル");
       await localization.i18n.changeLanguage("fr");
+      expect(localization.i18n.t("actions.cancel", { ns: "common" })).toBe("Annuler");
+      await localization.i18n.changeLanguage("pl");
       expect(localization.i18n.t("actions.cancel", { ns: "common" })).toBe("Cancel");
     } finally {
       await localization.i18n.changeLanguage("en");

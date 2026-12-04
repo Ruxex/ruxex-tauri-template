@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Hata görüntülenemiyor.",
+  "unexpectedErrorTitle": "Bir şeyler ters gitti",
+  "unexpectedErrorDescription": "Bu ekran görüntülenemedi.",
+  "returnHome": "Ana sayfaya git",
+  "reloadApp": "Uygulamayı yeniden yükle",
+  "pluginLocalMarketplaceRequired": "Eklenti ayrıntıları yerel bir pazar yeri gerektirir.",
+  "mcpResourceSelectionRequired": "MCP Kaynak seçimi gerekli.",
+  "marketplaceImageSourceNotAllowed": "Bu pazar yeri resim kaynağına izin verilmiyor.",
+  "marketplaceImagePathNotAllowed": "Bu pazar yeri resim yoluna izin verilmiyor.",
+  "imageReadFailed": "Resim eki okunamıyor.",
+  "audioReadFailed": "Yakalanan ses okunamıyor."
+}

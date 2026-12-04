@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "Отменить",
+    "save": "Сохранить",
+    "close": "Закрыть",
+    "delete": "Удалить"
+  },
+  "states": {
+    "loading": "Загрузка…"
+  },
+  "removeImageAttachment": "Удалить прикрепленное изображение",
+  "closeDialog": "Закрыть диалоговое окно",
+  "close": "Закрыть",
+  "selectedImage": "Выбранное изображение: {{name}}",
+  "skillIcon": "{{name}} значок",
+  "imageOnlySupported": "Поддерживаются только вложения изображений.",
+  "visualizationLoading": "Загрузка визуализации…",
+  "visualizationTitle": "Визуализация",
+  "visualizationTooLarge": "Визуализация слишком велика.",
+  "visualizationLoadFailed": "Невозможно загрузить визуализацию."
+}

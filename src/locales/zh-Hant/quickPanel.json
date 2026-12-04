@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland 全域捷徑目前不可用。",
+  "windowTitle": "快速請求",
+  "placeholder": "問一些事情...",
+  "imageAttachment": "圖片配件",
+  "imageAttached": "附圖",
+  "audioRecorded": "音訊錄製",
+  "imageAndAudioAttached": "附圖·錄音",
+  "captureScreen": "擷取畫面",
+  "capturing": "擷取…",
+  "attachImage": "附加圖片",
+  "stopRecording": "停止錄製",
+  "recordAudio": "錄音音訊",
+  "send": "發送",
+  "sending": "正在發送...",
+  "errors": {
+    "imageOnly": "僅支援影像附件。",
+    "captureUnavailable": "螢幕截圖不可用。",
+    "captureCancelled": "螢幕擷取已取消。",
+    "audioUnavailable": "無法錄音。",
+    "audioReadFailed": "無法讀取錄製的音訊。",
+    "audioCancelled": "錄音已取消。",
+    "sendFailed": "無法發送快速請求。"
+  }
+}

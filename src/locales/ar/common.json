@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "close": "إغلاق",
+    "delete": "حذف"
+  },
+  "states": {
+    "loading": "جاري التحميل..."
+  },
+  "removeImageAttachment": "قم بإزالة مرفق الصورة",
+  "closeDialog": "إغلاق مربع الحوار",
+  "close": "إغلاق",
+  "selectedImage": "الصورة المحددة: {{name}} رمز",
+  "skillIcon": "{{name}}",
+  "imageOnlySupported": "يتم دعم مرفقات الصور فقط.",
+  "visualizationLoading": "جارٍ تحميل المرئيات... تصور",
+  "visualizationTitle": "تصور",
+  "visualizationTooLarge": "كبير جدًا.",
+  "visualizationLoadFailed": "غير قادر على تحميل المرئيات."
+}

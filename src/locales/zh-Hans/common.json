@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "取消",
+    "save": "保存",
+    "close": "关闭",
+    "delete": "删除"
+  },
+  "states": {
+    "loading": "加载中..."
+  },
+  "removeImageAttachment": "删除图片附件",
+  "closeDialog": "关闭对话框",
+  "close": "关闭",
+  "selectedImage": "所选图像：{{name}}",
+  "skillIcon": "{{name}} 图标",
+  "imageOnlySupported": "仅支持图像附件。",
+  "visualizationLoading": "正在加载可视化…",
+  "visualizationTitle": "可视化",
+  "visualizationTooLarge": "可视化太大。",
+  "visualizationLoadFailed": "无法加载可视化。"
+}

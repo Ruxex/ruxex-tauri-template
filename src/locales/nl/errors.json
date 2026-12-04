@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Kan de fout niet weergeven.",
+  "unexpectedErrorTitle": "Er is iets misgegaan",
+  "unexpectedErrorDescription": "Dit scherm kon niet worden weergegeven.",
+  "returnHome": "Ga naar huis",
+  "reloadApp": "App opnieuw laden Voor de details van de",
+  "pluginLocalMarketplaceRequired": "-plug-in is een lokale marktplaats vereist.",
+  "mcpResourceSelectionRequired": "MCP Selectie van bronnen is vereist.",
+  "marketplaceImageSourceNotAllowed": "Deze marktplaatsafbeeldingsbron is niet toegestaan.",
+  "marketplaceImagePathNotAllowed": "Dit marktplaatsafbeeldingspad is niet toegestaan.",
+  "imageReadFailed": "Kan afbeeldingsbijlage niet lezen.",
+  "audioReadFailed": "Kan vastgelegde audio niet lezen."
+}

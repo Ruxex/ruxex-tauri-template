@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "无法显示错误。",
+  "unexpectedErrorTitle": "出了问题",
+  "unexpectedErrorDescription": "无法显示该屏幕。",
+  "returnHome": "回到首页",
+  "reloadApp": "重新加载应用程序",
+  "pluginLocalMarketplaceRequired": "插件详细信息需要本地市场。",
+  "mcpResourceSelectionRequired": "MCP 需要进行资源选择。",
+  "marketplaceImageSourceNotAllowed": "不允许使用此市场图像源。",
+  "marketplaceImagePathNotAllowed": "不允许使用此市场图像路径。",
+  "imageReadFailed": "无法读取图像附件。",
+  "audioReadFailed": "无法读取捕获的音频。"
+}

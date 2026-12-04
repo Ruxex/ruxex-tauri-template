@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Globale Verknüpfungen für Linux/Wayland sind derzeit nicht verfügbar.",
+  "windowTitle": "Schnellanfrage",
+  "placeholder": "Fragen Sie etwas…",
+  "imageAttachment": "Bildanhang",
+  "imageAttached": "Bild beigefügt",
+  "audioRecorded": "Audioaufnahme",
+  "imageAndAudioAttached": "Bild beigefügt · Audioaufnahme",
+  "captureScreen": "Bildschirmaufnahme",
+  "capturing": "Erfassen…",
+  "attachImage": "Bild anhängen",
+  "stopRecording": "Aufzeichnung stoppen",
+  "recordAudio": "Audio aufnehmen",
+  "send": "Senden Sie",
+  "sending": "Senden…",
+  "errors": {
+    "imageOnly": "Es werden nur Bildanhänge unterstützt.",
+    "captureUnavailable": "Die Bildschirmaufnahme ist nicht verfügbar.",
+    "captureCancelled": "Bildschirmaufnahme abgebrochen.",
+    "audioUnavailable": "Audioaufzeichnung ist nicht verfügbar.",
+    "audioReadFailed": "Aufgezeichnetes Audio kann nicht gelesen werden.",
+    "audioCancelled": "Die Audioaufnahme wurde abgebrochen.",
+    "sendFailed": "Die Schnellanfrage kann nicht gesendet werden."
+  }
+}

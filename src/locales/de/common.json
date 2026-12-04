@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "close": "Schließen",
+    "delete": "Löschen"
+  },
+  "states": {
+    "loading": "Laden…"
+  },
+  "removeImageAttachment": "Bildanhang entfernen",
+  "closeDialog": "Dialog schließen",
+  "close": "Schließen",
+  "selectedImage": "Ausgewähltes Bild: {{name}}",
+  "skillIcon": "{{name}} Symbol",
+  "imageOnlySupported": "Es werden nur Bildanhänge unterstützt.",
+  "visualizationLoading": "Visualisierung wird geladen…",
+  "visualizationTitle": "Visualisierung",
+  "visualizationTooLarge": "Visualisierung ist zu groß.",
+  "visualizationLoadFailed": "Visualisierung kann nicht geladen werden."
+}

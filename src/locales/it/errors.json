@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Impossibile visualizzare l'errore.",
+  "unexpectedErrorTitle": "Qualcosa è andato storto",
+  "unexpectedErrorDescription": "Impossibile visualizzare questa schermata.",
+  "returnHome": "Vai a casa",
+  "reloadApp": "Ricarica l'app",
+  "pluginLocalMarketplaceRequired": "I dettagli del plugin richiedono un marketplace locale.",
+  "mcpResourceSelectionRequired": "MCP La selezione della risorsa è obbligatoria.",
+  "marketplaceImageSourceNotAllowed": "Questa origine dell'immagine del marketplace non è consentita.",
+  "marketplaceImagePathNotAllowed": "Questo percorso dell'immagine del marketplace non è consentito.",
+  "imageReadFailed": "Impossibile leggere l'immagine allegata.",
+  "audioReadFailed": "Impossibile leggere l'audio catturato."
+}

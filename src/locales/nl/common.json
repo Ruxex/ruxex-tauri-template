@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "Annuleren",
+    "save": "Opslaan",
+    "close": "Sluiten",
+    "delete": "Verwijderen"
+  },
+  "states": {
+    "loading": "Bezig met laden..."
+  },
+  "removeImageAttachment": "Verwijder afbeeldingsbijlage",
+  "closeDialog": "Dialoogvenster sluiten",
+  "close": "Sluit",
+  "selectedImage": "Geselecteerde afbeelding: {{name}}",
+  "skillIcon": "{{name}}-pictogram",
+  "imageOnlySupported": "Alleen afbeeldingsbijlagen worden ondersteund.",
+  "visualizationLoading": "Visualisatie laden…",
+  "visualizationTitle": "Visualisatie",
+  "visualizationTooLarge": "Visualisatie is te groot.",
+  "visualizationLoadFailed": "Kan visualisatie niet laden."
+}

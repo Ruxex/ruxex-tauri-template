@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "取消",
+    "save": "儲存",
+    "close": "關閉",
+    "delete": "刪除"
+  },
+  "states": {
+    "loading": "載入中..."
+  },
+  "removeImageAttachment": "刪除圖片附件",
+  "closeDialog": "關閉對話方塊",
+  "close": "關閉",
+  "selectedImage": "所選圖像：{{name}}",
+  "skillIcon": "{{name}} 圖示",
+  "imageOnlySupported": "僅支援影像附件。",
+  "visualizationLoading": "正在載入視覺化…",
+  "visualizationTitle": "視覺化",
+  "visualizationTooLarge": "視覺化太大。",
+  "visualizationLoadFailed": "無法載入視覺化。"
+}

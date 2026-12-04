@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux/Wayland वैश्विक शॉर्टकट वर्तमान में उपलब्ध नहीं हैं।",
+  "windowTitle": "त्वरित अनुरोध",
+  "placeholder": "कुछ पूछें...",
+  "imageAttachment": "छवि अनुलग्नक",
+  "imageAttached": "छवि संलग्न",
+  "audioRecorded": "ऑडियो रिकॉर्ड किया गया",
+  "imageAndAudioAttached": "छवि संलग्न · ऑडियो रिकॉर्ड किया गया",
+  "captureScreen": "स्क्रीन कैप्चर करें",
+  "capturing": "कैप्चरिंग...",
+  "attachImage": "छवि संलग्न करें",
+  "stopRecording": "रिकॉर्डिंग बंद करें",
+  "recordAudio": "ऑडियो रिकॉर्ड करें",
+  "send": "भेजें",
+  "sending": "भेजा जा रहा है…",
+  "errors": {
+    "imageOnly": "केवल छवि अनुलग्नक समर्थित हैं।",
+    "captureUnavailable": "स्क्रीन कैप्चर उपलब्ध नहीं है।",
+    "captureCancelled": "स्क्रीन कैप्चर रद्द किया गया।",
+    "audioUnavailable": "ऑडियो रिकॉर्डिंग उपलब्ध नहीं है।",
+    "audioReadFailed": "रिकॉर्ड किया गया ऑडियो पढ़ने में असमर्थ।",
+    "audioCancelled": "ऑडियो रिकॉर्डिंग रद्द कर दी गई।",
+    "sendFailed": "त्वरित अनुरोध भेजने में असमर्थ."
+  }
+}

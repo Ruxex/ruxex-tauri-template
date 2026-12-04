@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "त्रुटि प्रदर्शित करने में असमर्थ.",
+  "unexpectedErrorTitle": "कुछ गलत हो गया",
+  "unexpectedErrorDescription": "यह स्क्रीन प्रदर्शित नहीं की जा सकी.",
+  "returnHome": "घर पर जाएँ",
+  "reloadApp": "ऐप पुनः लोड करें",
+  "pluginLocalMarketplaceRequired": "प्लगइन विवरण के लिए स्थानीय बाज़ार की आवश्यकता होती है।",
+  "mcpResourceSelectionRequired": "MCP संसाधन चयन आवश्यक है।",
+  "marketplaceImageSourceNotAllowed": "इस बाज़ार छवि स्रोत की अनुमति नहीं है।",
+  "marketplaceImagePathNotAllowed": "इस बाज़ार छवि पथ की अनुमति नहीं है।",
+  "imageReadFailed": "छवि अनुलग्नक पढ़ने में असमर्थ.",
+  "audioReadFailed": "कैप्चर किया गया ऑडियो पढ़ने में असमर्थ।"
+}

@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland 全局快捷方式当前不可用。",
+  "windowTitle": "快速请求",
+  "placeholder": "问一些事情...",
+  "imageAttachment": "图片附件",
+  "imageAttached": "附图",
+  "audioRecorded": "音频录制",
+  "imageAndAudioAttached": "附图·录音",
+  "captureScreen": "抓屏",
+  "capturing": "捕获…",
+  "attachImage": "附加图片",
+  "stopRecording": "停止录制",
+  "recordAudio": "录制音频",
+  "send": "发送",
+  "sending": "正在发送...",
+  "errors": {
+    "imageOnly": "仅支持图像附件。",
+    "captureUnavailable": "屏幕截图不可用。",
+    "captureCancelled": "屏幕捕获已取消。",
+    "audioUnavailable": "无法录音。",
+    "audioReadFailed": "无法读取录制的音频。",
+    "audioCancelled": "录音已取消。",
+    "sendFailed": "无法发送快速请求。"
+  }
+}

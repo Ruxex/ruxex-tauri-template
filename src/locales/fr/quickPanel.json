@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Les raccourcis globaux Linux / Wayland ne sont actuellement pas disponibles.",
+  "windowTitle": "Demande rapide",
+  "placeholder": "Demander quelque chose…",
+  "imageAttachment": "Pièce jointe d'image",
+  "imageAttached": "Image jointe",
+  "audioRecorded": "Audio enregistré",
+  "imageAndAudioAttached": "Image jointe · audio enregistré",
+  "captureScreen": "Écran de capture",
+  "capturing": "Capture…",
+  "attachImage": "Joindre une image",
+  "stopRecording": "Arrêter l'enregistrement",
+  "recordAudio": "Enregistrer l'audio",
+  "send": "Envoyer",
+  "sending": "Envoi…",
+  "errors": {
+    "imageOnly": "Seules les pièces jointes d'images sont prises en charge.",
+    "captureUnavailable": "La capture d'écran n'est pas disponible.",
+    "captureCancelled": "Capture d'écran annulée.",
+    "audioUnavailable": "L'enregistrement audio n'est pas disponible.",
+    "audioReadFailed": "Impossible de lire l'audio enregistré.",
+    "audioCancelled": "L'enregistrement audio a été annulé.",
+    "sendFailed": "Impossible d'envoyer une demande rapide."
+  }
+}

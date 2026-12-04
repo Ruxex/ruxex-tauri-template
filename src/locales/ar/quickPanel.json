@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux / Wayland الاختصارات العالمية غير متاحة حاليًا.",
+  "windowTitle": "طلب سريع",
+  "placeholder": "اسأل شيئًا...",
+  "imageAttachment": "مرفق الصورة",
+  "imageAttached": "الصورة مرفقة",
+  "audioRecorded": "تم تسجيل الصوت",
+  "imageAndAudioAttached": "الصورة المرفقة · الصوت المسجل",
+  "captureScreen": "شاشة الالتقاط",
+  "capturing": "الالتقاط...",
+  "attachImage": "أرفق الصورة",
+  "stopRecording": "إيقاف التسجيل",
+  "recordAudio": "تسجيل الصوت",
+  "send": "أرسل",
+  "sending": "إرسال... إجراءات الرسالة",
+  "errors": {
+    "imageOnly": "يتم دعم مرفقات الصور فقط.",
+    "captureUnavailable": "التقاط الشاشة غير متاح. تم إلغاء التقاط الشاشة",
+    "captureCancelled": ".",
+    "audioUnavailable": "تسجيل الصوت غير متاح.",
+    "audioReadFailed": "غير قادر على قراءة الصوت المسجل. تم إلغاء التسجيل الصوتي",
+    "audioCancelled": ".",
+    "sendFailed": "غير قادر على إرسال طلب سريع."
+  }
+}

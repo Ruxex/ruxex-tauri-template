@@ -1,6 +1,6 @@
 import { isPermissionGranted, onAction, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 
-import { i18n, resolveUiLanguage } from "@/app/i18n";
+import { currentUiLocale, i18n, resolveUiLanguage } from "@/app/i18n";
 import type { UiLanguage } from "@/app/ui-preferences";
 import type { AppServerEvent } from "@/app-server/events";
 import type { UiNotificationSound } from "@/app/ui-preferences";
@@ -46,7 +46,7 @@ export async function listenForNotificationActions(openThread: (threadId: string
 
 export function classifyAppServerEvent(
   event: AppServerEvent,
-  language: UiLanguage = i18n.resolvedLanguage === "ja" ? "ja" : "en",
+  language: UiLanguage = currentUiLocale(),
   threadName?: string | null,
 ): NotificationCandidate | null {
   const t = i18n.getFixedT(resolveUiLanguage(language), "capabilities");
@@ -99,7 +99,7 @@ export type NotificationDispatcherOptions = {
 
 export function createNotificationDispatcher({
   enabled = () => true,
-  language = () => (i18n.resolvedLanguage === "ja" ? "ja" : "en"),
+  language = currentUiLocale,
   threadName = () => undefined,
   isFocused,
   send,

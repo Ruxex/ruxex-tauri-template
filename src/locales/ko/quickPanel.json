@@ -1,0 +1,25 @@
+{
+  "waylandUnavailable": "Linux/Wayland 전역 단축키는 현재 사용할 수 없습니다.",
+  "windowTitle": "빠른 요청",
+  "placeholder": "무엇이든 물어보세요…",
+  "imageAttachment": "이미지 첨부",
+  "imageAttached": "이미지 첨부",
+  "audioRecorded": "오디오 녹음",
+  "imageAndAudioAttached": "이미지 첨부 · 오디오 녹음",
+  "captureScreen": "캡쳐 화면",
+  "capturing": "캡처 중…",
+  "attachImage": "이미지 첨부",
+  "stopRecording": "녹화 중지",
+  "recordAudio": "오디오 녹음",
+  "send": "보내기",
+  "sending": "보내는 중…",
+  "errors": {
+    "imageOnly": "이미지 첨부만 지원됩니다.",
+    "captureUnavailable": "화면 캡처를 사용할 수 없습니다.",
+    "captureCancelled": "화면 캡처가 취소되었습니다.",
+    "audioUnavailable": "오디오 녹음을 사용할 수 없습니다.",
+    "audioReadFailed": "녹음된 오디오를 읽을 수 없습니다.",
+    "audioCancelled": "오디오 녹음이 취소되었습니다.",
+    "sendFailed": "빠른 요청을 보낼 수 없습니다."
+  }
+}

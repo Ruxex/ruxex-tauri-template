@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "Batalkan",
+    "save": "Simpan",
+    "close": "Tutup",
+    "delete": "Hapus"
+  },
+  "states": {
+    "loading": "Memuat…"
+  },
+  "removeImageAttachment": "Hapus lampiran gambar",
+  "closeDialog": "Tutup dialog",
+  "close": "Tutup",
+  "selectedImage": "Gambar yang dipilih: {{name}} Ikon",
+  "skillIcon": "{{name}}",
+  "imageOnlySupported": "Hanya lampiran gambar yang didukung.",
+  "visualizationLoading": "Memuat visualisasi… Visualisasi",
+  "visualizationTitle": "Visualisasi",
+  "visualizationTooLarge": "terlalu besar.",
+  "visualizationLoadFailed": "Tidak dapat memuat visualisasi."
+}

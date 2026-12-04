@@ -1,0 +1,22 @@
+{
+  "brandName": "Ruxex",
+  "actions": {
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "close": "Kapat",
+    "delete": "Sil"
+  },
+  "states": {
+    "loading": "Yükleniyor..."
+  },
+  "removeImageAttachment": "Resim ekini kaldır",
+  "closeDialog": "Diyaloğu kapat",
+  "close": "Kapat",
+  "selectedImage": "Seçilen resim: {{name}}",
+  "skillIcon": "{{name}} simgesi",
+  "imageOnlySupported": "Yalnızca resim ekleri desteklenir.",
+  "visualizationLoading": "Görselleştirme yükleniyor…",
+  "visualizationTitle": "Görselleştirme",
+  "visualizationTooLarge": "Görselleştirme çok büyük.",
+  "visualizationLoadFailed": "Görselleştirme yüklenemiyor."
+}

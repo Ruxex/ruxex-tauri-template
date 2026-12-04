@@ -1,0 +1,13 @@
+{
+  "unableToDisplay": "Der Fehler kann nicht angezeigt werden.",
+  "unexpectedErrorTitle": "Etwas ist schiefgelaufen",
+  "unexpectedErrorDescription": "Dieser Bildschirm konnte nicht angezeigt werden.",
+  "returnHome": "Zur Startseite gehen",
+  "reloadApp": "App neu laden Für die Details des",
+  "pluginLocalMarketplaceRequired": "-Plugins ist ein lokaler Marktplatz erforderlich.",
+  "mcpResourceSelectionRequired": "MCP Ressourcenauswahl ist erforderlich.",
+  "marketplaceImageSourceNotAllowed": "Diese Marktplatz-Bildquelle ist nicht zulässig.",
+  "marketplaceImagePathNotAllowed": "Dieser Marktplatz-Bildpfad ist nicht zulässig.",
+  "imageReadFailed": "Bildanhang kann nicht gelesen werden.",
+  "audioReadFailed": "Aufgenommenes Audio kann nicht gelesen werden."
+}
