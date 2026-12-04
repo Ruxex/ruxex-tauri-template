@@ -1,5 +1,5 @@
 import { formatNumber } from "@/app/locale-format";
-import { i18n } from "@/app/i18n";
+import { currentUiLocale, i18n } from "@/app/i18n";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 
@@ -18,8 +18,8 @@ const fallbackPage = (preview: ArtifactPreviewData): ArtifactPreviewPage => ({
 });
 
 export function ArtifactViewer({ preview }: ArtifactViewerProps) {
-  const { t, i18n } = useTranslation("conversation");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("conversation");
+  const locale = currentUiLocale();
 
   const rawPages = preview.pages ?? [];
   const pages = rawPages.length > 0 ? rawPages : [fallbackPage(preview)];

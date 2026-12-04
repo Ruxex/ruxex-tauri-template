@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CircleStackIcon, CurrencyDollarIcon } from "@heroicons/react/24/outline";
 
+import { currentUiLocale } from "@/app/i18n";
 import { formatNumber, formatCompactNumber } from "@/app/locale-format";
 import type { v2 } from "@/protocol";
 
@@ -9,10 +10,10 @@ type TokenUsageSectionProps = {
 };
 
 export function TokenUsageSection({ usage }: TokenUsageSectionProps) {
-  const { t, i18n } = useTranslation("conversation");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("conversation");
+  const locale = currentUiLocale();
   const formatTokens = (value: number) => formatNumber(value, locale);
-  const formatCompactTokens = (value: number) => formatCompactNumber(value, "en");
+  const formatCompactTokens = (value: number) => formatCompactNumber(value, locale);
   const formatAmount = (value: number) => formatNumber(value, locale, { maximumFractionDigits: 2 });
 
   if (!usage) {

@@ -1,4 +1,4 @@
-import { i18n } from "@/app/i18n";
+import { currentUiLocale, i18n } from "@/app/i18n";
 import { dateTimeFormatter, formatRelativeTime } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
 import { ArchiveBoxIcon } from "@heroicons/react/24/outline";
@@ -137,11 +137,11 @@ function formatChatTimestamp(timestamp: number): string {
 }
 
 function formatRelativeCount(value: number, unit: Intl.RelativeTimeFormatUnit): string {
-  return formatRelativeTime(-value, unit, i18n.resolvedLanguage === "ja" ? "ja" : "en");
+  return formatRelativeTime(-value, unit, currentUiLocale());
 }
 
 function formatAbsoluteChatTimestamp(timestamp: number): string {
-  return dateTimeFormatter(i18n.resolvedLanguage === "ja" ? "ja" : "en", {
+  return dateTimeFormatter(currentUiLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(timestamp * 1000));

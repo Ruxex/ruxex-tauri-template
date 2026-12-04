@@ -1,6 +1,6 @@
 import { createContext, createElement, type ReactNode, useContext, useCallback, useEffect, useState } from "react";
 
-import { i18n, resolveUiLanguage } from "./i18n";
+import { i18n, resolveUiLanguage, uiDirection, UI_LOCALES, type UiLocale } from "./i18n";
 import { detectEditorCommand, readImageFile } from "@/platform/native";
 import { isTauri } from "@tauri-apps/api/core";
 
@@ -20,7 +20,8 @@ export * from "./ui-themes";
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
 const UI_PREFERENCES_VERSION = 12;
 
-export type UiLanguage = "system" | "en" | "ja";
+export type UiLanguage = "system" | UiLocale;
+export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
 export const UI_FONT_SIZE_MIN = 10;
 export const UI_FONT_SIZE_MAX = 32;
 export const DEFAULT_CHAT_FONT_SIZE = 14;
@@ -161,7 +162,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       version: UI_PREFERENCES_VERSION,
       sidebarCollapsed: readBoolean(parsed.sidebarCollapsed, DEFAULT_UI_PREFERENCES.sidebarCollapsed),
       editorCommand: readEditorCommand(parsed.editorCommand),
-      language: readEnum(parsed.language, ["system", "en", "ja"], DEFAULT_UI_PREFERENCES.language),
+      language: readEnum(parsed.language, UI_LANGUAGE_OPTIONS, DEFAULT_UI_PREFERENCES.language),
       notifications: {
         desktop: readBoolean(
           isRecord(parsed.notifications) ? parsed.notifications.desktop : undefined,
@@ -344,6 +345,7 @@ function useStoredUiPreferences(): UiPreferencesContextValue {
       const language = resolveUiLanguage(preferences.language);
       void i18n.changeLanguage(language);
       document.documentElement.lang = language;
+      document.documentElement.dir = uiDirection(preferences.language);
     };
     applyLanguage();
     if (preferences.language !== "system") return;

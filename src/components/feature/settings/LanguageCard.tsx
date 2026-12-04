@@ -5,6 +5,25 @@ import type { UiLanguage } from "@/app/ui-preferences";
 import { FormFieldRow } from "@/components/base/common/FormFieldRow";
 import { SettingsPanel } from "./SettingsPanel";
 
+const LANGUAGE_NAMES: Readonly<Record<Exclude<UiLanguage, "system">, string>> = {
+  en: "English",
+  ja: "日本語",
+  "zh-Hans": "简体中文",
+  "zh-Hant": "繁體中文",
+  es: "Español",
+  fr: "Français",
+  de: "Deutsch",
+  it: "Italiano",
+  "pt-BR": "Português (Brasil)",
+  ru: "Русский",
+  ko: "한국어",
+  hi: "हिन्दी",
+  id: "Bahasa Indonesia",
+  tr: "Türkçe",
+  nl: "Nederlands",
+  ar: "العربية",
+};
+
 export function LanguageCard({
   language,
   onLanguageChange,
@@ -25,12 +44,11 @@ export function LanguageCard({
             onChange={(event) => onLanguageChange(event.target.value as UiLanguage)}
           >
             <option value="system">{t("settings:systemDefault")}</option>
-            <option lang="en" value="en">
-              English
-            </option>
-            <option lang="ja" value="ja">
-              日本語
-            </option>
+            {Object.entries(LANGUAGE_NAMES).map(([value, name]) => (
+              <option key={value} lang={value} value={value}>
+                {name}
+              </option>
+            ))}
           </select>
         </FormFieldRow>
       </div>

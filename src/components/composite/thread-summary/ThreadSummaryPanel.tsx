@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { currentUiLocale } from "@/app/i18n";
 import { formatNumber } from "@/app/locale-format";
 import type { GitDiffSummary } from "@/platform/git-diff";
 import type { GitHubThreadLink } from "@/platform/github";
@@ -50,8 +51,8 @@ export function ThreadSummaryPanel({
   workspacePath = null,
   threadId,
 }: ThreadSummaryPanelProps) {
-  const { t, i18n } = useTranslation("conversation");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("conversation");
+  const locale = currentUiLocale();
   const [editorError, setEditorError] = useState(false);
   const hasGitSummary = Boolean(branch || githubLinks.length > 0 || (workspacePath && threadId) || gitDiff);
 
@@ -217,8 +218,8 @@ function SubagentsSummary({
   rows: SubagentRow[];
   onOpenSubagent?: (target: { threadId: string; label: string }) => void;
 }) {
-  const { t, i18n } = useTranslation("conversation");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("conversation");
+  const locale = currentUiLocale();
 
   return (
     <details className="collapse collapse-arrow mt-5" open>

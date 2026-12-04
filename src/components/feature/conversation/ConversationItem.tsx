@@ -1,4 +1,4 @@
-import { i18n } from "@/app/i18n";
+import { currentUiLocale } from "@/app/i18n";
 import { dateTimeFormatter } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
 import { ClipboardDocumentIcon, PencilIcon } from "@heroicons/react/24/outline";
@@ -156,7 +156,7 @@ function areConversationItemPropsEqual(left: ConversationItemProps, right: Conve
 }
 
 function formatTimestamp(timestamp: number): string {
-  return dateTimeFormatter(i18n.resolvedLanguage === "ja" ? "ja" : "en", {
+  return dateTimeFormatter(currentUiLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(timestamp * 1000));

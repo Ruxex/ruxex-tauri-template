@@ -4,6 +4,7 @@ import { type FormEvent, useReducer, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
+import { currentUiLocale } from "@/app/i18n";
 import { useArchiveThread, useSchedules, useThread } from "@/app-server/hooks";
 import { ThreadCard } from "@/components/base/common/ThreadCard";
 import { PageContainer } from "@/components/feature/layout/PageContainer";
@@ -21,8 +22,8 @@ import {
 import { browserTimeZone, formatDateTime, scheduleCadenceLabel } from "@/pages/schedules/schedule-format";
 
 export function ScheduleDetailPage() {
-  const { t, i18n } = useTranslation("schedules");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("schedules");
+  const locale = currentUiLocale();
   const { scheduleId } = useParams<{ scheduleId: string }>();
   const navigate = useNavigate();
   const schedules = useSchedules();
@@ -235,8 +236,8 @@ function ScheduleHistoryItem({
   archiveThread: (params: { threadId: string }) => Promise<unknown>;
   isArchiving: boolean;
 }) {
-  const { t, i18n } = useTranslation("schedules");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("schedules");
+  const locale = currentUiLocale();
   const threadQuery = useThread(run.threadId ?? "");
   const threadId = run.threadId;
 

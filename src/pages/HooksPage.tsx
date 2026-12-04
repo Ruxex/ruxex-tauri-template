@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { i18n } from "@/app/i18n";
+import { currentUiLocale, i18n } from "@/app/i18n";
 import { ShieldCheckIcon, WrenchScrewdriverIcon } from "@heroicons/react/24/outline";
 import { useAppServerStatus } from "@/app-server/queries";
 import { formatNumber } from "@/app/locale-format";
@@ -153,7 +153,7 @@ function HookDetails({ hook }: { hook: v2.HookMetadata }) {
         <dt className="font-medium text-base-content/60">{t("timeout")}</dt>
         <dd>
           {t("hookTimeout", {
-            seconds: formatNumber(hook.timeoutSec, i18n.resolvedLanguage === "ja" ? "ja" : "en"),
+            seconds: formatNumber(hook.timeoutSec, currentUiLocale()),
             mode: executionMode,
           })}
         </dd>

@@ -1,4 +1,4 @@
-import { i18n } from "@/app/i18n";
+import { currentUiLocale, i18n } from "@/app/i18n";
 import { dateTimeFormatter, type UiLocale } from "@/app/locale-format";
 import type { ScheduleCadence } from "@/platform/schedules";
 import type { ScheduleFormState } from "./schedule-form";
@@ -63,7 +63,7 @@ function weekdayLabel(weekdays: readonly number[]) {
   return labels.length > 0 ? labels.join(", ") : i18n.t("week", { ns: "schedules", lng: i18n.resolvedLanguage });
 }
 
-export function formatDateTime(value: string, locale: UiLocale = i18n.resolvedLanguage === "ja" ? "ja" : "en") {
+export function formatDateTime(value: string, locale: UiLocale = currentUiLocale()) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return dateTimeFormatter(locale, {
@@ -107,7 +107,7 @@ export function browserTimeZone() {
   return dateTimeFormatter("en").resolvedOptions().timeZone || "UTC";
 }
 
-export function systemTimeZoneLabel(locale: UiLocale = i18n.resolvedLanguage === "ja" ? "ja" : "en") {
+export function systemTimeZoneLabel(locale: UiLocale = currentUiLocale()) {
   const timeZone = browserTimeZone();
   const timeZoneName = dateTimeFormatter(locale, {
     timeZoneName: "short",

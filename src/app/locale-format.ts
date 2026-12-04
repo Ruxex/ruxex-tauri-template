@@ -1,6 +1,6 @@
-import type { uiLocale } from "./i18n";
+import type { UiLocale } from "./i18n";
 
-export type UiLocale = ReturnType<typeof uiLocale>;
+export type { UiLocale } from "./i18n";
 
 // Locale is always explicit; omitting a timezone retains the system timezone.
 export function dateTimeFormatter(locale: UiLocale, options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {

@@ -1,3 +1,4 @@
+import { currentUiLocale } from "@/app/i18n";
 import { formatNumber } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
 import { FolderIcon, PlusIcon } from "@heroicons/react/24/outline";
@@ -15,8 +16,8 @@ import type { v2 } from "@/protocol";
 type ProjectSortKey = NonNullable<v2.ProjectListParams["sortKey"]>;
 
 export function ProjectsPage() {
-  const { t, i18n } = useTranslation("projects");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("projects");
+  const locale = currentUiLocale();
 
   const PROJECT_SORT_OPTIONS: { label: string; value: ProjectSortKey }[] = [
     { label: t("manualOrder"), value: "position" },

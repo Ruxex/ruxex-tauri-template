@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { currentUiLocale } from "@/app/i18n";
 import { CalendarDaysIcon, PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { EmptyState } from "@/components/base/common/AsyncState";
 import { ProjectIcon } from "@/components/composite/projects/ProjectIcon";
@@ -51,8 +52,8 @@ export function ScheduleCard({
   onOpen?: (schedule: ScheduleRecord) => void;
   onRequestAction: (action: "run" | "delete", schedule: ScheduleRecord) => void;
 }) {
-  const { t, i18n } = useTranslation("schedules");
-  const locale = i18n.resolvedLanguage === "ja" ? "ja" : "en";
+  const { t } = useTranslation("schedules");
+  const locale = currentUiLocale();
   const enabledTone = schedule.enabled;
 
   return (
