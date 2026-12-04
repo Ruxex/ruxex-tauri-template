@@ -1,4 +1,5 @@
 import { ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { BugAntIcon } from "@heroicons/react/24/solid";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -37,13 +38,9 @@ export function GoblinModeDialog({
       <div className="modal-box w-full max-w-lg px-5 py-7">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <img
-              alt=""
+            <BugAntIcon
               aria-hidden="true"
-              className="size-8 shrink-0"
-              height={32}
-              src={enabled ? "/branding/goblin-mode-on.svg" : "/branding/goblin-mode-on-gray.svg"}
-              width={32}
+              className={`size-8 shrink-0 ${enabled ? "text-primary" : "text-base-content/50"}`}
             />
             <h2 className="font-semibold" id="goblin-mode-dialog-title">
               {t(enabled ? "goblinModeDisableTitle" : "goblinModeEnableTitle")}

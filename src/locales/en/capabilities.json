@@ -64,6 +64,8 @@
   "notConfigured": "Not configured",
   "removeSkillDirectory": "Remove Skill directory {{name}}",
   "enableSkillNamed": "Enable {{name}}",
+  "goblinForcedOn": "Forced on by Goblin Mode",
+  "goblinForcedOff": "Forced off by Goblin Mode",
   "notificationDisconnected": "App Server disconnected",
   "notificationActionRequired": "Action required",
   "notificationWaiting": "The App Server is waiting for your approval or input.",

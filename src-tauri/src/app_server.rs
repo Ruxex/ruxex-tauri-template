@@ -1,5 +1,5 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use ruxex::arg0::Arg0PathEntryGuard;
 use ruxex::desktop::utils::absolute_path::AbsolutePathBuf;
@@ -26,7 +26,8 @@ mod tool_output;
 use self::connection::{clear_connection_state, connect_local_endpoint, install_connection};
 use self::daemon::*;
 use self::skill_protocol::{
-    desktop_skill_policy_request, desktop_user_skill_roots_from_request,
+    desktop_default_skill_config_request, desktop_skill_policy_request,
+    desktop_skills_list_request, desktop_user_skill_roots_from_request,
     desktop_vendored_skills_request, effective_desktop_skill_policy_state,
 };
 pub use daemon_host::run_host_app_server_daemon_with_config;
@@ -37,6 +38,7 @@ use crate::desktop::{
 };
 use crate::desktop_config::DesktopConfig;
 use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
+use crate::goblin_settings::{GoblinDefaultSkillMode, GoblinSettings, GoblinSettingsState};
 
 const DESKTOP_EXPERIMENTAL_API: bool = true;
 const APP_SERVER_MODE_ENV_VAR: &str = "RUXEX_APP_SERVER_MODE";
@@ -437,7 +439,10 @@ pub(crate) async fn ensure_app_server(
 }
 
 #[tauri::command]
-pub(crate) async fn configure_app_server(state: State<'_, AppServerState>) -> CommandResult<()> {
+pub(crate) async fn configure_app_server(
+    state: State<'_, AppServerState>,
+    goblin_settings: State<'_, GoblinSettingsState>,
+) -> CommandResult<()> {
     let _initialization = state.initialization.lock().await;
     if *state.configuration_complete.lock().await {
         return Ok(());
@@ -503,8 +508,269 @@ pub(crate) async fn configure_app_server(state: State<'_, AppServerState>) -> Co
                 format!("failed to register bundled Skills root: {}", error.message),
             )
         })?;
+
+    let _goblin_settings_update = goblin_settings.update_lock.lock().await;
+    let mut goblin_settings_next = goblin_settings.snapshot()?;
+    if goblin_settings_next.enabled || !goblin_settings_next.normal_skill_enabled.is_empty() {
+        let home = ruxex_home()
+            .map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
+        let changes = reconcile_goblin_skill_settings(
+            &request_handle,
+            &vendored_root,
+            &home.join("skills/.system"),
+            &mut goblin_settings_next,
+        )
+        .await?;
+        if let Err(error) = goblin_settings.replace_async(goblin_settings_next).await {
+            if let Err(rollback_error) =
+                rollback_goblin_skill_changes(&request_handle, &changes).await
+            {
+                return Err(command_error(
+                    DesktopAppServerErrorKind::Server,
+                    format!(
+                        "{}; failed to restore Skills after Goblin settings could not be saved: {}",
+                        error.message, rollback_error.message
+                    ),
+                ));
+            }
+            return Err(error);
+        }
+    }
     *state.configuration_complete.lock().await = true;
     Ok(())
+}
+
+#[derive(Clone)]
+pub(crate) struct GoblinSkillStateChange {
+    path: PathBuf,
+    previous_enabled: bool,
+}
+
+fn app_owned_default_skill_states(
+    response: &Value,
+    vendored_root: &Path,
+    system_root: &Path,
+) -> Vec<(String, PathBuf, bool)> {
+    response
+        .get("data")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.get("skills").and_then(Value::as_array))
+        .flatten()
+        .filter_map(|skill| {
+            let name = skill.get("name")?.as_str()?.to_string();
+            let path = PathBuf::from(skill.get("path")?.as_str()?);
+            let enabled = skill.get("enabled")?.as_bool()?;
+            (path.starts_with(vendored_root) || path.starts_with(system_root))
+                .then_some((name, path, enabled))
+        })
+        .collect()
+}
+
+fn plan_goblin_skill_changes(
+    response: &Value,
+    vendored_root: &Path,
+    system_root: &Path,
+    settings: &GoblinSettings,
+) -> (BTreeMap<String, bool>, Vec<(PathBuf, bool, bool)>) {
+    let mut normal_skill_enabled = settings.normal_skill_enabled.clone();
+    let mut requested_changes = Vec::new();
+    for (skill_name, path, current_enabled) in
+        app_owned_default_skill_states(response, vendored_root, system_root)
+    {
+        let path_key = path.to_string_lossy().into_owned();
+
+        let configured_mode = settings
+            .default_skill_modes
+            .get(&skill_name)
+            .copied()
+            .unwrap_or(GoblinDefaultSkillMode::Inherit);
+        let desired_enabled = if settings.enabled {
+            match configured_mode {
+                GoblinDefaultSkillMode::ForceOn => {
+                    let normal_enabled = normal_skill_enabled
+                        .remove(&skill_name)
+                        .or_else(|| normal_skill_enabled.get(&path_key).copied())
+                        .unwrap_or(current_enabled);
+                    normal_skill_enabled
+                        .entry(path_key.clone())
+                        .or_insert(normal_enabled);
+                    Some(true)
+                }
+                GoblinDefaultSkillMode::ForceOff => {
+                    let normal_enabled = normal_skill_enabled
+                        .remove(&skill_name)
+                        .or_else(|| normal_skill_enabled.get(&path_key).copied())
+                        .unwrap_or(current_enabled);
+                    normal_skill_enabled
+                        .entry(path_key.clone())
+                        .or_insert(normal_enabled);
+                    Some(false)
+                }
+                GoblinDefaultSkillMode::Inherit => normal_skill_enabled
+                    .remove(&path_key)
+                    .or_else(|| normal_skill_enabled.remove(&skill_name)),
+            }
+        } else {
+            normal_skill_enabled
+                .remove(&path_key)
+                .or_else(|| normal_skill_enabled.remove(&skill_name))
+        };
+
+        if let Some(desired_enabled) = desired_enabled
+            && desired_enabled != current_enabled
+        {
+            requested_changes.push((path, current_enabled, desired_enabled));
+        }
+    }
+
+    (normal_skill_enabled, requested_changes)
+}
+
+async fn write_goblin_skill_enabled(
+    request_handle: &AppServerRequestHandle,
+    path: &Path,
+    enabled: bool,
+    index: usize,
+) -> CommandResult<()> {
+    let request = desktop_default_skill_config_request(path, enabled, index).map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Decode,
+            format!("failed to build Goblin Skill policy request: {error}"),
+        )
+    })?;
+    let response = request_handle
+        .request(request)
+        .await
+        .map_err(|error| command_error(DesktopAppServerErrorKind::Transport, error.to_string()))?
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Server,
+                format!("failed to apply Goblin Skill policy: {}", error.message),
+            )
+        })?;
+    if effective_desktop_skill_policy_state(&response) != Some(enabled) {
+        return Err(command_error(
+            DesktopAppServerErrorKind::Server,
+            format!(
+                "App Server did not apply Goblin Skill `{}` as {}",
+                path.display(),
+                if enabled { "enabled" } else { "disabled" }
+            ),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) async fn rollback_goblin_skill_changes(
+    request_handle: &AppServerRequestHandle,
+    changes: &[GoblinSkillStateChange],
+) -> CommandResult<()> {
+    for (index, change) in changes.iter().rev().enumerate() {
+        write_goblin_skill_enabled(request_handle, &change.path, change.previous_enabled, index)
+            .await?;
+    }
+    Ok(())
+}
+
+pub(crate) async fn reconcile_goblin_skill_settings(
+    request_handle: &AppServerRequestHandle,
+    vendored_root: &Path,
+    system_root: &Path,
+    settings: &mut GoblinSettings,
+) -> CommandResult<Vec<GoblinSkillStateChange>> {
+    let request = desktop_skills_list_request().map_err(|error| {
+        command_error(
+            DesktopAppServerErrorKind::Decode,
+            format!("failed to build Goblin Skill discovery request: {error}"),
+        )
+    })?;
+    let response = request_handle
+        .request(request)
+        .await
+        .map_err(|error| command_error(DesktopAppServerErrorKind::Transport, error.to_string()))?
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Server,
+                format!(
+                    "failed to discover Skills for Goblin Mode: {}",
+                    error.message
+                ),
+            )
+        })?;
+
+    let (normal_skill_enabled, requested_changes) =
+        plan_goblin_skill_changes(&response, vendored_root, system_root, settings);
+
+    let mut applied_changes = Vec::new();
+    for (index, (path, previous_enabled, enabled)) in requested_changes.into_iter().enumerate() {
+        if let Err(error) = write_goblin_skill_enabled(request_handle, &path, enabled, index).await
+        {
+            if let Err(rollback_error) =
+                rollback_goblin_skill_changes(request_handle, &applied_changes).await
+            {
+                return Err(command_error(
+                    DesktopAppServerErrorKind::Server,
+                    format!(
+                        "{}; failed to roll back partial Goblin Skill updates: {}",
+                        error.message, rollback_error.message
+                    ),
+                ));
+            }
+            return Err(error);
+        }
+        applied_changes.push(GoblinSkillStateChange {
+            path,
+            previous_enabled,
+        });
+    }
+
+    settings.normal_skill_enabled = normal_skill_enabled;
+    Ok(applied_changes)
+}
+
+pub(crate) struct GoblinSkillPolicyRollback {
+    pub request_handle: AppServerRequestHandle,
+    pub changes: Vec<GoblinSkillStateChange>,
+}
+
+pub(crate) async fn reconcile_goblin_skill_settings_if_ready(
+    state: &AppServerState,
+    settings: &mut GoblinSettings,
+) -> CommandResult<Option<GoblinSkillPolicyRollback>> {
+    if !*state.configuration_complete.lock().await
+        || (!settings.enabled && settings.normal_skill_enabled.is_empty())
+    {
+        return Ok(None);
+    }
+    let Some(request_handle) = state.request_handle.lock().await.clone() else {
+        return Ok(None);
+    };
+    let vendored_root = state
+        .vendored_skill_root
+        .lock()
+        .await
+        .clone()
+        .ok_or_else(|| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                "AppServer resources have not been prepared",
+            )
+        })?;
+    let home =
+        ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
+    let changes = reconcile_goblin_skill_settings(
+        &request_handle,
+        &vendored_root,
+        &home.join("skills/.system"),
+        settings,
+    )
+    .await?;
+    Ok(Some(GoblinSkillPolicyRollback {
+        request_handle,
+        changes,
+    }))
 }
 
 #[tauri::command]
@@ -660,11 +926,160 @@ mod tests {
 
     use super::{
         AppServerDaemonAction, AppServerState, AppServerStatus, DESKTOP_EXPERIMENTAL_API,
-        DesktopAppServerEvent, HOST_APP_SERVER_DAEMON_MODE_ARG, app_server_reject_server_request,
-        app_server_request, app_server_resolve_server_request, clear_connection_state,
-        desktop_app_server_daemon_args, sync_default_browser_skills, validate_app_server_mode,
+        DesktopAppServerEvent, GoblinDefaultSkillMode, GoblinSettings,
+        HOST_APP_SERVER_DAEMON_MODE_ARG, app_server_reject_server_request, app_server_request,
+        app_server_resolve_server_request, clear_connection_state, desktop_app_server_daemon_args,
+        plan_goblin_skill_changes, sync_default_browser_skills,
     };
     use tauri::Manager;
+
+    #[test]
+    fn goblin_policy_discovers_app_owned_skills_dynamically_and_excludes_user_roots() {
+        let vendored_root = PathBuf::from("/app/vendored/skills");
+        let system_root = PathBuf::from("/ruxex/skills/.system");
+        let mut settings = GoblinSettings::default();
+        settings.enabled = true;
+        settings.default_skill_modes.insert(
+            "new-bundled-skill".to_string(),
+            GoblinDefaultSkillMode::ForceOff,
+        );
+        let response = json!({
+            "data": [{"skills": [
+                {"name": "office-documents", "path": "/app/vendored/skills/documents/SKILL.md", "enabled": false},
+                {"name": "new-bundled-skill", "path": "/ruxex/skills/.system/new-bundled-skill/SKILL.md", "enabled": true},
+                {"name": "browser-control", "path": "/home/user/.agents/skills/browser-control/SKILL.md", "enabled": true}
+            ]}]
+        });
+
+        let (normal_states, changes) =
+            plan_goblin_skill_changes(&response, &vendored_root, &system_root, &settings);
+
+        assert_eq!(
+            changes,
+            vec![
+                (
+                    PathBuf::from("/app/vendored/skills/documents/SKILL.md"),
+                    false,
+                    true,
+                ),
+                (
+                    PathBuf::from("/ruxex/skills/.system/new-bundled-skill/SKILL.md"),
+                    true,
+                    false,
+                ),
+            ]
+        );
+        assert_eq!(
+            normal_states,
+            [
+                ("/app/vendored/skills/documents/SKILL.md".to_string(), false),
+                (
+                    "/ruxex/skills/.system/new-bundled-skill/SKILL.md".to_string(),
+                    true,
+                ),
+            ]
+            .into_iter()
+            .collect()
+        );
+    }
+
+    #[test]
+    fn goblin_policy_restores_normal_state_when_a_skill_returns_to_inherit() {
+        let vendored_root = PathBuf::from("/app/vendored/skills");
+        let system_root = PathBuf::from("/ruxex/skills/.system");
+        let mut settings = GoblinSettings::default();
+        settings.enabled = true;
+        settings
+            .default_skill_modes
+            .insert("follow-normal".to_string(), GoblinDefaultSkillMode::Inherit);
+        settings.normal_skill_enabled.insert(
+            "/ruxex/skills/.system/follow-normal/SKILL.md".to_string(),
+            true,
+        );
+        let response = json!({
+            "data": [{"skills": [
+                {"name": "follow-normal", "path": "/ruxex/skills/.system/follow-normal/SKILL.md", "enabled": false}
+            ]}]
+        });
+
+        let (normal_states, changes) =
+            plan_goblin_skill_changes(&response, &vendored_root, &system_root, &settings);
+
+        assert!(normal_states.is_empty());
+        assert_eq!(
+            changes,
+            vec![(
+                PathBuf::from("/ruxex/skills/.system/follow-normal/SKILL.md"),
+                false,
+                true,
+            ),]
+        );
+    }
+
+    #[test]
+    fn goblin_policy_restores_saved_states_when_disabled() {
+        let vendored_root = PathBuf::from("/app/vendored/skills");
+        let system_root = PathBuf::from("/ruxex/skills/.system");
+        let mut settings = GoblinSettings::default();
+        settings
+            .default_skill_modes
+            .insert("custom".to_string(), GoblinDefaultSkillMode::ForceOn);
+        settings
+            .normal_skill_enabled
+            .insert("/app/vendored/skills/custom/SKILL.md".to_string(), false);
+        let response = json!({
+            "data": [{"skills": [
+                {"name": "custom", "path": "/app/vendored/skills/custom/SKILL.md", "enabled": true}
+            ]}]
+        });
+
+        let (normal_states, changes) =
+            plan_goblin_skill_changes(&response, &vendored_root, &system_root, &settings);
+
+        assert!(normal_states.is_empty());
+        assert_eq!(
+            changes,
+            vec![(
+                PathBuf::from("/app/vendored/skills/custom/SKILL.md"),
+                true,
+                false,
+            )]
+        );
+    }
+
+    #[test]
+    fn goblin_policy_migrates_legacy_skill_name_snapshots_to_paths() {
+        let vendored_root = PathBuf::from("/app/vendored/skills");
+        let system_root = PathBuf::from("/ruxex/skills/.system");
+        let mut settings = GoblinSettings::default();
+        settings.enabled = true;
+        settings
+            .normal_skill_enabled
+            .insert("office-documents".to_string(), false);
+        let response = json!({
+            "data": [{"skills": [
+                {"name": "office-documents", "path": "/app/vendored/skills/documents/SKILL.md", "enabled": false}
+            ]}]
+        });
+
+        let (normal_states, changes) =
+            plan_goblin_skill_changes(&response, &vendored_root, &system_root, &settings);
+
+        assert_eq!(
+            changes,
+            vec![(
+                PathBuf::from("/app/vendored/skills/documents/SKILL.md"),
+                false,
+                true,
+            )]
+        );
+        assert_eq!(
+            normal_states,
+            [("/app/vendored/skills/documents/SKILL.md".to_string(), false)]
+                .into_iter()
+                .collect()
+        );
+    }
 
     #[test]
     fn default_browser_skills_sync_from_the_vendored_package_root() {

@@ -14,6 +14,26 @@ pub(super) fn desktop_skill_policy_request(
     }))
 }
 
+pub(super) fn desktop_default_skill_config_request(
+    path: &Path,
+    enabled: bool,
+    index: usize,
+) -> Result<ClientRequest, serde_json::Error> {
+    serde_json::from_value(serde_json::json!({
+        "method": "skills/config/write",
+        "id": format!("desktop-goblin-skill-policy-{index}"),
+        "params": {"path": path.to_string_lossy(), "enabled": enabled}
+    }))
+}
+
+pub(super) fn desktop_skills_list_request() -> Result<ClientRequest, serde_json::Error> {
+    serde_json::from_value(serde_json::json!({
+        "method": "skills/list",
+        "id": "desktop-goblin-skill-list",
+        "params": {}
+    }))
+}
+
 pub(super) fn effective_desktop_skill_policy_state(response: &Value) -> Option<bool> {
     response.get("effectiveEnabled").and_then(Value::as_bool)
 }

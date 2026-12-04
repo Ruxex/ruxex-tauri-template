@@ -1,12 +1,27 @@
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import { BugAntIcon } from "@heroicons/react/24/solid";
 import { isTauri } from "@tauri-apps/api/core";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useGoblinSettings } from "@/app/goblin-mode";
 import { useUiPreferences } from "@/app/ui-preferences";
+import { useSkillsList } from "@/app-server/hooks";
+import { useAppServerStatus } from "@/app-server/runtime-queries";
+import type { GoblinDefaultSkillMode } from "@/platform/native";
+import { getDesktopUiPolicy } from "@/platform/skill-policy";
+import type { v2 } from "@/protocol";
 import { SettingsPanel } from "./SettingsPanel";
+
+function isWithinSkillRoot(path: string, root: string) {
+  const normalizedPath = path.replaceAll("\\", "/").replace(/\/+$/, "");
+  const normalizedRoot = root.replaceAll("\\", "/").replace(/\/+$/, "");
+  return normalizedPath === normalizedRoot || normalizedPath.startsWith(`${normalizedRoot}/`);
+}
+
+function skillDisplayName(skill: v2.SkillMetadata) {
+  return skill.interface?.displayName?.trim() || skill.name;
+}
 
 function GoblinModeHelp() {
   const { t } = useTranslation("navigation");
@@ -100,8 +115,55 @@ export function GoblinModeCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
   const goblin = useGoblinSettings();
   const { preferences, update: updateUiPreferences } = useUiPreferences();
   const isDesktopApp = isTauri();
+  const appServer = useAppServerStatus();
+  const skills = useSkillsList({}, isDesktopApp);
+  const [defaultSkillRoots, setDefaultSkillRoots] = useState<string[]>([]);
+  const [systemSkillRoots, setSystemSkillRoots] = useState<string[]>([]);
+  const [skillRootsLoaded, setSkillRootsLoaded] = useState(false);
+  const [skillRootsError, setSkillRootsError] = useState(false);
   const executionSettingsDisabled =
     !isDesktopApp || goblin.isLoading || Boolean(goblin.loadError) || goblin.isUpdating;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isDesktopApp) {
+      setSkillRootsLoaded(true);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    void getDesktopUiPolicy()
+      .then((policy) => {
+        if (!cancelled) {
+          setDefaultSkillRoots(policy.defaultSkillRoots ?? []);
+          setSystemSkillRoots(policy.systemSkillRoots ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSkillRootsError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setSkillRootsLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isDesktopApp]);
+
+  const defaultRoots = [...defaultSkillRoots, ...systemSkillRoots];
+  const defaultSkills = (skills.data?.data ?? [])
+    .flatMap((entry) => entry.skills)
+    .filter((skill) => defaultRoots.some((root) => isWithinSkillRoot(skill.path, root)))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const defaultSkillsLoading = isDesktopApp && (!skillRootsLoaded || (appServer.isLoading && !skills.data));
+  const defaultSkillsUnavailable =
+    isDesktopApp &&
+    (skillRootsError ||
+      Boolean(appServer.error) ||
+      Boolean(skills.error) ||
+      (!appServer.isLoading && !appServer.data));
 
   async function updateGoblinSetting(patch: Parameters<typeof goblin.updateSettings>[0]) {
     try {
@@ -176,6 +238,60 @@ export function GoblinModeCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
           onChange={(goblinEffects) => updateUiPreferences({ goblinEffects })}
         />
       </div>
+      <details className="border-t border-base-300">
+        <summary className="cursor-pointer px-5 py-4 font-medium">{t("settings:goblinDefaultSkills")}</summary>
+        <div className="border-t border-base-300">
+          <p className="px-5 py-3 text-sm text-base-content/70">{t("settings:goblinDefaultSkillsDescription")}</p>
+          {defaultSkillsLoading && (
+            <p className="px-5 pb-3 text-sm text-base-content/70" role="status">
+              {t("settings:goblinDefaultSkillsLoading")}
+            </p>
+          )}
+          {defaultSkillsUnavailable && (
+            <p className="px-5 pb-3 text-sm text-error" role="alert">
+              {t("settings:goblinDefaultSkillsUnavailable")}
+            </p>
+          )}
+          {!defaultSkillsLoading && !defaultSkillsUnavailable && defaultSkills.length === 0 && (
+            <p className="px-5 pb-3 text-sm text-base-content/70">{t("settings:goblinDefaultSkillsEmpty")}</p>
+          )}
+          {!defaultSkillsLoading && !defaultSkillsUnavailable && defaultSkills.length > 0 && (
+            <div className="divide-y divide-base-300">
+              {defaultSkills.map((skill, index) => {
+                const id = `goblin-skill-mode-${index}`;
+                const mode = goblin.defaultSkillModes[skill.name] ?? "inherit";
+                return (
+                  <label
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)] items-center gap-4 px-5 py-3"
+                    htmlFor={id}
+                    key={skill.path}
+                  >
+                    <span className="min-w-0 font-medium">{skillDisplayName(skill)}</span>
+                    <select
+                      className="select select-bordered select-sm w-full"
+                      disabled={executionSettingsDisabled}
+                      id={id}
+                      name={id}
+                      onChange={(event) => {
+                        const defaultSkillModes = {
+                          ...goblin.defaultSkillModes,
+                          [skill.name]: event.target.value as GoblinDefaultSkillMode,
+                        };
+                        void updateGoblinSetting({ defaultSkillModes });
+                      }}
+                      value={mode}
+                    >
+                      <option value="forceOn">{t("settings:goblinSkillForceOn")}</option>
+                      <option value="inherit">{t("settings:goblinSkillInherit")}</option>
+                      <option value="forceOff">{t("settings:goblinSkillForceOff")}</option>
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </details>
     </SettingsPanel>
   );
 }

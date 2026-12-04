@@ -184,6 +184,9 @@ impl DesktopRuntimeState {
         policy
             .default_skill_roots
             .push(self.home.join("vendored/skills").display().to_string());
+        policy
+            .system_skill_roots
+            .push(self.home.join("skills/.system").display().to_string());
         if let Some(user_home) = self.home.parent() {
             policy
                 .user_skill_roots
@@ -388,6 +391,10 @@ mod tests {
         assert_eq!(
             state.ui_policy().default_skill_roots,
             vec!["/tmp/ruxex-home/vendored/skills".to_string()]
+        );
+        assert_eq!(
+            state.ui_policy().system_skill_roots,
+            vec!["/tmp/ruxex-home/skills/.system".to_string()]
         );
         assert_eq!(
             state.ui_policy().user_skill_roots,

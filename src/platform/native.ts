@@ -30,13 +30,29 @@ export type GoblinSettings = {
   forceFullAccess: boolean;
   devInstructions: boolean;
   highReasoningEffort: boolean;
+  defaultSkillModes: Record<string, GoblinDefaultSkillMode>;
 };
+export type GoblinDefaultSkillMode = "forceOn" | "inherit" | "forceOff";
 export type GoblinSettingsPatch = Partial<GoblinSettings>;
 export const DEFAULT_GOBLIN_SETTINGS: GoblinSettings = {
   enabled: false,
   forceFullAccess: true,
   devInstructions: true,
   highReasoningEffort: true,
+  defaultSkillModes: {
+    "browser-control": "forceOff",
+    "web-browsing": "forceOn",
+    "office-documents": "forceOn",
+    "office-pdf": "forceOn",
+    "office-presentations": "forceOn",
+    "office-spreadsheets": "forceOn",
+    "requirements-planning": "forceOff",
+    imagegen: "forceOn",
+    "review-agent": "forceOn",
+    "skill-creator": "forceOff",
+    "skill-installer": "forceOff",
+    "plugin-creator": "forceOff",
+  },
 };
 export type ProviderInstructionDelivery = "developerMessage" | "baseInstructions";
 

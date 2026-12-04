@@ -12,6 +12,10 @@ const useWriteSkillConfig = vi.hoisted(() => vi.fn());
 const useUpgradeMarketplace = vi.hoisted(() => vi.fn());
 const useUninstallPlugin = vi.hoisted(() => vi.fn());
 const getDesktopUiPolicy = vi.hoisted(() => vi.fn());
+const goblinSettings = vi.hoisted(() => ({
+  enabled: false,
+  defaultSkillModes: {},
+}));
 const filterHiddenSkills = vi.hoisted(() =>
   vi.fn((skills: { name: string }[], hiddenSkills: ReadonlySet<string>) =>
     skills.filter((skill) => !hiddenSkills.has(skill.name)),
@@ -58,6 +62,8 @@ vi.mock("@/app-server/hooks", () => ({
   useUpgradeMarketplace,
   useUninstallPlugin,
 }));
+
+vi.mock("@/app/goblin-mode", () => ({ useGoblinSettings: () => goblinSettings }));
 
 const open = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open }));
@@ -788,10 +794,12 @@ describe("CapabilitiesPage", () => {
     expect(screen.getAllByTestId("skills-source-group")).toHaveLength(2);
     fireEvent.click(reviewToggle);
 
-    expect(mutateAsync).toHaveBeenCalledWith({
-      path: reviewPath,
-      enabled: false,
-    });
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        path: reviewPath,
+        enabled: false,
+      }),
+    );
   });
 
   it("adds a native directory to the Skill extra roots", async () => {

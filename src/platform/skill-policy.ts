@@ -5,6 +5,7 @@ import { isNativeDesktopRuntime } from "@/app-server/runtime";
 export type DesktopUiPolicy = {
   hiddenSkills: string[];
   defaultSkillRoots: string[];
+  systemSkillRoots?: string[];
   userSkillRoots: string[];
 };
 
@@ -15,6 +16,7 @@ export function filterHiddenSkills<T extends { name: string }>(skills: T[], hidd
 const defaultPolicy: DesktopUiPolicy = {
   hiddenSkills: [],
   defaultSkillRoots: [],
+  systemSkillRoots: [],
   userSkillRoots: [],
 };
 let policyRequest: Promise<DesktopUiPolicy> | null = null;

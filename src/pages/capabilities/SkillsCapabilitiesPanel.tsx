@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatErrorMessage } from "@/app/error-message";
+import { useGoblinSettings } from "@/app/goblin-mode";
 import { useSetSkillsExtraRoots, useSkillsList, useWriteSkillConfig } from "@/app-server/hooks";
 import { SkillIcon } from "@/components/base/common/SkillIcon";
 import { filterHiddenSkills, getDesktopUiPolicy } from "@/platform/skill-policy";
@@ -17,8 +18,13 @@ function isWithinSkillRoot(path: string, root: string): boolean {
   return normalizedPath === normalizedRoot || normalizedPath.startsWith(`${normalizedRoot}/`);
 }
 
+function isGoblinPolicySkill(skill: v2.SkillMetadata, roots: string[]): boolean {
+  return roots.some((root) => isWithinSkillRoot(skill.path, root));
+}
+
 export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
   const { t } = useTranslation("capabilities");
+  const goblin = useGoblinSettings();
   const skills = useSkillsList({}, active);
   const setSkillsExtraRootsMutation = useSetSkillsExtraRoots();
   const writeSkillConfig = useWriteSkillConfig();
@@ -26,6 +32,7 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
   const [skillErrors, setSkillErrors] = useState<Record<string, string>>({});
   const [hiddenSkills, setHiddenSkills] = useState<Set<string>>(() => new Set());
   const [defaultSkillRoots, setDefaultSkillRoots] = useState<string[]>([]);
+  const [systemSkillRoots, setSystemSkillRoots] = useState<string[]>([]);
   const [userSkillRoots, setUserSkillRoots] = useState<string[]>([]);
   const [skillExtraRoots, setSkillExtraRoots] = useState<string[]>([]);
   const [skillRootError, setSkillRootError] = useState<string | null>(null);
@@ -37,6 +44,7 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
         if (!cancelled) {
           setHiddenSkills(new Set(policy.hiddenSkills));
           setDefaultSkillRoots(policy.defaultSkillRoots ?? []);
+          setSystemSkillRoots(policy.systemSkillRoots ?? []);
           setUserSkillRoots(policy.userSkillRoots ?? []);
         }
       })
@@ -52,19 +60,20 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
     skills: filterHiddenSkills(entry.skills, hiddenSkills),
   }));
   const allVisibleSkills = visibleEntries.flatMap((entry) => entry.skills);
-  const vendoredSkills = allVisibleSkills.filter((skill) =>
-    defaultSkillRoots.some((root) => isWithinSkillRoot(skill.path, root)),
+  const defaultRoots = [...defaultSkillRoots, ...systemSkillRoots];
+  const defaultSkills = allVisibleSkills.filter((skill) =>
+    defaultRoots.some((root) => isWithinSkillRoot(skill.path, root)),
   );
   const userSkills = allVisibleSkills.filter((skill) =>
     userSkillRoots.some((root) => isWithinSkillRoot(skill.path, root)),
   );
   const visibleSkillGroups = [
-    ...(vendoredSkills.length > 0
+    ...(defaultSkills.length > 0
       ? [
           {
-            groupKey: "vendored",
+            groupKey: "default",
             groupLabel: t("default", { ns: "plugins" }),
-            skills: vendoredSkills,
+            skills: defaultSkills,
             errors: [],
           },
         ]
@@ -81,7 +90,7 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
       : []),
     ...visibleEntries.flatMap((entry) => {
       const otherSkills = entry.skills.filter(
-        (skill) => !vendoredSkills.includes(skill) && !userSkills.includes(skill),
+        (skill) => !defaultSkills.includes(skill) && !userSkills.includes(skill),
       );
       return otherSkills.length > 0
         ? [
@@ -97,13 +106,22 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
   ];
 
   async function toggleSkill(skill: v2.SkillMetadata) {
-    setSkillMutationPath(skill.path);
-    setSkillErrors((current) => {
-      const next = { ...current };
-      delete next[skill.path];
-      return next;
-    });
     try {
+      const policy = await getDesktopUiPolicy();
+      const policyMode = goblin.defaultSkillModes[skill.name];
+      const isGoblinPolicyForced =
+        goblin.enabled &&
+        policyMode !== undefined &&
+        policyMode !== "inherit" &&
+        isGoblinPolicySkill(skill, [...(policy.defaultSkillRoots ?? []), ...(policy.systemSkillRoots ?? [])]);
+      if (isGoblinPolicyForced) return;
+
+      setSkillMutationPath(skill.path);
+      setSkillErrors((current) => {
+        const next = { ...current };
+        delete next[skill.path];
+        return next;
+      });
       await writeSkillConfig.mutateAsync({
         path: skill.path,
         enabled: !skill.enabled,
@@ -234,6 +252,12 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
                     const isPending = pendingPath === skill.path;
                     const error = skillErrors[skill.path];
                     const description = skillDescription(skill);
+                    const defaultMode = goblin.defaultSkillModes[skill.name];
+                    const isPolicyForced =
+                      goblin.enabled &&
+                      defaultMode !== undefined &&
+                      defaultMode !== "inherit" &&
+                      isGoblinPolicySkill(skill, defaultRoots);
                     return (
                       <li className="rounded-box border border-base-300 bg-base-100 px-4 py-3" key={skill.path}>
                         <div className="flex items-center justify-between gap-3">
@@ -263,13 +287,18 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
                               aria-checked={skill.enabled}
                               checked={skill.enabled}
                               className="toggle toggle-primary toggle-sm"
-                              disabled={isPending}
+                              disabled={isPending || isPolicyForced}
                               onChange={() => void toggleSkill(skill)}
                               role="switch"
                               type="checkbox"
                             />
                           </label>
                         </div>
+                        {isPolicyForced && (
+                          <p className="mt-2 text-xs text-base-content/65">
+                            {t(defaultMode === "forceOn" ? "goblinForcedOn" : "goblinForcedOff")}
+                          </p>
+                        )}
                         {error && (
                           <p className="mt-1 text-xs text-error" role="alert">
                             {t("unableToUpdateSkill", { details: error })}

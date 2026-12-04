@@ -64,6 +64,8 @@
   "notConfigured": "未設定",
   "removeSkillDirectory": "スキルのディレクトリ {{name}} を削除",
   "enableSkillNamed": "{{name}} を有効にする",
+  "goblinForcedOn": "ゴブリンモードにより強制的に有効",
+  "goblinForcedOff": "ゴブリンモードにより強制的に無効",
   "notificationDisconnected": "App Server の接続が切れました",
   "notificationActionRequired": "操作が必要です",
   "notificationWaiting": "App Server が承認または入力を待っています。",

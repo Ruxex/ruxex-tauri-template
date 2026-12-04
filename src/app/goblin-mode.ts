@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { appServerQueryKeys } from "@/app-server/query-keys";
 import {
   DEFAULT_GOBLIN_SETTINGS,
   readGoblinSettings,
@@ -52,6 +53,7 @@ export function useGoblinSettings() {
     },
     onSuccess: (next) => {
       queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, next);
+      void queryClient.invalidateQueries({ queryKey: appServerQueryKeys.skills });
       publishGoblinSettings(next);
     },
   });
@@ -60,6 +62,7 @@ export function useGoblinSettings() {
     return subscribeGoblinSettings((next) => {
       void queryClient.cancelQueries({ queryKey: GOBLIN_SETTINGS_QUERY_KEY }).then(() => {
         queryClient.setQueryData(GOBLIN_SETTINGS_QUERY_KEY, next);
+        void queryClient.invalidateQueries({ queryKey: appServerQueryKeys.skills });
       });
     });
   }, [queryClient]);

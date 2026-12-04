@@ -12,6 +12,8 @@ pub struct SkillPolicy {
 pub struct DesktopUiPolicy {
     pub hidden_skills: Vec<String>,
     pub default_skill_roots: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub system_skill_roots: Vec<String>,
     pub user_skill_roots: Vec<String>,
 }
 
@@ -28,6 +30,7 @@ impl SkillPolicy {
         DesktopUiPolicy {
             hidden_skills: self.disabled_skills.iter().cloned().collect(),
             default_skill_roots: Vec::new(),
+            system_skill_roots: Vec::new(),
             user_skill_roots: Vec::new(),
         }
     }

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -12,6 +12,34 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 const SETTINGS_FILE: &str = "goblin-mode.json";
 const SETTINGS_BACKUP_FILE: &str = ".goblin-mode.backup";
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum GoblinDefaultSkillMode {
+    ForceOn,
+    Inherit,
+    ForceOff,
+}
+
+fn default_skill_modes() -> BTreeMap<String, GoblinDefaultSkillMode> {
+    [
+        ("web-browsing", GoblinDefaultSkillMode::ForceOn),
+        ("browser-control", GoblinDefaultSkillMode::ForceOff),
+        ("office-documents", GoblinDefaultSkillMode::ForceOn),
+        ("office-pdf", GoblinDefaultSkillMode::ForceOn),
+        ("office-presentations", GoblinDefaultSkillMode::ForceOn),
+        ("office-spreadsheets", GoblinDefaultSkillMode::ForceOn),
+        ("requirements-planning", GoblinDefaultSkillMode::ForceOff),
+        ("imagegen", GoblinDefaultSkillMode::ForceOn),
+        ("review-agent", GoblinDefaultSkillMode::ForceOn),
+        ("skill-creator", GoblinDefaultSkillMode::ForceOff),
+        ("skill-installer", GoblinDefaultSkillMode::ForceOff),
+        ("plugin-creator", GoblinDefaultSkillMode::ForceOff),
+    ]
+    .into_iter()
+    .map(|(name, mode)| (name.to_string(), mode))
+    .collect()
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GoblinSettings {
@@ -19,7 +47,9 @@ pub(crate) struct GoblinSettings {
     pub force_full_access: bool,
     pub dev_instructions: bool,
     pub high_reasoning_effort: bool,
-    goblin_threads: BTreeSet<String>,
+    pub(crate) default_skill_modes: BTreeMap<String, GoblinDefaultSkillMode>,
+    pub(crate) normal_skill_enabled: BTreeMap<String, bool>,
+    pub(crate) goblin_threads: BTreeSet<String>,
 }
 
 impl<'de> Deserialize<'de> for GoblinSettings {
@@ -36,6 +66,8 @@ impl<'de> Deserialize<'de> for GoblinSettings {
             additional_instructions: Option<bool>,
             review_on_completion: Option<bool>,
             high_reasoning_effort: Option<bool>,
+            default_skill_modes: Option<BTreeMap<String, GoblinDefaultSkillMode>>,
+            normal_skill_enabled: Option<BTreeMap<String, bool>>,
             goblin_threads: Option<BTreeSet<String>>,
         }
 
@@ -50,11 +82,19 @@ impl<'de> Deserialize<'de> for GoblinSettings {
             }
         });
 
+        let mut default_skill_modes = default_skill_modes();
+        if let Some(stored_modes) = stored.default_skill_modes {
+            default_skill_modes.extend(stored_modes);
+        }
+        let normal_skill_enabled = stored.normal_skill_enabled.unwrap_or_default();
+
         Ok(Self {
             enabled: stored.enabled.unwrap_or(false),
             force_full_access: stored.force_full_access.unwrap_or(true),
             dev_instructions,
             high_reasoning_effort: stored.high_reasoning_effort.unwrap_or(true),
+            default_skill_modes,
+            normal_skill_enabled,
             goblin_threads: stored.goblin_threads.unwrap_or_default(),
         })
     }
@@ -67,6 +107,8 @@ impl Default for GoblinSettings {
             force_full_access: true,
             dev_instructions: true,
             high_reasoning_effort: true,
+            default_skill_modes: default_skill_modes(),
+            normal_skill_enabled: BTreeMap::new(),
             goblin_threads: BTreeSet::new(),
         }
     }
@@ -76,15 +118,17 @@ impl Default for GoblinSettings {
 pub(crate) struct GoblinSettingsState {
     home: PathBuf,
     settings: Arc<Mutex<GoblinSettings>>,
+    pub(crate) update_lock: Arc<tauri::async_runtime::Mutex<()>>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GoblinSettingsResponse {
     enabled: bool,
     force_full_access: bool,
     dev_instructions: bool,
     high_reasoning_effort: bool,
+    default_skill_modes: BTreeMap<String, GoblinDefaultSkillMode>,
 }
 
 impl From<&GoblinSettings> for GoblinSettingsResponse {
@@ -94,6 +138,7 @@ impl From<&GoblinSettings> for GoblinSettingsResponse {
             force_full_access: settings.force_full_access,
             dev_instructions: settings.dev_instructions,
             high_reasoning_effort: settings.high_reasoning_effort,
+            default_skill_modes: settings.default_skill_modes.clone(),
         }
     }
 }
@@ -105,6 +150,7 @@ pub(crate) struct GoblinSettingsPatch {
     force_full_access: Option<bool>,
     dev_instructions: Option<bool>,
     high_reasoning_effort: Option<bool>,
+    default_skill_modes: Option<BTreeMap<String, GoblinDefaultSkillMode>>,
 }
 
 impl GoblinSettingsState {
@@ -113,6 +159,7 @@ impl GoblinSettingsState {
         Self {
             home,
             settings: Arc::new(Mutex::new(settings)),
+            update_lock: Arc::new(tauri::async_runtime::Mutex::new(())),
         }
     }
 
@@ -128,6 +175,42 @@ impl GoblinSettingsState {
         write_settings(&self.home, &next_settings)?;
         *settings = next_settings;
         Ok(result)
+    }
+
+    pub(crate) fn snapshot(&self) -> CommandResult<GoblinSettings> {
+        self.settings
+            .lock()
+            .map(|settings| settings.clone())
+            .map_err(|_| {
+                command_error(
+                    DesktopAppServerErrorKind::Lifecycle,
+                    "Goblin settings lock is unavailable",
+                )
+            })
+    }
+
+    pub(crate) fn replace(&self, settings: GoblinSettings) -> CommandResult<()> {
+        let mut current = self.settings.lock().map_err(|_| {
+            command_error(
+                DesktopAppServerErrorKind::Lifecycle,
+                "Goblin settings lock is unavailable",
+            )
+        })?;
+        write_settings(&self.home, &settings)?;
+        *current = settings;
+        Ok(())
+    }
+
+    pub(crate) async fn replace_async(&self, settings: GoblinSettings) -> CommandResult<()> {
+        let state = self.clone();
+        tauri::async_runtime::spawn_blocking(move || state.replace(settings))
+            .await
+            .map_err(|error| {
+                command_error(
+                    DesktopAppServerErrorKind::Initialization,
+                    format!("failed to save Goblin settings on a blocking worker: {error}"),
+                )
+            })?
     }
 }
 
@@ -148,33 +231,61 @@ pub(crate) fn goblin_settings_read(
 pub(crate) async fn goblin_settings_update(
     patch: GoblinSettingsPatch,
     state: State<'_, GoblinSettingsState>,
+    app_server: State<'_, crate::app_server::AppServerState>,
 ) -> CommandResult<GoblinSettingsResponse> {
     let state = state.inner().clone();
-    let response = tauri::async_runtime::spawn_blocking(move || {
-        state.update(|settings| {
-            if let Some(enabled) = patch.enabled {
-                settings.enabled = enabled;
+    let app_server = app_server.inner();
+    let _update_guard = state.update_lock.lock().await;
+    let previous = state.snapshot()?;
+    let mut next = previous.clone();
+    if let Some(enabled) = patch.enabled {
+        next.enabled = enabled;
+    }
+    if let Some(force_full_access) = patch.force_full_access {
+        next.force_full_access = force_full_access;
+    }
+    if let Some(dev_instructions) = patch.dev_instructions {
+        next.dev_instructions = dev_instructions;
+    }
+    if let Some(high_reasoning_effort) = patch.high_reasoning_effort {
+        next.high_reasoning_effort = high_reasoning_effort;
+    }
+    if let Some(default_skill_modes) = patch.default_skill_modes {
+        next.default_skill_modes.extend(default_skill_modes);
+    }
+
+    let active_skill_policy_changed = previous.enabled
+        && next.enabled
+        && previous.default_skill_modes != next.default_skill_modes;
+    let rollback =
+        crate::app_server::reconcile_goblin_skill_settings_if_ready(&app_server, &mut next).await?;
+    if active_skill_policy_changed && rollback.is_none() {
+        return Err(command_error(
+            DesktopAppServerErrorKind::Connection,
+            "cannot update the active Goblin Skill policy while App Server is not configured",
+        ));
+    }
+    if let Err(error) = state.replace_async(next.clone()).await {
+        if let Some(rollback) = rollback {
+            if let Err(rollback_error) = crate::app_server::rollback_goblin_skill_changes(
+                &rollback.request_handle,
+                &rollback.changes,
+            )
+            .await
+            {
+                return Err(command_error(
+                    DesktopAppServerErrorKind::Server,
+                    format!(
+                        "{}; failed to restore Skills after saving Goblin settings failed: {}",
+                        error.message, rollback_error.message
+                    ),
+                ));
             }
-            if let Some(force_full_access) = patch.force_full_access {
-                settings.force_full_access = force_full_access;
-            }
-            if let Some(dev_instructions) = patch.dev_instructions {
-                settings.dev_instructions = dev_instructions;
-            }
-            if let Some(high_reasoning_effort) = patch.high_reasoning_effort {
-                settings.high_reasoning_effort = high_reasoning_effort;
-            }
-            GoblinSettingsResponse::from(&*settings)
-        })
-    })
-    .await
-    .map_err(|error| {
-        command_error(
-            DesktopAppServerErrorKind::Initialization,
-            format!("failed to save Goblin settings on a blocking worker: {error}"),
-        )
-    })??;
-    Ok(response)
+        }
+        return Err(error);
+    }
+
+    Ok(GoblinSettingsResponse::from(&next))
 }
 
 #[tauri::command]
@@ -197,6 +308,8 @@ pub(crate) async fn goblin_thread_mark(
     state: State<'_, GoblinSettingsState>,
 ) -> CommandResult<()> {
     let state = state.inner().clone();
+    let update_lock = state.update_lock.clone();
+    let _update_guard = update_lock.lock().await;
     tauri::async_runtime::spawn_blocking(move || {
         state.update(|settings| {
             settings.goblin_threads.insert(thread_id);
