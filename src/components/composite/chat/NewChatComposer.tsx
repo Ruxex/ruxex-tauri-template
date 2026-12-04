@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";
 import { useGoblinSettings } from "@/app/goblin-mode";
 import { formatErrorMessage } from "@/app/error-message";
@@ -44,11 +44,22 @@ type NewChatComposerProps = {
   projectId?: string;
 };
 
+function getNewChatInitialState(state: unknown) {
+  if (!state || typeof state !== "object") return { initialMessage: "", cwd: undefined };
+
+  const values = state as Record<string, unknown>;
+  return {
+    initialMessage: typeof values.initialMessage === "string" ? values.initialMessage : "",
+    cwd: typeof values.cwd === "string" && values.cwd.trim() ? values.cwd : undefined,
+  };
+}
+
 export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const { t } = useTranslation("chats");
 
   const branding = useBranding();
   const goblin = useGoblinSettings();
+  const location = useLocation();
   const navigate = useNavigate();
   const account = useAccount();
   const loginRequired = account.data?.authStatus === "unauthenticated";
@@ -59,8 +70,9 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
     sortKey: "position",
     sortDirection: "asc",
   });
+  const initialState = getNewChatInitialState(location.state);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId ?? "");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialState.initialMessage);
   const [slashCommandsDismissed, setSlashCommandsDismissed] = useState(false);
   const [goalMode, setGoalMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
@@ -135,7 +147,8 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
     try {
       const root = project.data?.project.roots[0]?.path;
       setWorkspaceError(null);
-      let cwd = root;
+      const handedOffRoot = project.data?.project.roots.find(({ path }) => path === initialState.cwd)?.path;
+      let cwd = projectId && selectedProjectId === projectId ? (handedOffRoot ?? root) : root;
       if (!selectedProjectId) {
         try {
           cwd = await createChatWorkspace();

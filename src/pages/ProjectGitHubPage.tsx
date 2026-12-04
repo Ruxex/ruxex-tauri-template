@@ -7,7 +7,7 @@ import { ArrowTopRightOnSquareIcon, ArrowPathIcon, MagnifyingGlassIcon, PlayIcon
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
-import { useCreateThread, useProject, useProjectThreads, useSendMessage, useSkillsList } from "@/app-server/hooks";
+import { useProject, useProjectThreads } from "@/app-server/hooks";
 import { useAppServerStatus } from "@/app-server/queries";
 import { ErrorState, LoadingState } from "@/components/base/common/AsyncState";
 import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
@@ -29,7 +29,6 @@ export function ProjectGitHubPage() {
   const navigate = useNavigate();
   const project = useProject(projectId);
   const projectThreads = useProjectThreads(projectId);
-  const availableSkills = useSkillsList();
   const [workspace, setWorkspace] = useState("");
   const [remoteKey, setRemoteKey] = useState("");
   const [view, setView] = useState<View>("issues");
@@ -40,12 +39,6 @@ export function ProjectGitHubPage() {
   const [pullRequestPage, setPullRequestPage] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
-  const createThread = useCreateThread();
-  const sendMessage = useSendMessage();
-  const planningSkill = availableSkills.data?.data
-    .flatMap((entry) => entry.skills)
-    .find((skill) => skill.name === "requirements-planning" && skill.enabled);
-
   const roots = project.data?.project.roots ?? [];
   const activeWorkspace = roots.find((root) => root.path === workspace)?.path ?? roots[0]?.path ?? "";
   const discovery = useQuery({
@@ -152,22 +145,11 @@ export function ProjectGitHubPage() {
     },
     onSuccess: (result) => navigate(`/chat/${result.threadId}`),
   });
-  const planIssues = async () => {
+  const planIssues = () => {
     if (!activeWorkspace) return;
-    try {
-      const thread = await createThread.mutateAsync({ cwd: activeWorkspace, projectId });
-      await sendMessage.mutateAsync({
-        threadId: thread.thread.id,
-        cwd: activeWorkspace,
-        input: [
-          ...(planningSkill ? [{ type: "skill" as const, name: planningSkill.name, path: planningSkill.path }] : []),
-          { type: "text", text: t("planningPrompt"), text_elements: [] },
-        ],
-      });
-      navigate(`/chat/${thread.thread.id}`);
-    } catch {
-      // Mutation errors are shown in the action status below.
-    }
+    navigate(`/?projectId=${encodeURIComponent(projectId)}`, {
+      state: { initialMessage: t("planningPrompt"), cwd: activeWorkspace },
+    });
   };
 
   if (project.isLoading) return <LoadingState />;
@@ -200,8 +182,8 @@ export function ProjectGitHubPage() {
         </div>
         <button
           className="btn btn-outline"
-          disabled={!activeWorkspace || createThread.isPending || sendMessage.isPending}
-          onClick={() => void planIssues()}
+          disabled={!activeWorkspace}
+          onClick={planIssues}
           type="button"
         >
           <PlayIcon aria-hidden="true" className="size-4" />
@@ -556,11 +538,9 @@ export function ProjectGitHubPage() {
               )}
             </section>
           )}
-          {(startIssue.isError || createThread.isError || sendMessage.isError) && (
+          {startIssue.isError && (
             <p className="mt-3 text-sm text-error" role="alert">
-              {t("requestError", {
-                error: formatErrorMessage(startIssue.error ?? createThread.error ?? sendMessage.error),
-              })}
+              {t("requestError", { error: formatErrorMessage(startIssue.error) })}
             </p>
           )}
         </>

@@ -11,6 +11,7 @@ const navigate = vi.hoisted(() => vi.fn());
 const useProject = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", () => ({
+  useLocation: () => ({ state: null }),
   useNavigate: () => navigate,
   Link: ({ children, to, className }: React.PropsWithChildren<{ to: string; className?: string }>) => (
     <a className={className} href={to}>

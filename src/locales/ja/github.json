@@ -39,7 +39,7 @@
   "startAgent": "IssueからAgentを開始",
   "startingAgent": "Agentを開始中…",
   "planIssues": "AgentとIssueを整理",
-  "planningPrompt": "requirements-planningスキルを使い、このプロジェクトの要件を明確にしてGitHub Issue案へ分解してください。まず選択中のワークスペースと関連する既存Issueを調査してください。目標や制約が不明な場合は、タスク分解を提案する前に質問してください。私が案を確認して明示的に承認するまでIssueを作成しないでください。",
+  "planningPrompt": "このプロジェクトの要件整理とGitHub Issue案への分解を手伝ってください。不明点は質問し、Issue作成は私の確認後にしてください。",
   "preparePullRequest": "プルリクエストを準備",
   "reviewPullRequest": "プルリクエストを確認",
   "pullRequestReviewDescription": "ブランチを確認し、PushとPR作成の前にタイトルと説明を編集します。",

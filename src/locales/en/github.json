@@ -39,7 +39,7 @@
   "startAgent": "Start Agent from Issue",
   "startingAgent": "Starting Agent…",
   "planIssues": "Plan Issues with Agent",
-  "planningPrompt": "Use the requirements-planning skill to clarify and break down this project's requirements into GitHub Issue drafts. First inspect the selected workspace and relevant existing Issues. Ask me about unclear goals or constraints before proposing the task breakdown. Do not create Issues until I review and explicitly approve the drafts.",
+  "planningPrompt": "Help me clarify this project's requirements and break them into GitHub Issue drafts. Ask questions if needed; wait for my review before creating Issues.",
   "preparePullRequest": "Prepare a pull request",
   "reviewPullRequest": "Review pull request",
   "pullRequestReviewDescription": "Review the branch and edit the title and description before pushing and creating a PR.",
