@@ -1,15 +1,16 @@
-import { i18n } from "@/app/i18n";
-import { publishGoblinSettings, subscribeGoblinSettings } from "@/app/goblin-mode";
-import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { BugAntIcon } from "@heroicons/react/20/solid";
 import {
   ArrowLeftStartOnRectangleIcon,
   ArrowRightStartOnRectangleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import { Link, useLocation, useNavigate } from "react-router-dom";
 import { isTauri } from "@tauri-apps/api/core";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { publishGoblinSettings, subscribeGoblinSettings } from "@/app/goblin-mode";
+import { i18n } from "@/app/i18n";
 import { DEFAULT_GOBLIN_SETTINGS, readGoblinSettings, updateGoblinSettings } from "@/platform/native";
 import { GoblinModeDialog } from "./GoblinModeDialog";
 
@@ -276,13 +277,9 @@ export function BrowserNavigationBar({
           title={goblinError ? t(goblinError) : t(goblinEnabled ? "goblinModeEnabled" : "goblinModeDisabled")}
           type="button"
         >
-          <img
-            alt=""
+          <BugAntIcon
             aria-hidden="true"
-            className="size-6 shrink-0"
-            height={24}
-            src={goblinEnabled ? "/branding/goblin-mode-on.svg" : "/branding/goblin-mode-on-gray.svg"}
-            width={24}
+            className={`size-4 shrink-0 ${goblinEnabled ? "text-primary" : "text-base-content/50"}`}
           />
         </button>
       )}

@@ -1,5 +1,6 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
+import { BugAntIcon } from "@heroicons/react/24/solid";
+import { isTauri } from "@tauri-apps/api/core";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -123,16 +124,7 @@ export function GoblinModeCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
         />
       }
       headingLevel={headingLevel}
-      iconNode={
-        <img
-          alt=""
-          aria-hidden="true"
-          className="size-6 object-contain"
-          height={24}
-          src="/branding/goblin-mode-on.svg"
-          width={24}
-        />
-      }
+      icon={BugAntIcon}
       title={t("navigation:goblinModeSettings")}
       titleAddon={<GoblinModeHelp />}
     >
