@@ -259,32 +259,33 @@ export function GoblinModeCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
             <div className="divide-y divide-base-300">
               {defaultSkills.map((skill, index) => {
                 const id = `goblin-skill-mode-${index}`;
-                const mode = goblin.defaultSkillModes[skill.name] ?? "inherit";
+                const mode = goblin.defaultSkillModes[skill.name] ?? "forceOff";
+                const checked = mode === "forceOn";
                 return (
                   <label
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)] items-center gap-4 px-5 py-3"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3"
                     htmlFor={id}
                     key={skill.path}
                   >
                     <span className="min-w-0 font-medium">{skillDisplayName(skill)}</span>
-                    <select
-                      className="select select-bordered select-sm w-full"
+                    <input
+                      aria-checked={checked}
+                      checked={checked}
+                      className="toggle toggle-primary toggle-sm justify-self-end"
                       disabled={executionSettingsDisabled}
                       id={id}
                       name={id}
                       onChange={(event) => {
+                        const nextMode: GoblinDefaultSkillMode = event.target.checked ? "forceOn" : "forceOff";
                         const defaultSkillModes = {
                           ...goblin.defaultSkillModes,
-                          [skill.name]: event.target.value as GoblinDefaultSkillMode,
+                          [skill.name]: nextMode,
                         };
                         void updateGoblinSetting({ defaultSkillModes });
                       }}
-                      value={mode}
-                    >
-                      <option value="forceOn">{t("settings:goblinSkillForceOn")}</option>
-                      <option value="inherit">{t("settings:goblinSkillInherit")}</option>
-                      <option value="forceOff">{t("settings:goblinSkillForceOff")}</option>
-                    </select>
+                      role="switch"
+                      type="checkbox"
+                    />
                   </label>
                 );
               })}

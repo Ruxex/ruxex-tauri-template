@@ -12,12 +12,33 @@ use crate::error::{CommandResult, DesktopAppServerErrorKind, command_error};
 const SETTINGS_FILE: &str = "goblin-mode.json";
 const SETTINGS_BACKUP_FILE: &str = ".goblin-mode.backup";
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum GoblinDefaultSkillMode {
     ForceOn,
-    Inherit,
     ForceOff,
+}
+
+impl<'de> Deserialize<'de> for GoblinDefaultSkillMode {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        enum StoredGoblinDefaultSkillMode {
+            ForceOn,
+            Inherit,
+            ForceOff,
+        }
+
+        Ok(match StoredGoblinDefaultSkillMode::deserialize(deserializer)? {
+            StoredGoblinDefaultSkillMode::ForceOn => Self::ForceOn,
+            StoredGoblinDefaultSkillMode::Inherit | StoredGoblinDefaultSkillMode::ForceOff => {
+                Self::ForceOff
+            }
+        })
+    }
 }
 
 fn default_skill_modes() -> BTreeMap<String, GoblinDefaultSkillMode> {
@@ -422,6 +443,24 @@ fn write_settings(home: &Path, settings: &GoblinSettings) -> CommandResult<()> {
         let _ = directory.sync_all();
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GoblinDefaultSkillMode, GoblinSettings};
+
+    #[test]
+    fn legacy_inherit_skill_modes_migrate_to_force_off() {
+        let settings: GoblinSettings = serde_json::from_str(
+            r#"{"defaultSkillModes":{"new-runtime-skill":"inherit"}}"#,
+        )
+        .expect("legacy Goblin settings should still load");
+
+        assert_eq!(
+            settings.default_skill_modes.get("new-runtime-skill"),
+            Some(&GoblinDefaultSkillMode::ForceOff)
+        );
+    }
 }
 
 #[cfg(not(windows))]

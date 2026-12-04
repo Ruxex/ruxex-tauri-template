@@ -108,11 +108,8 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
   async function toggleSkill(skill: v2.SkillMetadata) {
     try {
       const policy = await getDesktopUiPolicy();
-      const policyMode = goblin.defaultSkillModes[skill.name];
       const isGoblinPolicyForced =
         goblin.enabled &&
-        policyMode !== undefined &&
-        policyMode !== "inherit" &&
         isGoblinPolicySkill(skill, [...(policy.defaultSkillRoots ?? []), ...(policy.systemSkillRoots ?? [])]);
       if (isGoblinPolicyForced) return;
 
@@ -252,11 +249,9 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
                     const isPending = pendingPath === skill.path;
                     const error = skillErrors[skill.path];
                     const description = skillDescription(skill);
-                    const defaultMode = goblin.defaultSkillModes[skill.name];
+                    const defaultMode = goblin.defaultSkillModes[skill.name] ?? "forceOff";
                     const isPolicyForced =
                       goblin.enabled &&
-                      defaultMode !== undefined &&
-                      defaultMode !== "inherit" &&
                       isGoblinPolicySkill(skill, defaultRoots);
                     return (
                       <li className="rounded-box border border-base-300 bg-base-100 px-4 py-3" key={skill.path}>

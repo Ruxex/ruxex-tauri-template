@@ -585,7 +585,7 @@ fn plan_goblin_skill_changes(
             .default_skill_modes
             .get(&skill_name)
             .copied()
-            .unwrap_or(GoblinDefaultSkillMode::Inherit);
+            .unwrap_or(GoblinDefaultSkillMode::ForceOff);
         let desired_enabled = if settings.enabled {
             match configured_mode {
                 GoblinDefaultSkillMode::ForceOn => {
@@ -608,9 +608,6 @@ fn plan_goblin_skill_changes(
                         .or_insert(normal_enabled);
                     Some(false)
                 }
-                GoblinDefaultSkillMode::Inherit => normal_skill_enabled
-                    .remove(&path_key)
-                    .or_else(|| normal_skill_enabled.remove(&skill_name)),
             }
         } else {
             normal_skill_enabled
@@ -984,34 +981,35 @@ mod tests {
     }
 
     #[test]
-    fn goblin_policy_restores_normal_state_when_a_skill_returns_to_inherit() {
+    fn goblin_policy_defaults_unknown_skills_to_force_off() {
         let vendored_root = PathBuf::from("/app/vendored/skills");
         let system_root = PathBuf::from("/ruxex/skills/.system");
         let mut settings = GoblinSettings::default();
         settings.enabled = true;
-        settings
-            .default_skill_modes
-            .insert("follow-normal".to_string(), GoblinDefaultSkillMode::Inherit);
-        settings.normal_skill_enabled.insert(
-            "/ruxex/skills/.system/follow-normal/SKILL.md".to_string(),
-            true,
-        );
         let response = json!({
             "data": [{"skills": [
-                {"name": "follow-normal", "path": "/ruxex/skills/.system/follow-normal/SKILL.md", "enabled": false}
+                {"name": "new-runtime-skill", "path": "/ruxex/skills/.system/new-runtime-skill/SKILL.md", "enabled": true}
             ]}]
         });
 
         let (normal_states, changes) =
             plan_goblin_skill_changes(&response, &vendored_root, &system_root, &settings);
 
-        assert!(normal_states.is_empty());
+        assert_eq!(
+            normal_states,
+            [(
+                "/ruxex/skills/.system/new-runtime-skill/SKILL.md".to_string(),
+                true,
+            )]
+            .into_iter()
+            .collect()
+        );
         assert_eq!(
             changes,
             vec![(
-                PathBuf::from("/ruxex/skills/.system/follow-normal/SKILL.md"),
-                false,
+                PathBuf::from("/ruxex/skills/.system/new-runtime-skill/SKILL.md"),
                 true,
+                false,
             ),]
         );
     }

@@ -10,7 +10,7 @@ const goblinSettings = vi.hoisted(() => ({
   forceFullAccess: true,
   devInstructions: true,
   highReasoningEffort: true,
-  defaultSkillModes: { "web-browsing": "forceOn" },
+  defaultSkillModes: {} as Record<string, "forceOn" | "forceOff">,
   isLoading: false,
   isUpdating: false,
   loadError: null,
@@ -35,6 +35,10 @@ describe("GoblinModeCard default Skill policy", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    goblinSettings.defaultSkillModes = {
+      "web-browsing": "forceOn",
+      "office-documents": "forceOn",
+    };
     getDesktopUiPolicy.mockReset().mockResolvedValue({
       hiddenSkills: [],
       defaultSkillRoots: ["/app/vendored/skills"],
@@ -82,21 +86,40 @@ describe("GoblinModeCard default Skill policy", () => {
     });
   });
 
-  it("renders discovered app-owned Skills and lets new defaults receive a policy", async () => {
-    render(<GoblinModeCard />);
+  it("renders each app-owned default Skill as a binary force-on switch", async () => {
+    const { rerender } = render(<GoblinModeCard />);
     fireEvent.click(screen.getByText("Default Skill policy"));
 
-    const newSkillMode = await screen.findByRole("combobox", { name: "New Runtime Skill" });
-    expect(screen.getByRole("combobox", { name: "Office Documents" })).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: "web-browsing" })).toBeNull();
-    expect(newSkillMode).toHaveProperty("value", "inherit");
+    const newSkillSwitch = await screen.findByRole("switch", { name: "New Runtime Skill" });
+    const officeSkillSwitch = screen.getByRole("switch", { name: "Office Documents" });
+    expect(newSkillSwitch).toHaveProperty("checked", false);
+    expect(officeSkillSwitch).toHaveProperty("checked", true);
+    expect(screen.queryByRole("switch", { name: "web-browsing" })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
 
-    fireEvent.change(newSkillMode, { target: { value: "forceOff" } });
+    fireEvent.click(newSkillSwitch);
 
     await waitFor(() =>
       expect(goblinSettings.updateSettings).toHaveBeenCalledWith({
         defaultSkillModes: {
           "web-browsing": "forceOn",
+          "office-documents": "forceOn",
+          "new-runtime-skill": "forceOn",
+        },
+      }),
+    );
+
+    goblinSettings.defaultSkillModes["new-runtime-skill"] = "forceOn";
+    rerender(<GoblinModeCard />);
+    const enabledSkillSwitch = screen.getByRole("switch", { name: "New Runtime Skill" });
+    expect(enabledSkillSwitch).toHaveProperty("checked", true);
+    fireEvent.click(enabledSkillSwitch);
+
+    await waitFor(() =>
+      expect(goblinSettings.updateSettings).toHaveBeenLastCalledWith({
+        defaultSkillModes: {
+          "web-browsing": "forceOn",
+          "office-documents": "forceOn",
           "new-runtime-skill": "forceOff",
         },
       }),

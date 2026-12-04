@@ -32,7 +32,7 @@ export type GoblinSettings = {
   highReasoningEffort: boolean;
   defaultSkillModes: Record<string, GoblinDefaultSkillMode>;
 };
-export type GoblinDefaultSkillMode = "forceOn" | "inherit" | "forceOff";
+export type GoblinDefaultSkillMode = "forceOn" | "forceOff";
 export type GoblinSettingsPatch = Partial<GoblinSettings>;
 export const DEFAULT_GOBLIN_SETTINGS: GoblinSettings = {
   enabled: false,
