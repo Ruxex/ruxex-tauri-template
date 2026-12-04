@@ -31,6 +31,12 @@
   "goblinModeSaveFailed": "Goblin Mode setting could not be saved.",
   "archivedChats": "Archived chats",
   "appServer": "App Server",
+  "appServerTooltip": "{{status}}",
+  "appServerConnection": {
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "checking": "Checking connection"
+  },
   "hooks": "Hooks",
   "pluginMarketplaces": "Plugin marketplaces",
   "mcpServers": "MCP servers",

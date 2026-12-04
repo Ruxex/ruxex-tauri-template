@@ -31,6 +31,12 @@
   "goblinModeSaveFailed": "ゴブリンモードの設定を保存できませんでした。",
   "archivedChats": "アーカイブ済みチャット",
   "appServer": "App Server",
+  "appServerTooltip": "{{status}}",
+  "appServerConnection": {
+    "connected": "接続済み",
+    "disconnected": "未接続",
+    "checking": "接続を確認中"
+  },
   "hooks": "フック",
   "pluginMarketplaces": "プラグインマーケットプレイス",
   "mcpServers": "MCPサーバー",
