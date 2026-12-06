@@ -36,9 +36,9 @@ calamine = "0.31"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 ruxex-scheduler = { path = "../crates/ruxex-scheduler" }
 ruxex-artifact-engine = { path = "../crates/artifact-engine" }
-# Pin runtime and example-provider dependencies to the same Ruxex 0.9.1 revision.
-ruxex = { git = "https://github.com/Ruxex/ruxex.git", rev = "79d98a682af6da12b2fccb7c8312eeff4078dcfd", version = "=0.9.1", default-features = false, features = ["desktop"], optional = true }
-ruxex-provider-host-example = { git = "https://github.com/Ruxex/ruxex.git", rev = "79d98a682af6da12b2fccb7c8312eeff4078dcfd", package = "ruxex-provider-host-example", version = "=0.8.0", features = ["dummy-provider", "cloudflare-provider"], optional = true }
+# Pin runtime and example-provider dependencies to the same Ruxex 0.9.2 revision.
+ruxex = { git = "https://github.com/Ruxex/ruxex.git", rev = "cd633cfa6de1710ce382a6b8c1897e5e4bf1ac4c", version = "=0.9.2", default-features = false, features = ["desktop"], optional = true }
+ruxex-provider-host-example = { git = "https://github.com/Ruxex/ruxex.git", rev = "cd633cfa6de1710ce382a6b8c1897e5e4bf1ac4c", package = "ruxex-provider-host-example", version = "=0.8.0", features = ["dummy-provider", "cloudflare-provider"], optional = true }
 dirs = "6"
 rand = "0.9"
 futures = "0.3"
