@@ -1,10 +1,17 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { PercentageBar } from "./PercentageBar";
 
-export default { title: "Base / Common / Percentage Bar" };
+type Args = { percentage: number };
+export default { title: "Base / Common / Percentage Bar", controls: { percentage: { type: "number", default: 68 } } };
 
-export const ProviderQuota: Story = () => (
-  <div className="max-w-md bg-base-100 p-4 text-base-content">
-    <PercentageBar label="Current window" percentage={68} value="$16 / $50" valueLabel="Used" />
-  </div>
+export const ProviderQuota: Story<Args> = ({ percentage }) => (
+  <PercentageBar label="Current window" percentage={percentage} value="$16 / $50" valueLabel="Used" />
+);
+export const LongLabel: Story<Args> = ({ percentage }) => (
+  <PercentageBar
+    label="Monthly provider usage for the current billing period"
+    percentage={percentage}
+    value="1,234 / 5,000"
+    valueLabel="Requests"
+  />
 );

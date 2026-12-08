@@ -1,20 +1,15 @@
-import type { Story } from "@ladle/react";
-import type { ReactNode } from "react";
-
+import type { Story } from "@ruxex/component-catalog";
 import { StateBadge } from "./StateBadge";
 
-export default { title: "Base / Common / State Badge" };
+type Args = { label: string };
+export default { title: "Base / Common / State Badge", controls: { label: { type: "text", default: "" } } };
 
-function Surface({ children }: { children: ReactNode }) {
-  return <div className="grid gap-3 bg-base-100 p-6">{children}</div>;
-}
-
-export const AllTones: Story = () => (
-  <Surface>
-    <StateBadge tone="success">Connected</StateBadge>
-    <StateBadge tone="warning">Authentication required</StateBadge>
-    <StateBadge tone="error">Connection failed</StateBadge>
-    <StateBadge tone="info">Starting</StateBadge>
-    <StateBadge tone="neutral">Status unavailable</StateBadge>
-  </Surface>
+export const Success: Story<Args> = ({ label }) => <StateBadge tone="success">{label || "Connected"}</StateBadge>;
+export const Warning: Story<Args> = ({ label }) => (
+  <StateBadge tone="warning">{label || "Authentication required"}</StateBadge>
+);
+export const ErrorState: Story<Args> = ({ label }) => <StateBadge tone="error">{label || "Connection failed"}</StateBadge>;
+export const Info: Story<Args> = ({ label }) => <StateBadge tone="info">{label || "Starting"}</StateBadge>;
+export const Neutral: Story<Args> = ({ label }) => (
+  <StateBadge tone="neutral">{label || "Status unavailable"}</StateBadge>
 );

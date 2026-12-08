@@ -1,9 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
-import { getEditorCommandPreference } from "@/app/ui-preferences";
+import { useConversationWorkspaceIntegrations } from "@/app/useConversationWorkspaceIntegrations";
 import { rejectServerRequestWithMessage, resolveServerRequest } from "@/app-server/api";
 import type { LiveConversationItem } from "@/app-server/event-reducer";
 import { clearThreadLiveItems } from "@/app-server/event-store";
@@ -17,13 +16,10 @@ import {
   useThreadConversation,
   useThreadTokenUsage,
 } from "@/app-server/hooks";
-import { useAppServerStatus } from "@/app-server/queries";
 import { ChatActivityTimeline } from "@/components/composite/chats/ChatActivityTimeline";
 import { buildSubagentRows } from "@/components/composite/thread-summary/subagent-model";
 import { ThreadSummaryPanel } from "@/components/composite/thread-summary/ThreadSummaryPanel";
 import { useGitDiffSummary } from "@/platform/git-diff";
-import { githubApi } from "@/platform/github";
-import { openBrowserWindow, openWorkspaceFolder, openWorkspaceInEditor } from "@/platform/native";
 import { Composer } from "./Composer";
 import { ConversationMinimap } from "./ConversationMinimap";
 import { CurrentGoal } from "./CurrentGoal";
@@ -61,34 +57,14 @@ export function ConversationWorkspace({
   const conversation = useThreadConversation(threadId);
   const tokenUsageQuery = useThreadTokenUsage(threadId);
   const gitDiffQuery = useGitDiffSummary(conversation.data?.thread.cwd ?? null);
-  const appServerStatus = useAppServerStatus();
-  const gitWorkspacePath = conversation.data?.thread.cwd;
   const workspacePath = conversation.data?.thread.cwd ?? null;
+  const integrations = useConversationWorkspaceIntegrations(threadId, conversation.data?.thread.cwd);
   const handleOpenTurnDiffFile = useCallback(
     (selectedPath: string) => {
       if (workspacePath) onOpenThreadDiff?.({ threadId, workspace: workspacePath, selectedPath });
     },
     [onOpenThreadDiff, threadId, workspacePath],
   );
-  const appServerHomeDataDir = appServerStatus.data?.homeDataDir;
-  const workspaceContext = useQuery({
-    queryKey: ["git", "workspace-context", gitWorkspacePath],
-    queryFn: () => {
-      if (!gitWorkspacePath) throw new Error("Thread has no workspace.");
-      return githubApi.gitContext(gitWorkspacePath);
-    },
-    enabled: Boolean(gitWorkspacePath),
-    retry: false,
-  });
-  const githubThreadLinks = useQuery({
-    queryKey: ["github", "thread-links", appServerHomeDataDir, threadId],
-    queryFn: () => {
-      if (!appServerHomeDataDir) throw new Error("App Server data directory is unavailable.");
-      return githubApi.threadLinks({ appServerConnectionId: `local:${appServerHomeDataDir}`, threadId });
-    },
-    enabled: Boolean(appServerHomeDataDir && threadId),
-    retry: false,
-  });
   const events = useAppServerEvents();
   const [isRecovering, setIsRecovering] = useState(false);
   const wasConnected = useRef(events.connected);
@@ -372,13 +348,9 @@ export function ConversationWorkspace({
       <ThreadSummaryPanel
         threadId={threadId}
         workspacePath={workspacePath}
-        branch={workspaceContext.data?.branch ?? null}
-        githubLinks={githubThreadLinks.data ?? []}
-        onOpenGitHubLink={(link) => {
-          const { host, owner, name } = link.object.repository;
-          const kind = link.object.kind === "issue" ? "issues" : "pull";
-          void openBrowserWindow(`https://${host}/${owner}/${name}/${kind}/${link.object.number}`);
-        }}
+        branch={integrations.branch}
+        githubLinks={integrations.githubLinks}
+        onOpenGitHubLink={integrations.openGitHubLink}
         gitDiff={gitDiff}
         onReviewGitDiff={() => {
           if (workspacePath) {
@@ -392,18 +364,8 @@ export function ConversationWorkspace({
           })
         }
         onOpenSubagent={onOpenSubagent}
-        onOpenWorkspace={
-          workspacePath
-            ? () => {
-                void openWorkspaceFolder(workspacePath).catch((error) => {
-                  console.error("Unable to open workspace in file manager.", error);
-                });
-              }
-            : undefined
-        }
-        onOpenEditor={
-          workspacePath ? () => openWorkspaceInEditor(workspacePath, getEditorCommandPreference()) : undefined
-        }
+        onOpenWorkspace={integrations.openFolder}
+        onOpenEditor={integrations.openEditor}
         tokenUsage={tokenUsage}
         subagents={subagents}
       />

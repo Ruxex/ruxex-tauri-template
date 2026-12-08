@@ -84,6 +84,8 @@
   "command": "Commando",
   "exitCode0": "Uitgangscode 0",
   "thisImageSourceIsNotAllowed": "Deze afbeeldingsbron is niet toegestaan.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "Afbeelding wordt geladen",
   "screenshotFromTheAppServer": "Schermafbeelding van de App Server",
   "queuedMessages": "Berichten in wachtrij",

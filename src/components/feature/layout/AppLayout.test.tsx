@@ -209,7 +209,14 @@ describe("AppLayout", () => {
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
           <Route path="/" element={<AppLayout />}>
-            <Route index element={<button onKeyDown={(event) => event.stopPropagation()}>Stop key propagation</button>} />
+            <Route
+              index
+              element={
+                <button type="button" onKeyDown={(event) => event.stopPropagation()}>
+                  Stop key propagation
+                </button>
+              }
+            />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -222,7 +229,7 @@ describe("AppLayout", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it.each(["textarea", "contenteditable"]) ("keeps Backspace editing available in a %s", (editor) => {
+  it.each(["textarea", "contenteditable"])("keeps Backspace editing available in a %s", (editor) => {
     useUiPreferences.mockReturnValue({
       preferences: { sidebarCollapsed: false },
       update: vi.fn(),
@@ -239,7 +246,8 @@ describe("AppLayout", () => {
       </MemoryRouter>,
     );
 
-    const target = editor === "textarea" ? screen.getByLabelText("Editor") : document.querySelector("[contenteditable]");
+    const target =
+      editor === "textarea" ? screen.getByLabelText("Editor") : document.querySelector("[contenteditable]");
     if (!target) throw new Error("Expected an editable target");
     const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Backspace" });
     target.dispatchEvent(event);

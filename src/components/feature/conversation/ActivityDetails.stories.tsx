@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { CatalogSurface } from "../../../../.ladle/support/catalog-providers";
+import { CatalogSurface } from "../../../../.catalog/support/catalog-providers";
 import type { ConversationViewItem } from "./conversation-model";
 import { ActivityDetails } from "./ActivityDetails";
 

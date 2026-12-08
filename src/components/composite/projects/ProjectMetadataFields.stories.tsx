@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { useState } from "react";
 
 import { DEFAULT_PROJECT_METADATA } from "./project-metadata";

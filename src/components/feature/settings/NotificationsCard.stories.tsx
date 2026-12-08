@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { NotificationsCard } from "./NotificationsCard";
 
 export default { title: "Feature / Settings / Notifications Card" };

@@ -5,10 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "ladle": "ladle serve",
-    "ladle:build": "ladle build",
-    "ladle:serve": "ladle serve",
-    "check:catalog": "node scripts/check-ladle-component-stories.mjs",
+    "check:catalog": "node scripts/check-catalog-component-stories.mjs",
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint",
     "build": "vite build",
@@ -24,7 +21,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "stage:runtime": "python3 scripts/stage-ruxex-package.py",
-    "check:i18n": "node scripts/check-i18n-catalogs.mjs"
+    "check:i18n": "node scripts/check-i18n-catalogs.mjs",
+    "catalog": "component-catalog dev"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -56,7 +54,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "@ladle/react": "5.1.1",
     "@tailwindcss/vite": "^4.1.14",
     "@tauri-apps/cli": "2.10.1",
     "@testing-library/react": "^16.3.3",
@@ -85,6 +82,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "8.71.1",
     "vite": "^7.1.7",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "@ruxex/component-catalog": "link:../ruxex-catalog"
   }
 }

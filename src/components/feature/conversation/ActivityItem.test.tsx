@@ -19,6 +19,45 @@ import { ActivityItem } from "./ActivityItem";
 describe("ActivityItem", () => {
   afterEach(cleanup);
 
+  it("uses provided artifact actions throughout the nested activity preview", async () => {
+    const open = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(undefined);
+    const load = vi.fn().mockResolvedValue({
+      mimeType: "image/svg+xml",
+      dataUrl: "data:image/svg+xml;base64,preview",
+      format: "xlsx",
+      sheets: 1,
+      rows: 1,
+      columns: 1,
+      byteSize: 64,
+      diagnostics: [],
+      pages: [],
+    });
+    render(
+      <ActivityItem
+        item={{
+          id: "artifact-1",
+          turnId: "turn-1",
+          type: "commandExecution",
+          category: "activity",
+          title: "Report",
+          text: "done",
+          artifactPath: "/workspace/report.xlsx",
+          artifactFormat: "xlsx",
+        }}
+        loadArtifactPreview={load}
+        artifactActions={{ open, save }}
+      />,
+    );
+    const summary = screen.getByRole("img", { name: "Command" }).closest("summary");
+    if (!summary) throw new Error("Activity summary not found");
+    fireEvent.click(summary);
+    fireEvent.click(await screen.findByRole("button", { name: "Open artifact file" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save a copy of the artifact" }));
+    expect(open).toHaveBeenCalledWith("/workspace/report.xlsx");
+    expect(save).toHaveBeenCalledWith("/workspace/report.xlsx", expect.objectContaining({ format: "xlsx" }));
+  });
+
   it.each([
     ["commandExecution", "Command"],
     ["dynamicToolCall", "Tool"],

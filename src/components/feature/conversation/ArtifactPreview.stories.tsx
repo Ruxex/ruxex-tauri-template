@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { ArtifactPreview } from "./ArtifactPreview";
+import { ArtifactPreviewView } from "./ArtifactPreviewView";
 
 export default { title: "Feature / Conversation / Artifact Preview" };
 
@@ -17,6 +17,19 @@ const preview = {
   diagnostics: [],
 };
 
+const noAction = async () => undefined;
 export const GeneratedWorkbook: Story = () => (
-  <ArtifactPreview loadPreview={async () => preview} path="/workspace/report.xlsx" />
+  <ArtifactPreviewView preview={preview} error={null} saveError={null} handleOpen={noAction} handleSave={noAction} />
+);
+export const Loading: Story = () => (
+  <ArtifactPreviewView preview={null} error={null} saveError={null} handleOpen={noAction} handleSave={noAction} />
+);
+export const ErrorState: Story = () => (
+  <ArtifactPreviewView
+    preview={null}
+    error="Preview unavailable."
+    saveError={null}
+    handleOpen={noAction}
+    handleSave={noAction}
+  />
 );

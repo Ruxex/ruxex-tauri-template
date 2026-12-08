@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { RuntimeSummary } from "./RuntimeSummary";
 
 export default { title: "Feature / Settings / Runtime Summary" };

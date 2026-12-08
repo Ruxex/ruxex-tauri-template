@@ -84,6 +84,8 @@
   "command": "コマンド",
   "exitCode0": "終了コード 0",
   "thisImageSourceIsNotAllowed": "この画像ソースは許可されていません。",
+  "openImagePreview": "画像を拡大",
+  "imagePreview": "画像プレビュー",
   "loadingImage": "画像を読み込み中",
   "screenshotFromTheAppServer": "App Server のスクリーンショット",
   "queuedMessages": "キュー内のメッセージ",

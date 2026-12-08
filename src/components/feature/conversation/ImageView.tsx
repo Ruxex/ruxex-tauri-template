@@ -1,62 +1,78 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { formatErrorMessage } from "@/app/error-message";
-import { readImageFile } from "@/platform/native";
+import { useImageSource } from "@/app/useImageSource";
+import { DialogShell } from "@/components/base/common/DialogShell";
 
-type ImageViewProps = {
-  path?: string;
-  url?: string;
-};
+type ImageSource = { id?: string; path?: string; url?: string };
 
-export function ImageView({ path, url }: ImageViewProps) {
+function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boolean }) {
   const { t } = useTranslation("conversation");
+  const { source, error } = useImageSource(path, url);
 
-  const [source, setSource] = useState<string | null>(url ?? null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    setSource(url ?? null);
-
-    if (path) {
-      setSource(null);
-      void readImageFile(path)
-        .then((dataUrl) => {
-          if (active) {
-            setSource(dataUrl);
-          }
-        })
-        .catch((reason: unknown) => {
-          if (active) {
-            setError(reason instanceof Error ? reason.message : formatErrorMessage(reason));
-          }
-        });
-    }
-
-    return () => {
-      active = false;
-    };
-  }, [path, url]);
-
-  if (!path && (!url || !isAllowedImageUrl(url))) {
-    return <p className="text-sm text-error">{t("thisImageSourceIsNotAllowed")}</p>;
+  if (!path && (!url || !(url.startsWith("data:image/") || url.startsWith("https://")))) {
+    return <span className="text-sm text-error">{t("thisImageSourceIsNotAllowed")}</span>;
   }
-  if (error) {
-    return <p className="text-sm text-error">{error}</p>;
-  }
-  if (!source) {
-    return <span aria-label={t("loadingImage")} className="loading loading-spinner" role="status" />;
-  }
-
+  if (error) return <span className="text-sm text-error">{error}</span>;
+  if (!source) return <span aria-label={t("loadingImage")} className="loading loading-spinner" role="status" />;
   return (
-    <figure className="my-3 overflow-hidden rounded-box border border-base-300 bg-base-200">
-      <img alt={t("screenshotFromTheAppServer")} className="max-h-96 max-w-full object-contain" src={source} />
-    </figure>
+    <img
+      alt={t("screenshotFromTheAppServer")}
+      className={thumbnail ? "h-24 w-32 object-contain" : "mx-auto max-h-[70vh] max-w-full object-contain"}
+      src={source}
+    />
   );
 }
 
-function isAllowedImageUrl(value: string): boolean {
-  return value.startsWith("data:image/") || value.startsWith("https://");
+export function ImageGallery({ images }: { images: ImageSource[] }) {
+  const { t } = useTranslation("conversation");
+  const [selected, setSelected] = useState<number | null>(null);
+  const current = selected === null ? undefined : images[selected];
+  return (
+    <>
+      <div className="my-3 flex max-w-full gap-2 overflow-x-auto pb-1">
+        {images.map((image, index) => (
+          <button
+            aria-label={t("openImagePreview")}
+            className="shrink-0 overflow-hidden rounded-box border border-base-300 bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+            key={image.id ?? image.path ?? image.url}
+            onClick={() => setSelected(index)}
+            type="button"
+          >
+            <Image {...image} thumbnail />
+          </button>
+        ))}
+      </div>
+      <DialogShell open={current !== undefined} onClose={() => setSelected(null)} title={t("imagePreview")}>
+        {current && <Image {...current} />}
+        {selected !== null && images.length > 1 && (
+          <div className="mt-3 flex items-center justify-center gap-3">
+            <button
+              className="btn btn-sm btn-ghost"
+              disabled={selected === 0}
+              onClick={() => setSelected(selected - 1)}
+              type="button"
+            >
+              {t("previous")}
+            </button>
+            <span className="text-sm text-base-content/70">
+              {selected + 1} / {images.length}
+            </span>
+            <button
+              className="btn btn-sm btn-ghost"
+              disabled={selected === images.length - 1}
+              onClick={() => setSelected(selected + 1)}
+              type="button"
+            >
+              {t("next")}
+            </button>
+          </div>
+        )}
+      </DialogShell>
+    </>
+  );
+}
+
+export function ImageView(props: ImageSource) {
+  return <ImageGallery images={[props]} />;
 }

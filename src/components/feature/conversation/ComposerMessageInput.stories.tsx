@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { ComposerMessageInput } from "./ComposerMessageInput";
 
 export default { title: "Feature / Conversation / Composer Message Input" };

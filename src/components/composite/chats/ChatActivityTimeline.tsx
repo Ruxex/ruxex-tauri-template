@@ -7,6 +7,7 @@ import {
   areConversationViewItemsEqual,
   type ConversationViewItem,
 } from "@/components/feature/conversation/conversation-model";
+import { ImageGallery } from "@/components/feature/conversation/ImageView";
 import { TurnDiffPanel } from "@/components/feature/conversation/TurnDiffPanel";
 import type { v2 } from "@/protocol";
 import {
@@ -15,6 +16,7 @@ import {
   getTurnDurationSeconds,
   groupConversationItems,
   isVisibleTimelineItem,
+  previewImages,
 } from "./chat-activity-timeline-model";
 import { CompletedTurnGroup, TimelineItem, WorkingIndicator } from "./TimelineActivityParts";
 import { useTimelineAutoScroll } from "./useTimelineAutoScroll";
@@ -113,16 +115,25 @@ export const ChatActivityTimeline = memo(function ChatActivityTimeline({
           <Fragment key={`turn:${group.turnId}`}>
             {showTerminalHere && <WorkingIndicator active={false} label={indicatorLabel} />}
             {showActiveHere && insertionIndex === 0 && <WorkingIndicator active label={workingLabel} />}
-            {group.items.map((item, index) => (
-              <Fragment key={`item:${item.turnId}:${item.id}`}>
-                <TimelineItem
-                  item={item}
-                  isStreaming={showActiveHere && item.type === "agentMessage"}
-                  onEdit={onEdit}
-                />
-                {showActiveHere && index + 1 === insertionIndex && <WorkingIndicator active label={workingLabel} />}
-              </Fragment>
-            ))}
+            {group.items.map((item, index) => {
+              const previews = previewImages(item);
+              const previousHasPreviews = index > 0 && previewImages(group.items[index - 1]).length > 0;
+              return (
+                <Fragment key={`item:${item.turnId}:${item.id}`}>
+                  {(item.type !== "imageView" || previews.length === 0) && (
+                    <TimelineItem
+                      item={item}
+                      isStreaming={showActiveHere && item.type === "agentMessage"}
+                      onEdit={onEdit}
+                    />
+                  )}
+                  {previews.length > 0 && !previousHasPreviews && (
+                    <ImageGallery images={getConsecutiveImages(group.items, index)} />
+                  )}
+                  {showActiveHere && index + 1 === insertionIndex && <WorkingIndicator active label={workingLabel} />}
+                </Fragment>
+              );
+            })}
             {group.turnId !== workingTurnId && turnDiffs?.[group.turnId] && (
               <TurnDiffPanel diff={turnDiffs[group.turnId]} onSelectFile={onOpenTurnDiffFile} />
             )}
@@ -201,4 +212,14 @@ function arePendingRequestsEqual(left: PendingServerRequest[], right: PendingSer
         );
       }))
   );
+}
+
+function getConsecutiveImages(items: ConversationViewItem[], start: number) {
+  const images: ReturnType<typeof previewImages> = [];
+  for (const item of items.slice(start)) {
+    const previews = previewImages(item);
+    if (previews.length === 0) break;
+    images.push(...previews);
+  }
+  return images;
 }

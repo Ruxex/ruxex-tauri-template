@@ -1,11 +1,22 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import { PasswordInput } from "./PasswordInput";
 
-export default { title: "Base / Common / Password Input" };
+type Args = { disabled: boolean };
 
-export const Default: Story = () => (
+export default {
+  title: "Base / Common / Password Input",
+  controls: { disabled: { type: "boolean", default: false } },
+};
+
+export const Default: Story<Args> = ({ disabled }) => (
   <div className="max-w-md p-4">
-    <PasswordInput id="catalog-password" label="Access token" value="example-secret" readOnly />
+    <PasswordInput id="catalog-password" label="Access token" value="example-secret" disabled={disabled} readOnly />
+  </div>
+);
+
+export const Empty: Story<Args> = ({ disabled }) => (
+  <div className="max-w-md p-4">
+    <PasswordInput id="catalog-password-empty" label="Access token" placeholder="Enter token" disabled={disabled} />
   </div>
 );

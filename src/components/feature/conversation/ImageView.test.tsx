@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const readImageFile = vi.hoisted(() => vi.fn());
@@ -24,11 +24,54 @@ describe("ImageView", () => {
     expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,AA==");
   });
 
+  it("opens a thumbnail in an enlarged preview", async () => {
+    render(<ImageView url="data:image/png;base64,AA==" />);
+    fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
+    expect(screen.getByRole("dialog", { name: "Image preview" })).toBeTruthy();
+  });
+
   it("shows a readable error when the native image boundary rejects", async () => {
     readImageFile.mockRejectedValueOnce(new Error("path is outside workspace"));
 
     render(<ImageView path="/tmp/secret.png" />);
 
     await waitFor(() => expect(screen.getByText("path is outside workspace")).toBeTruthy());
+  });
+
+  it("ignores a stale local image response after the path changes", async () => {
+    let finishFirst: (value: string) => void = () => {};
+    readImageFile
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            finishFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce("data:image/png;base64,SECOND");
+    const { rerender } = render(<ImageView path="/workspace/first.png" />);
+    rerender(<ImageView path="/workspace/second.png" />);
+    await waitFor(() => expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,SECOND"));
+    await act(async () => finishFirst("data:image/png;base64,FIRST"));
+    expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,SECOND");
+  });
+
+  it("rejects unsupported remote image URLs", () => {
+    render(<ImageView url="http://example.com/image.png" />);
+    expect(screen.getByText("This image source is not allowed.")).toBeTruthy();
+    expect(readImageFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("ImageGallery", () => {
+  afterEach(cleanup);
+  it("shows consecutive thumbnails and navigates the enlarged images", async () => {
+    const { ImageGallery } = await import("./ImageView");
+    render(<ImageGallery images={[{ url: "data:image/png;base64,AA==" }, { url: "data:image/png;base64,BB==" }]} />);
+    const thumbnails = screen.getAllByRole("button", { name: "Open image preview" });
+    expect(thumbnails).toHaveLength(2);
+    fireEvent.click(thumbnails[0]);
+    expect(screen.getByText("1 / 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("2 / 2")).toBeTruthy();
   });
 });

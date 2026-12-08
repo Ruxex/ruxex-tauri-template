@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from "react";
 
-type LadleDialogTriggerProps = {
+type CatalogDialogTriggerProps = {
   label?: string;
   renderDialog: (onClose: () => void) => ReactNode;
 };
 
-export function LadleDialogTrigger({
+export function CatalogDialogTrigger({
   label = "Open dialog",
   renderDialog,
-}: LadleDialogTriggerProps) {
+}: CatalogDialogTriggerProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (

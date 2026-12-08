@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import { SIDEBAR_PANELS } from "./navigation";
 import { RouteSidebar, SidebarContextPanel } from "./RouteSidebar";

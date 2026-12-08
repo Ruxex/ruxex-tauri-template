@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { AppServerCard } from "./AppServerCard";
 
 export default { title: "Feature / Settings / App Server Card" };

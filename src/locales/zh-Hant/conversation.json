@@ -84,6 +84,8 @@
   "command": "指令",
   "exitCode0": "退出代碼 0",
   "thisImageSourceIsNotAllowed": "不允許使用該影像來源。",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "載入圖片",
   "screenshotFromTheAppServer": "App Server 的螢幕截圖",
   "queuedMessages": "排隊訊息",

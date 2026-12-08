@@ -69,3 +69,27 @@ export function formatDuration(seconds: number): string {
     });
   return i18n.t("chats:durationSeconds", { seconds: remainingSeconds });
 }
+
+export function previewImages(item: ConversationViewItem): { id: string; path?: string; url?: string }[] {
+  return [
+    ...(item.imagePath ? [{ id: item.id, path: item.imagePath }] : []),
+    ...(item.imageUrls ?? []).map((url, index) => ({ id: `${item.id}:${index}`, url })),
+  ];
+}
+
+export function groupImageRuns(items: ConversationViewItem[]): ConversationViewItem[][] {
+  const groups: ConversationViewItem[][] = [];
+  let current: ConversationViewItem[] | undefined;
+  for (const item of items) {
+    if (previewImages(item).length > 0) {
+      if (!current) {
+        current = [];
+        groups.push(current);
+      }
+      current.push(item);
+    } else {
+      current = undefined;
+    }
+  }
+  return groups;
+}

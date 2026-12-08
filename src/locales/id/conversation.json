@@ -84,6 +84,8 @@
   "command": "Alat",
   "exitCode0": "Kode keluar 0",
   "thisImageSourceIsNotAllowed": "Sumber gambar ini tidak diperbolehkan.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "Memuat gambar",
   "screenshotFromTheAppServer": "Tangkapan layar dari App Server",
   "queuedMessages": "Pesan antri",

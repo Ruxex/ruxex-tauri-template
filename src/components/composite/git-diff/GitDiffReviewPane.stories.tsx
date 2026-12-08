@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { CatalogQueryProvider } from "../../../../.ladle/support/catalog-providers";
+import { CatalogQueryProvider } from "../../../../.catalog/support/catalog-providers";
 import { gitDiffDetailsQueryKey } from "@/platform/git-diff";
 import { GitDiffReviewPane } from "./GitDiffReviewPane";
 

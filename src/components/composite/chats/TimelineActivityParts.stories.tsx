@@ -1,6 +1,5 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { StoryVariantList } from "../../../../.ladle/support/StoryVariantList";
 import type { ConversationViewItem } from "@/components/feature/conversation/conversation-model";
 import { CompletedTurnGroup, WorkingIndicator } from "./TimelineActivityParts";
 
@@ -38,32 +37,17 @@ const items: ConversationViewItem[] = [
   },
 ];
 
-export const States: Story = () => (
-  <StoryVariantList
-    variants={[
+export const CompletedTurn: Story = () => (
+  <CompletedTurnGroup
+    items={items}
+    turn={
       {
-        content: (
-          <CompletedTurnGroup
-            items={items}
-            turn={
-              {
-                id: "turn-1",
-                status: "completed",
-                startedAt: 1_700_000_000,
-              } as never
-            }
-          />
-        ),
-        label: "Completed turn",
-      },
-      {
-        content: <WorkingIndicator active label="Generating response" />,
-        label: "Working",
-      },
-      {
-        content: <WorkingIndicator empty label="Start a new conversation" />,
-        label: "Empty state",
-      },
-    ]}
+        id: "turn-1",
+        status: "completed",
+        startedAt: 1_700_000_000,
+      } as never
+    }
   />
 );
+export const Working: Story = () => <WorkingIndicator active label="Generating response" />;
+export const Empty: Story = () => <WorkingIndicator empty label="Start a new conversation" />;

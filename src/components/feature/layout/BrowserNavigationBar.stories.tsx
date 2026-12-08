@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { CatalogRouter } from "../../../../.ladle/support/catalog-providers";
+import { CatalogRouter } from "../../../../.catalog/support/catalog-providers";
 import { BrowserNavigationBar } from "./BrowserNavigationBar";
 
 export default { title: "Feature / Layout / Browser Navigation Bar" };

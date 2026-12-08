@@ -145,6 +145,45 @@ describe("ArtifactPreview", () => {
       expect(saveArtifact).toHaveBeenCalledWith("/workspace/report.pdf", "/tmp/report.pdf");
     });
   });
+
+  it("does not save when the destination dialog is cancelled", async () => {
+    save.mockResolvedValue(null);
+    previewArtifact.mockResolvedValue({
+      mimeType: "image/svg+xml",
+      dataUrl: "data:image/svg+xml;base64,preview",
+      format: "pdf",
+      sheets: 1,
+      rows: 1,
+      columns: 1,
+      byteSize: 64,
+      diagnostics: [],
+      pages: [],
+    });
+    render(<ArtifactPreview path="/workspace/report.pdf" />);
+    (await screen.findByRole("button", { name: "Save a copy of the artifact" })).click();
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(saveArtifact).not.toHaveBeenCalled();
+  });
+
+  it("shows a save error while retaining the preview", async () => {
+    save.mockResolvedValue("/tmp/report.pdf");
+    saveArtifact.mockRejectedValue(new Error("Write failed"));
+    previewArtifact.mockResolvedValue({
+      mimeType: "image/svg+xml",
+      dataUrl: "data:image/svg+xml;base64,preview",
+      format: "pdf",
+      sheets: 1,
+      rows: 1,
+      columns: 1,
+      byteSize: 64,
+      diagnostics: [],
+      pages: [],
+    });
+    render(<ArtifactPreview path="/workspace/report.pdf" />);
+    (await screen.findByRole("button", { name: "Save a copy of the artifact" })).click();
+    expect((await screen.findByRole("alert")).textContent).toContain("Write failed");
+    expect(screen.getByRole("img", { name: "Artifact preview" })).toBeTruthy();
+  });
   it("localizes count captions and controls while retaining preview diagnostics", async () => {
     await i18n.changeLanguage("ja");
     previewArtifact.mockResolvedValue({

@@ -19,8 +19,15 @@ thread and turn hooks, project hooks, provider queries, and approval state.
 Use it as-is or adapt it to your own frontend architecture.
 
 The TypeScript App Server protocol is checked into `src/protocol/generated/`
-as the snapshot matching the pinned Ruxex v0.4.10 revision, so a clone does not
-need a sibling Ruxex checkout for frontend typechecking.
+as the snapshot matching the pinned Ruxex v0.4.10 revision.
+
+## Component catalog
+
+Before the catalog package is published, the desktop uses a local link to a
+`../ruxex-catalog` checkout. Run `pnpm install && pnpm build` in that checkout,
+then run `pnpm install` and `pnpm catalog` here. The link is also needed for
+frontend typechecking because the catalog stories import its types. Once the
+package is published, replace the link with its npm version.
 
 ## Inject branding, provider, and home name
 

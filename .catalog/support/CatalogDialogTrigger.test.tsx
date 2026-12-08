@@ -3,14 +3,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { LadleDialogTrigger } from "./LadleDialogTrigger";
+import { CatalogDialogTrigger } from "./CatalogDialogTrigger";
 
-describe("LadleDialogTrigger", () => {
+describe("CatalogDialogTrigger", () => {
   afterEach(cleanup);
 
   it("opens the dialog only after clicking the trigger and closes it again", () => {
     render(
-      <LadleDialogTrigger
+      <CatalogDialogTrigger
         renderDialog={(onClose) => (
           <div role="dialog">
             <button type="button" onClick={onClose}>

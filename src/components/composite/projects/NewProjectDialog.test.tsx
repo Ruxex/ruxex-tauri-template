@@ -141,6 +141,86 @@ describe("NewProjectDialog", () => {
     expect(screen.getByRole("textbox", { name: "Project name" }).getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("clears name validation when a nonblank name is entered", async () => {
+    const { NewProjectDialog } = await import("./NewProjectDialog");
+    render(
+      <MemoryRouter>
+        <NewProjectDialog onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    expect(screen.getByRole("alert").textContent).toContain("Enter a project name");
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: "  Example  " } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Project name" }).hasAttribute("aria-invalid")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    expect(useCreateProject.mock.results.at(-1)?.value.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Example", roots: [] }),
+      expect.any(Object),
+    );
+  });
+
+  it("keeps the previous workspace when folder selection is cancelled and can clear it", async () => {
+    open.mockResolvedValueOnce(null);
+    const { NewProjectDialog } = await import("./NewProjectDialog");
+    render(
+      <MemoryRouter>
+        <NewProjectDialog initialRoot="/workspace/existing" onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Selected workspace folder: /workspace/existing" }));
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    expect(screen.getByText("/workspace/existing")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear workspace folder" }));
+    expect(screen.getByRole("button", { name: "Select workspace folder" })).toBeTruthy();
+  });
+
+  it("reports a folder selection failure without submitting", async () => {
+    open.mockRejectedValueOnce(new Error("folder unavailable"));
+    const { NewProjectDialog } = await import("./NewProjectDialog");
+    render(
+      <MemoryRouter>
+        <NewProjectDialog onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select workspace folder" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("folder unavailable");
+    expect(useCreateProject.mock.results.at(-1)?.value.mutate).not.toHaveBeenCalled();
+  });
+
+  it("disables submission while creation is pending", async () => {
+    useCreateProject.mockReturnValue({ error: null, isError: false, isPending: true, mutate: vi.fn() });
+    const { NewProjectDialog } = await import("./NewProjectDialog");
+    render(
+      <MemoryRouter>
+        <NewProjectDialog onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("closes and reports the created project instead of navigating when a callback is provided", async () => {
+    const mutate = vi.fn();
+    const onClose = vi.fn();
+    const onCreated = vi.fn();
+    useCreateProject.mockReturnValue({ error: null, isError: false, isPending: false, mutate });
+    const { NewProjectDialog } = await import("./NewProjectDialog");
+    render(
+      <MemoryRouter>
+        <NewProjectDialog initialName="Example" onClose={onClose} onCreated={onCreated} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    mutate.mock.calls[0][1].onSuccess({ project: { id: "project-new" } });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onCreated).toHaveBeenCalledExactlyOnceWith("project-new");
+  });
+
   it("navigates to the created project after success", async () => {
     const mutate = vi.fn();
     useCreateProject.mockReturnValue({

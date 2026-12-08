@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { ArtifactActions } from "@/app/useArtifactPreview";
 import { type ArtifactPreviewData, openBrowserWindow } from "@/platform/native";
 import { ArtifactPreview } from "./ArtifactPreview";
 import { CommandExecutionView } from "./CommandExecutionView";
@@ -12,9 +13,10 @@ const hiddenActivityMetadata = new Set(["command", "cwd", "status", "exitCode"])
 type ActivityDetailsProps = {
   item: ConversationViewItem;
   loadArtifactPreview?: (path: string) => Promise<ArtifactPreviewData>;
+  artifactActions?: ArtifactActions;
 };
 
-export function ActivityDetails({ item, loadArtifactPreview }: ActivityDetailsProps) {
+export function ActivityDetails({ item, loadArtifactPreview, artifactActions }: ActivityDetailsProps) {
   const { t } = useTranslation("conversation");
 
   const isCommandExecution = item.type === "commandExecution";
@@ -42,9 +44,6 @@ export function ActivityDetails({ item, loadArtifactPreview }: ActivityDetailsPr
   return (
     <>
       {item.imagePath && <ImageView path={item.imagePath} />}
-      {item.imageUrls?.map((url) => (
-        <ImageView key={url} url={url} />
-      ))}
       {item.browserUrl && (
         <button
           aria-label={t("openInBrowser")}
@@ -56,7 +55,7 @@ export function ActivityDetails({ item, loadArtifactPreview }: ActivityDetailsPr
         </button>
       )}
       {item.artifactPath && item.artifactFormat && previewableArtifactFormats.has(item.artifactFormat) && (
-        <ArtifactPreview loadPreview={loadArtifactPreview} path={item.artifactPath} />
+        <ArtifactPreview loadPreview={loadArtifactPreview} path={item.artifactPath} actions={artifactActions} />
       )}
       {isCommandExecution && command && <CommandExecutionView command={command} result={item.text} />}
       {metadataEntries.length > 0 && (

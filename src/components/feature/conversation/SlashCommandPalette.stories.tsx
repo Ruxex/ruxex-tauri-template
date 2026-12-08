@@ -1,7 +1,7 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import type { v2 } from "@/protocol";
-import { CatalogSurface } from "../../../../.ladle/support/catalog-providers";
+import { CatalogSurface } from "../../../../.catalog/support/catalog-providers";
 import { SlashCommandPalette } from "./SlashCommandPalette";
 
 export default { title: "Feature / Conversation / Slash Command Palette" };

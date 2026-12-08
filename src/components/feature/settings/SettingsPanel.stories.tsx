@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { SettingRow, SettingsPanel } from "./SettingsPanel";
 

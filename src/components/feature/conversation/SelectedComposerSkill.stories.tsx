@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { SelectedComposerSkill } from "./SelectedComposerSkill";
 
 export default { title: "Feature / Conversation / Selected Composer Skill" };

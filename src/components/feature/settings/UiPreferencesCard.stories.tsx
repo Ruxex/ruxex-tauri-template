@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { UiPreferencesCard } from "./UiPreferencesCard";
 
 export default { title: "Feature / Settings / UI Preferences Card" };

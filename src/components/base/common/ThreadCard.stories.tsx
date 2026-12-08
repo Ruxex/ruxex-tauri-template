@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { catalogThread } from "../../../../.ladle/support/catalog-data";
+import { catalogThread } from "../../../../.catalog/support/catalog-data";
 import { ThreadCard } from "./ThreadCard";
 
 export default { title: "Base / Common / Thread Card" };

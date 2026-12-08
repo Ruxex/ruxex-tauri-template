@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { getActivityPresentation } from "./activity-presentation";
 import type { ConversationViewItem } from "./conversation-model";
 import { ActivitySummary } from "./ActivitySummary";

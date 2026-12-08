@@ -2,11 +2,18 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ActivityItem } from "@/components/feature/conversation/ActivityItem";
+import { ImageGallery } from "@/components/feature/conversation/ImageView";
 import { ConversationItem } from "@/components/feature/conversation/ConversationItem";
 import type { ConversationViewItem } from "@/components/feature/conversation/conversation-model";
 import { TurnDiffPanel } from "@/components/feature/conversation/TurnDiffPanel";
 import type { v2 } from "@/protocol";
-import { findLastIndex, formatDuration, getTurnDurationSeconds } from "./chat-activity-timeline-model";
+import {
+  findLastIndex,
+  formatDuration,
+  getTurnDurationSeconds,
+  groupImageRuns,
+  previewImages,
+} from "./chat-activity-timeline-model";
 
 export function TimelineItem({
   item,
@@ -44,7 +51,11 @@ export function CompletedTurnGroup({
     (item) => item.type === "agentMessage" && item.text.trim().length > 0,
   );
   const userItems = items.filter((item) => item.type === "userMessage");
-  const collapsedItems = items.filter((item, index) => item.type !== "userMessage" && index !== finalAssistantIndex);
+  const collapsedItems = items.filter(
+    (item, index) =>
+      item.type !== "userMessage" && index !== finalAssistantIndex && (item.type !== "imageView" || !item.imagePath),
+  );
+  const imageGroups = groupImageRuns(items);
   const finalAssistant = finalAssistantIndex === -1 ? null : items[finalAssistantIndex];
   const workedSeconds = getTurnDurationSeconds(turn);
   const workedLabel =
@@ -69,6 +80,9 @@ export function CompletedTurnGroup({
           </div>
         </details>
       )}
+      {imageGroups.map((group) => (
+        <ImageGallery key={group[0].id} images={group.flatMap(previewImages)} />
+      ))}
       {finalAssistant && (
         <Fragment key={`item:${finalAssistant.turnId}:${finalAssistant.id}`}>
           <TimelineItem item={finalAssistant} onEdit={onEdit} />
@@ -111,7 +125,11 @@ export function WorkingIndicator({
             <span />
             <span />
           </span>
-          {!bubble && <span className="ml-2" data-testid="working-indicator-label">{label}</span>}
+          {!bubble && (
+            <span className="ml-2" data-testid="working-indicator-label">
+              {label}
+            </span>
+          )}
         </>
       ) : (
         <span data-testid="working-indicator-label">{label}</span>

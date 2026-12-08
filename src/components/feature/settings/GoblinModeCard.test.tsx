@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getDesktopUiPolicy = vi.hoisted(() => vi.fn());
 const useSkillsList = vi.hoisted(() => vi.fn());
+const isTauri = vi.hoisted(() => vi.fn());
 const goblinSettings = vi.hoisted(() => ({
   enabled: false,
   forceFullAccess: true,
@@ -18,7 +19,7 @@ const goblinSettings = vi.hoisted(() => ({
   updateSettings: vi.fn(),
 }));
 
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
+vi.mock("@tauri-apps/api/core", () => ({ isTauri }));
 vi.mock("@/app/goblin-mode", () => ({ useGoblinSettings: () => goblinSettings }));
 vi.mock("@/app-server/hooks", () => ({ useSkillsList }));
 vi.mock("@/app-server/runtime-queries", () => ({
@@ -35,6 +36,7 @@ describe("GoblinModeCard default Skill policy", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    isTauri.mockReturnValue(true);
     goblinSettings.defaultSkillModes = {
       "web-browsing": "forceOn",
       "office-documents": "forceOn",
@@ -84,6 +86,16 @@ describe("GoblinModeCard default Skill policy", () => {
         ],
       },
     });
+  });
+
+  it("does not load native skill policy and disables execution settings in a browser", async () => {
+    isTauri.mockReturnValue(false);
+    render(<GoblinModeCard />);
+    expect(
+      (screen.getByRole("checkbox", { name: "Enforce full access permissions" }) as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(getDesktopUiPolicy).not.toHaveBeenCalled();
+    expect(goblinSettings.updateSettings).not.toHaveBeenCalled();
   });
 
   it("renders each app-owned default Skill as a binary force-on switch", async () => {

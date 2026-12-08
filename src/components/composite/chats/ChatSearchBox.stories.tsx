@@ -1,7 +1,7 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import { appServerQueryKeys } from "@/app-server/query-keys";
-import { CatalogQueryProvider, CatalogSurface } from "../../../../.ladle/support/catalog-providers";
+import { CatalogQueryProvider, CatalogSurface } from "../../../../.catalog/support/catalog-providers";
 import { ChatSearchBox } from "./ChatSearchBox";
 
 export default { title: "Composite / Chats / Chat Search Box" };

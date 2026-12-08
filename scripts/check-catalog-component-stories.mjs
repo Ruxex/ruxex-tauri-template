@@ -18,6 +18,10 @@ function collectComponentFiles(root, current = root) {
       !entry.name.endsWith(".test.tsx") &&
       !entry.name.endsWith(".stories.tsx")
     ) {
+      const pairedView = entry.name.endsWith("View.tsx") && existsSync(path.replace(/View\.tsx$/, ".tsx"));
+      const source = readFileSync(path, "utf8");
+      const onlyReexports = !source.replace(/^\s*export\s+(?:type\s+)?\{[^}]*\}\s+from\s+["'][^"']+["'];?\s*$/gm, "").trim();
+      if (pairedView || onlyReexports) continue;
       files.push(relative(root, path).split("\\").join("/"));
     }
   }
@@ -69,7 +73,7 @@ export function findUngroupedStories(root) {
 
     const source = readFileSync(join(root, storyFile), "utf8");
     const title = source.match(
-      /export\s+default\s*\{\s*title\s*:\s*["']([^"']+)["']\s*\}/,
+      /export\s+default\s*\{\s*title\s*:\s*["']([^"']+)["']/,
     )?.[1];
 
     return title === expectedStoryTitle(componentFile)
@@ -84,7 +88,7 @@ function main() {
   const missing = findMissingStories(componentsRoot);
 
   if (missing.length > 0) {
-    console.error("Missing colocated Ladle stories:");
+    console.error("Missing colocated catalog stories:");
     for (const component of missing) {
       console.error(`- src/components/${component}`);
     }
@@ -94,7 +98,7 @@ function main() {
 
   const ungrouped = findUngroupedStories(componentsRoot);
   if (ungrouped.length > 0) {
-    console.error("Ladle stories missing their granularity hierarchy:");
+    console.error("catalog stories missing their granularity hierarchy:");
     for (const { componentFile, expectedTitle } of ungrouped) {
       console.error(`- src/components/${componentFile} (expected: ${expectedTitle})`);
     }
@@ -104,7 +108,7 @@ function main() {
 
   const count = collectComponentFiles(componentsRoot).length;
   console.log(
-    `All ${count} component files have colocated Ladle stories with grouped titles.`,
+    `All ${count} component files have colocated catalog stories with grouped titles.`,
   );
 }
 

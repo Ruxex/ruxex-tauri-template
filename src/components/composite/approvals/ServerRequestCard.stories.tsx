@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import type { ReactNode } from "react";
 
 import type { PendingServerRequest } from "@/app-server/event-reducer";

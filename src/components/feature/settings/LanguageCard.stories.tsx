@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { LanguageCard } from "./LanguageCard";
 
 export default { title: "Feature / Settings / Language Card" };

@@ -84,6 +84,8 @@
   "command": "कमांड",
   "exitCode0": "निकास कोड 0",
   "thisImageSourceIsNotAllowed": "इस छवि स्रोत की अनुमति नहीं है।",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "छवि लोड हो रही है",
   "screenshotFromTheAppServer": "App Server से स्क्रीनशॉट",
   "queuedMessages": "कतारबद्ध संदेश",

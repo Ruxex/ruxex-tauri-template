@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 export default { title: "Composite / Terminal / Terminal Pane" };
 

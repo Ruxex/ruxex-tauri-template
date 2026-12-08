@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import type { v2 } from "@/protocol";
 import { TokenUsageSection } from "./TokenUsageSection";
 

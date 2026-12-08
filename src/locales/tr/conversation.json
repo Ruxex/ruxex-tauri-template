@@ -84,6 +84,8 @@
   "command": "Komutu",
   "exitCode0": "Çıkış kodu 0",
   "thisImageSourceIsNotAllowed": "Bu resim kaynağına izin verilmiyor.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "Resim yükleniyor",
   "screenshotFromTheAppServer": "App Server 'dan ekran görüntüsü",
   "queuedMessages": "Sıraya alınan mesajlar",

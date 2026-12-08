@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { QuickPanelCard } from "./QuickPanelCard";
 
 export default { title: "Feature / Settings / Quick Panel Card" };

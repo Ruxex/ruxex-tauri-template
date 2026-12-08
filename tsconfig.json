@@ -20,5 +20,5 @@
       "@/*": ["src/*"]
     }
   },
-  "include": [".ladle", "src", "scripts", "vite.config.ts"]
+  "include": [".catalog", "src", "scripts", "vite.config.ts"]
 }

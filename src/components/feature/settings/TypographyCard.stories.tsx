@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { TypographyCard } from "./TypographyCard";
 
 export default { title: "Feature / Settings / Typography Card" };

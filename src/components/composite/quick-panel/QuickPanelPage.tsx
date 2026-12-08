@@ -1,10 +1,9 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppUiError, formatErrorMessage } from "@/app/error-message";
 import { useBranding } from "@/app/branding-context";
 import { useCreateThread, useSendMessage } from "@/app-server/hooks";
-import { isNativeDesktopRuntime } from "@/app-server/runtime";
+import { useQuickPanelWindowTitle } from "@/app/useQuickPanelWindowTitle";
 import { closeQuickPanel } from "@/platform/native";
 import type { v2 } from "@/protocol";
 
@@ -45,14 +44,7 @@ export function QuickPanelPage() {
   const audioStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  useEffect(() => {
-    if (!isNativeDesktopRuntime) return;
-    void getCurrentWindow()
-      .setTitle(windowTitle)
-      .catch((error) => {
-        console.error("Unable to set Quick Panel title.", error);
-      });
-  }, [windowTitle]);
+  useQuickPanelWindowTitle(windowTitle);
 
   useEffect(() => {
     return () => {

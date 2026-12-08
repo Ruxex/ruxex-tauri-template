@@ -84,6 +84,8 @@
   "command": "명령",
   "exitCode0": "종료 코드 0",
   "thisImageSourceIsNotAllowed": "이 이미지 소스는 허용되지 않습니다.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "이미지 로드 중",
   "screenshotFromTheAppServer": "App Server 의 스크린샷",
   "queuedMessages": "대기 중인 메시지",

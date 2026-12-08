@@ -46,4 +46,22 @@ describe("SystemPromptCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save system prompt" }));
     await waitFor(() => expect(updateSystemPrompt).toHaveBeenCalledWith(defaultSystemPrompt));
   });
+
+  it("shows a load error when the saved prompt cannot be read", async () => {
+    readSystemPrompt.mockRejectedValue(new Error("unavailable"));
+    render(<SystemPromptCard />);
+    expect(await screen.findByText("Unable to load the system prompt.")).toBeTruthy();
+    expect(updateSystemPrompt).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed save as an editable draft", async () => {
+    updateSystemPrompt.mockRejectedValue(new Error("unavailable"));
+    render(<SystemPromptCard />);
+    const prompt = await screen.findByRole("textbox", { name: "System prompt" });
+    fireEvent.change(prompt, { target: { value: "Draft prompt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save system prompt" }));
+    expect(await screen.findByText("Unable to save the system prompt.")).toBeTruthy();
+    expect(prompt).toHaveProperty("value", "Draft prompt");
+    expect((screen.getByRole("button", { name: "Save system prompt" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });

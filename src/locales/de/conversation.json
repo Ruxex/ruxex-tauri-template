@@ -84,6 +84,8 @@
   "command": "Befehl",
   "exitCode0": "Exit-Code 0",
   "thisImageSourceIsNotAllowed": "Diese Bildquelle ist nicht zulässig.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "Bild wird geladen",
   "screenshotFromTheAppServer": "Screenshot vom App Server",
   "queuedMessages": "Nachrichten in der Warteschlange",

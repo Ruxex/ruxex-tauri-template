@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { ThreadSummaryPanel } from "./ThreadSummaryPanel";
 
 export default { title: "Composite / Thread Summary / Thread Summary Panel" };

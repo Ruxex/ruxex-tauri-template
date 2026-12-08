@@ -1,6 +1,4 @@
-import type { Story } from "@ladle/react";
-
-import { StoryVariantList } from "../../../../.ladle/support/StoryVariantList";
+import type { Story } from "@ruxex/component-catalog";
 
 import { ActivityItem } from "./ActivityItem";
 import type { ConversationViewItem } from "./conversation-model";
@@ -34,62 +32,42 @@ const loadArtifactPreview = async () => ({
   pages: [],
   diagnostics: [],
 });
+const artifactActions = { open: async () => {}, save: async () => {} };
 
-export const States: Story = () => (
-  <StoryVariantList
-    variants={[
-      {
-        content: <ActivityItem item={commandItem} />,
-        label: "Completed",
-      },
-      {
-        content: (
-          <ActivityItem
-            item={{
-              ...commandItem,
-              id: "activity-running",
-              title: "Running checks",
-              metadata: { ...commandItem.metadata, status: "inProgress" },
-              text: "",
-            }}
-          />
-        ),
-        label: "In progress",
-      },
-      {
-        content: (
-          <ActivityItem
-            item={{
-              ...commandItem,
-              id: "activity-failed",
-              title: "Checks failed",
-              text: "One assertion failed.",
-              metadata: {
-                ...commandItem.metadata,
-                status: "failed",
-                exitCode: "1",
-              },
-            }}
-          />
-        ),
-        label: "Failed · exit code 1",
-      },
-      {
-        content: (
-          <ActivityItem
-            item={{
-              ...commandItem,
-              id: "activity-artifact",
-              title: "Generate report",
-              text: '{"ok":true,"format":"xlsx","output":"/workspace/report.xlsx"}',
-              artifactPath: "/workspace/report.xlsx",
-              artifactFormat: "xlsx",
-            }}
-            loadArtifactPreview={loadArtifactPreview}
-          />
-        ),
-        label: "Artifact",
-      },
-    ]}
+export const Completed: Story = () => <ActivityItem item={commandItem} />;
+export const InProgress: Story = () => (
+  <ActivityItem
+    item={{
+      ...commandItem,
+      id: "activity-running",
+      title: "Running checks",
+      metadata: { ...commandItem.metadata, status: "inProgress" },
+      text: "",
+    }}
+  />
+);
+export const Failed: Story = () => (
+  <ActivityItem
+    item={{
+      ...commandItem,
+      id: "activity-failed",
+      title: "Checks failed",
+      text: "One assertion failed.",
+      metadata: { ...commandItem.metadata, status: "failed", exitCode: "1" },
+    }}
+  />
+);
+export const Artifact: Story = () => (
+  <ActivityItem
+    item={{
+      ...commandItem,
+      id: "activity-artifact",
+      title: "Generate report",
+      text: '{"ok":true,"format":"xlsx","output":"/workspace/report.xlsx"}',
+      artifactPath: "/workspace/report.xlsx",
+      artifactFormat: "xlsx",
+    }}
+    loadArtifactPreview={loadArtifactPreview}
+    artifactActions={artifactActions}
   />
 );

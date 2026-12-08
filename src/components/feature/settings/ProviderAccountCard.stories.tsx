@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 import { ProviderAccountCard } from "./ProviderAccountCard";
 
 export default { title: "Feature / Settings / Provider Account Card" };

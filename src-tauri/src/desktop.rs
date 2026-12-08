@@ -156,48 +156,16 @@ fn read_image_file_sync(path: String) -> CommandResult<String> {
             "image path must be absolute",
         ));
     }
-    let home =
-        ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
-    let user_home = dirs::home_dir().ok_or_else(|| {
-        command_error(
-            DesktopAppServerErrorKind::Lifecycle,
-            "failed to resolve user home directory",
-        )
-    })?;
-    let workspace = std::env::current_dir().map_err(|error| {
-        command_error(
-            DesktopAppServerErrorKind::Lifecycle,
-            format!("failed to resolve workspace root: {error}"),
-        )
-    })?;
-    read_image_file_from_roots(&requested, &[&home, &user_home, &workspace])
-}
-
-fn read_image_file_from_roots(requested: &Path, roots: &[&Path]) -> CommandResult<String> {
-    if !requested.is_absolute() {
-        return Err(command_error(
-            DesktopAppServerErrorKind::Initialization,
-            "image path must be absolute",
-        ));
-    }
     let canonical = requested.canonicalize().map_err(|error| {
         command_error(
             DesktopAppServerErrorKind::Initialization,
             format!("image path cannot be opened: {error}"),
         )
     })?;
-    let canonical_roots = roots
-        .iter()
-        .filter_map(|root| root.canonicalize().ok())
-        .collect::<Vec<_>>();
-    let root_refs = canonical_roots
-        .iter()
-        .map(PathBuf::as_path)
-        .collect::<Vec<_>>();
-    if !platform::is_path_under_any_root(&canonical, &root_refs) {
+    if !canonical.is_file() {
         return Err(command_error(
             DesktopAppServerErrorKind::Initialization,
-            "image path is outside the Ruxex or workspace roots",
+            "image path must be a regular file",
         ));
     }
     let mime = platform::image_mime_type(&canonical).ok_or_else(|| {
@@ -206,12 +174,21 @@ fn read_image_file_from_roots(requested: &Path, roots: &[&Path]) -> CommandResul
             "only png, jpeg, gif, and webp images are supported",
         )
     })?;
-    let bytes = fs::read(&canonical).map_err(|error| {
+    let file = fs::File::open(&canonical).map_err(|error| {
         command_error(
             DesktopAppServerErrorKind::Initialization,
             format!("failed to read image: {error}"),
         )
     })?;
+    let mut bytes = Vec::new();
+    file.take(16 * 1024 * 1024 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Initialization,
+                format!("failed to read image: {error}"),
+            )
+        })?;
     if bytes.len() > 16 * 1024 * 1024 {
         return Err(command_error(
             DesktopAppServerErrorKind::Initialization,
@@ -900,7 +877,7 @@ mod tests {
     use super::{
         TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree,
         install_or_update_development_artifact_tools_at, install_vendored_artifact_runtime,
-        product_identity, read_image_file_from_roots, read_image_file_sync,
+        product_identity, read_image_file_sync,
         ruxex_home_from_user_home, select_vendored_skills_source, sync_vendored_skills,
     };
     use crate::desktop_config::DesktopConfig;
@@ -969,7 +946,7 @@ mod tests {
     }
 
     #[test]
-    fn image_file_reader_enforces_allowed_roots_types_and_size() {
+    fn image_file_reader_accepts_absolute_paths_and_enforces_types_and_size() {
         let root = std::env::temp_dir().join(format!(
             "ruxex-image-reader-{}-{}",
             std::process::id(),
@@ -985,23 +962,23 @@ mod tests {
         let png = root.join("logo.png");
         fs::write(&png, b"\x89PNG\r\n\x1a\n").unwrap();
         assert_eq!(
-            read_image_file_from_roots(&png, &[&root]).unwrap(),
+            read_image_file_sync(png.display().to_string()).unwrap(),
             "data:image/png;base64,iVBORw0KGgo="
         );
 
         let unsupported = root.join("unsupported.svg");
         fs::write(&unsupported, b"<svg/>").unwrap();
-        assert!(read_image_file_from_roots(&unsupported, &[&root]).is_err());
-        assert!(read_image_file_from_roots(Path::new("relative.png"), &[&root]).is_err());
+        assert!(read_image_file_sync(unsupported.display().to_string()).is_err());
+        assert!(read_image_file_sync("relative.png".to_string()).is_err());
 
         let outside_png = outside.join("outside.png");
         fs::write(&outside_png, b"\x89PNG\r\n\x1a\n").unwrap();
-        assert!(read_image_file_from_roots(&outside_png, &[&root]).is_err());
+        assert!(read_image_file_sync(outside_png.display().to_string()).is_ok());
 
         let oversized = root.join("large.png");
         fs::write(&oversized, vec![b'x'; 16 * 1024 * 1024 + 1]).unwrap();
         assert!(
-            read_image_file_from_roots(&oversized, &[&root])
+            read_image_file_sync(oversized.display().to_string())
                 .unwrap_err()
                 .message
                 .contains("16 MiB")

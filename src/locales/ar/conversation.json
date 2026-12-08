@@ -84,6 +84,8 @@
   "command": "الأمر أداة",
   "exitCode0": "رمز الخروج 0",
   "thisImageSourceIsNotAllowed": "مصدر الصورة هذا غير مسموح به.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "تحميل الصورة",
   "screenshotFromTheAppServer": "لقطة شاشة من App Server",
   "queuedMessages": "الرسائل الموضوعة في قائمة الانتظار",

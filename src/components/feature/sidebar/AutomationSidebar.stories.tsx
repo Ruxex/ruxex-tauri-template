@@ -1,7 +1,7 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import { appServerQueryKeys } from "@/app-server/query-keys";
-import { CatalogQueryProvider } from "../../../../.ladle/support/catalog-providers";
+import { CatalogQueryProvider } from "../../../../.catalog/support/catalog-providers";
 import { AutomationSidebar } from "./AutomationSidebar";
 
 export default { title: "Feature / Sidebar / Automation Sidebar" };

@@ -1,6 +1,6 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
-import { noopAsync } from "../../../../.ladle/support/catalog-data";
+import { noopAsync } from "../../../../.catalog/support/catalog-data";
 import { ChatActivityTimeline } from "./ChatActivityTimeline";
 
 export default { title: "Composite / Chats / Chat Activity Timeline" };

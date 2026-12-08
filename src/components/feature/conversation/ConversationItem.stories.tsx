@@ -1,4 +1,4 @@
-import type { Story } from "@ladle/react";
+import type { Story } from "@ruxex/component-catalog";
 
 import { ConversationItem } from "./ConversationItem";
 import type { ConversationViewItem } from "./conversation-model";

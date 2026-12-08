@@ -1,15 +1,10 @@
-import type { Story } from "@ladle/react";
-
+import type { Story } from "@ruxex/component-catalog";
 import { ChatStatusIcon } from "./ChatStatusIcon";
 
 export default { title: "Composite / Chats / Chat Status Icon" };
 
-export const AllStatuses: Story = () => (
-  <div className="flex items-center gap-4">
-    <ChatStatusIcon status="running" />
-    <ChatStatusIcon status="waiting" />
-    <ChatStatusIcon status="completed" />
-    <ChatStatusIcon status="failed" />
-    <ChatStatusIcon status="stopped" />
-  </div>
-);
+export const Running: Story = () => <ChatStatusIcon status="running" />;
+export const Waiting: Story = () => <ChatStatusIcon status="waiting" />;
+export const Completed: Story = () => <ChatStatusIcon status="completed" />;
+export const Failed: Story = () => <ChatStatusIcon status="failed" />;
+export const Stopped: Story = () => <ChatStatusIcon status="stopped" />;

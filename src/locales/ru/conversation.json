@@ -84,6 +84,8 @@
   "command": "Команда Инструмент",
   "exitCode0": "Код выхода 0",
   "thisImageSourceIsNotAllowed": "Этот источник изображения не разрешен.",
+  "openImagePreview": "Open image preview",
+  "imagePreview": "Image preview",
   "loadingImage": "Загрузка изображения",
   "screenshotFromTheAppServer": "Скриншот App Server",
   "queuedMessages": "Сообщения в очереди",

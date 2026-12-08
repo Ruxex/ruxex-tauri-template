@@ -123,6 +123,33 @@ describe("ChatActivityTimeline", () => {
     vi.useRealTimers();
   });
 
+  it("groups consecutive image previews without individual activity dropdowns", async () => {
+    const items: ConversationViewItem[] = [
+      { ...viewItem("image-1", "imageView", "/tmp/one.png", "activity"), imagePath: "/tmp/one.png" },
+      { ...viewItem("image-2", "imageView", "/tmp/two.png", "activity"), imagePath: "/tmp/two.png" },
+    ];
+    render(<ChatActivityTimeline {...timelineProps(items)} />);
+    expect(screen.getAllByRole("button", { name: "Open image preview" })).toHaveLength(2);
+    expect(screen.queryByTestId("activity-item")).toBeNull();
+  });
+
+  it("keeps completed-turn previews visible outside collapsed activity", () => {
+    const items: ConversationViewItem[] = [
+      { ...viewItem("image-1", "imageView", "/tmp/one.png", "activity"), imagePath: "/tmp/one.png" },
+      { ...viewItem("image-2", "imageView", "/tmp/two.png", "activity"), imagePath: "/tmp/two.png" },
+    ];
+    render(
+      <ChatActivityTimeline
+        {...timelineProps(items)}
+        completedTurn={
+          { id: "turn-1", status: "completed", startedAt: null, completedAt: null, durationMs: null } as never
+        }
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: "Open image preview" })).toHaveLength(2);
+    expect(screen.queryByTestId("activity-item")).toBeNull();
+  });
+
   it("attaches the supplied timeline ref to the chat activity region", () => {
     const timelineRef = { current: null as HTMLElement | null };
 

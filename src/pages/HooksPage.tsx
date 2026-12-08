@@ -123,7 +123,7 @@ function HandlerValue({ hook }: { hook: v2.HookMetadata }) {
 }
 
 function HookDetails({ hook }: { hook: v2.HookMetadata }) {
-  const { t, i18n } = useTranslation("capabilities");
+  const { t } = useTranslation("capabilities");
   const trust = trustLabel(hook.trustStatus);
   const executionMode = hook.handlerType === "command" && hook.async ? t("async") : "";
 

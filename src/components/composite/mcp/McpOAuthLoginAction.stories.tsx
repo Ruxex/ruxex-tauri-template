@@ -1,11 +1,21 @@
-import type { Story } from "@ladle/react";
-import { McpOAuthLoginAction } from "./McpOAuthLoginAction";
+import type { Story } from "@ruxex/component-catalog";
+import { McpOAuthLoginActionView } from "./McpOAuthLoginActionView";
 
 export default { title: "Composite / MCP / MCP OAuth Login Action" };
 
-export const NotAvailable: Story = () => (
-  <div className="flex items-center gap-3 p-4 text-sm text-base-content/70">
-    <span>Authentication action hidden until the server is available.</span>
-    <McpOAuthLoginAction name="catalog-server" />
-  </div>
+const noAction = async () => undefined;
+export const Available: Story = () => (
+  <McpOAuthLoginActionView name="catalog-server" canLogin isPending={false} error={null} connectMcpServer={noAction} />
+);
+export const Starting: Story = () => (
+  <McpOAuthLoginActionView name="catalog-server" canLogin isPending error={null} connectMcpServer={noAction} />
+);
+export const InvalidUrl: Story = () => (
+  <McpOAuthLoginActionView
+    name="catalog-server"
+    canLogin
+    isPending={false}
+    error={{ key: "oauthAuthorizationUrlIsInvalid" }}
+    connectMcpServer={noAction}
+  />
 );

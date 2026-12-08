@@ -5,13 +5,10 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import { isTauri } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { publishGoblinSettings, subscribeGoblinSettings } from "@/app/goblin-mode";
 import { i18n } from "@/app/i18n";
-import { DEFAULT_GOBLIN_SETTINGS, readGoblinSettings, updateGoblinSettings } from "@/platform/native";
+import { useGoblinModeControls } from "@/app/useGoblinModeControls";
 import { GoblinModeDialog } from "./GoblinModeDialog";
 
 type Breadcrumb = {
@@ -143,52 +140,17 @@ export function BrowserNavigationBar({
   const breadcrumbs = breadcrumbsForPath(location.pathname, chatTitle, projectTitle, chatProjectId);
   const SidebarToggleIcon = sidebarOpen ? ArrowLeftStartOnRectangleIcon : ArrowRightStartOnRectangleIcon;
   const RightPaneToggleIcon = rightPaneOpen ? ArrowRightStartOnRectangleIcon : ArrowLeftStartOnRectangleIcon;
-  const [goblinSettings, setGoblinSettings] = useState(DEFAULT_GOBLIN_SETTINGS);
-  const goblinEnabled = goblinSettings.enabled;
-  const [goblinIsLoading, setGoblinIsLoading] = useState(isTauri());
-  const [goblinIsUpdating, setGoblinIsUpdating] = useState(false);
-  const [isGoblinDialogOpen, setIsGoblinDialogOpen] = useState(false);
-  const [goblinError, setGoblinError] = useState<"goblinModeLoadFailed" | "goblinModeSaveFailed" | null>(null);
-  useEffect(() => {
-    if (!isTauri()) return;
-    let active = true;
-    void readGoblinSettings()
-      .then((settings) => {
-        if (active) {
-          setGoblinSettings(settings);
-          setGoblinError(null);
-        }
-      })
-      .catch(() => {
-        if (active) setGoblinError("goblinModeLoadFailed");
-      })
-      .finally(() => {
-        if (active) setGoblinIsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  useEffect(() => subscribeGoblinSettings(setGoblinSettings), []);
-  useEffect(() => {
-    document.documentElement.dataset.goblinMode = goblinEnabled ? "enabled" : "disabled";
-  }, [goblinEnabled]);
-
-  async function updateGoblinMode(enabled: boolean) {
-    setGoblinIsUpdating(true);
-    try {
-      const next = await updateGoblinSettings({ enabled });
-      setGoblinSettings(next);
-      setGoblinError(null);
-      publishGoblinSettings(next);
-      setIsGoblinDialogOpen(false);
-    } catch {
-      // Keep the last persisted mode visible when saving fails.
-      setGoblinError("goblinModeSaveFailed");
-    } finally {
-      setGoblinIsUpdating(false);
-    }
-  }
+  const {
+    isDesktop,
+    goblinSettings,
+    goblinEnabled,
+    goblinIsLoading,
+    goblinIsUpdating,
+    isGoblinDialogOpen,
+    setIsGoblinDialogOpen,
+    goblinError,
+    updateGoblinMode,
+  } = useGoblinModeControls();
 
   return (
     <nav
@@ -267,7 +229,7 @@ export function BrowserNavigationBar({
           <RightPaneToggleIcon aria-hidden="true" className="size-3.5" />
         </button>
       )}
-      {isTauri() && (
+      {isDesktop && (
         <button
           aria-haspopup="dialog"
           aria-label={t("goblinModeManage")}
@@ -283,7 +245,7 @@ export function BrowserNavigationBar({
           />
         </button>
       )}
-      {isTauri() && isGoblinDialogOpen && (
+      {isDesktop && isGoblinDialogOpen && (
         <GoblinModeDialog
           enabled={goblinEnabled}
           error={goblinError === "goblinModeLoadFailed" ? null : goblinError}
