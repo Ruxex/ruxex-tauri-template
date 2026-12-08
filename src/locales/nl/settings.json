@@ -156,7 +156,8 @@
   "modelInput": "Invoer: {{modalities}}",
   "modelReasoning": "· Redenering: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "Nieuwe melding (Universfield)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "Voorbeeld afspelen",
     "stop": "Voorbeeld stoppen"
   },

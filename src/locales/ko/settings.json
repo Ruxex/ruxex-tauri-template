@@ -156,7 +156,8 @@
   "modelInput": "입력: {{modalities}}",
   "modelReasoning": "· 추론: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "신규 공지 (유니버스필드)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "미리 듣기",
     "stop": "미리 듣기 중지"
   },

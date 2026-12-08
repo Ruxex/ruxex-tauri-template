@@ -342,20 +342,47 @@ describe("settings cards", () => {
     render(
       <>
         <LanguageCard language="system" onLanguageChange={vi.fn()} />
-        <NotificationsCard enabled onEnabledChange={vi.fn()} />
+        <NotificationsCard
+          enabled
+          sound="universfield-notification"
+          onSoundChange={() => undefined}
+          onEnabledChange={vi.fn()}
+        />
       </>,
     );
 
     expect(screen.getByLabelText("Language")).toBeTruthy();
     expect(screen.getByLabelText("Desktop notifications")).toBeTruthy();
-    expect(screen.getByText("New Notification (Universfield)")).toBeTruthy();
+    expect(screen.getByRole("option", { name: "default1" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "default2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Play preview" }).textContent).toBe("");
     expect(screen.getByRole("button", { name: "Play preview" })).toBeTruthy();
+  });
+
+  it("lets users select the bundled hand drum sound", () => {
+    const onSoundChange = vi.fn();
+    render(
+      <NotificationsCard
+        enabled
+        sound="universfield-notification"
+        onSoundChange={onSoundChange}
+        onEnabledChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Notification sound"), { target: { value: "signature-hand-drum" } });
+    expect(onSoundChange).toHaveBeenCalledWith("signature-hand-drum");
   });
 
   it("does not render redundant explanatory panel descriptions", () => {
     render(
       <>
-        <NotificationsCard enabled onEnabledChange={vi.fn()} />
+        <NotificationsCard
+          enabled
+          sound="universfield-notification"
+          onSoundChange={() => undefined}
+          onEnabledChange={vi.fn()}
+        />
         <UiPreferencesCard onThemePresetChange={vi.fn()} preset="system" />
         <TypographyCard
           chatFontFamily="system-ui"

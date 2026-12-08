@@ -156,7 +156,8 @@
   "modelInput": "इनपुट: {{modalities}}",
   "modelReasoning": "· तर्क: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "नई अधिसूचना (यूनिवर्सफील्ड)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "पूर्वावलोकन चलाएँ",
     "stop": "पूर्वावलोकन रोकें"
   },

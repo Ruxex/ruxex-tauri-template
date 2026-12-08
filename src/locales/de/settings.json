@@ -156,7 +156,8 @@
   "modelInput": "Eingabe: {{modalities}}",
   "modelReasoning": "· Begründung: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "Neue Benachrichtigung (Universfield)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "Vorschau abspielen",
     "stop": "Vorschau stoppen"
   },

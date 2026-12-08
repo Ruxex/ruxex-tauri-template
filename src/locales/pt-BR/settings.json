@@ -156,7 +156,8 @@
   "modelInput": ": {{modalities}}",
   "modelReasoning": "· Raciocínio: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "Nova Notificação (Universfield) Ping",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "Reproduzir prévia",
     "stop": "Parar prévia"
   },

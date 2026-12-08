@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BellIcon, PlayIcon, StopIcon } from "@heroicons/react/24/outline";
 
+import handDrumUrl from "../../../../src-tauri/resources/notification-hand-drum.wav?url";
+import { UI_NOTIFICATION_SOUND_OPTIONS, type UiNotificationSound } from "@/app/ui-preferences";
 import notificationSoundUrl from "../../../../src-tauri/resources/notification-new-notification-051.wav?url";
 import { FormFieldRow } from "@/components/base/common/FormFieldRow";
 import { SettingsPanel } from "./SettingsPanel";
@@ -9,9 +11,13 @@ import { SettingsPanel } from "./SettingsPanel";
 export function NotificationsCard({
   enabled,
   onEnabledChange,
+  sound,
+  onSoundChange,
 }: {
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
+  sound: UiNotificationSound;
+  onSoundChange: (sound: UiNotificationSound) => void;
 }) {
   const { t } = useTranslation("settings");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -34,7 +40,7 @@ export function NotificationsCard({
       return;
     }
 
-    const audio = new Audio(notificationSoundUrl);
+    const audio = new Audio(sound === "signature-hand-drum" ? handDrumUrl : notificationSoundUrl);
     audioRef.current = audio;
     audio.onplay = () => setIsPlaying(true);
     audio.onended = () => {
@@ -72,13 +78,26 @@ export function NotificationsCard({
         </FormFieldRow>
         <FormFieldRow controlId="settings-notification-sound" label={t("settings:notificationSound")}>
           <div className="flex min-w-0 items-center justify-self-end gap-2 max-sm:max-w-none">
-            <span className="min-w-0 truncate text-base-content/80">
-              {t("settings:notificationSounds.universfield-notification")}
-            </span>
+            <select
+              className="select select-bordered select-sm min-w-0"
+              id="settings-notification-sound"
+              value={sound}
+              onChange={(event) => {
+                audioRef.current?.pause();
+                audioRef.current = null;
+                setIsPlaying(false);
+                onSoundChange(event.target.value as UiNotificationSound);
+              }}
+            >
+              {UI_NOTIFICATION_SOUND_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(`settings:notificationSounds.${option.value}`)}
+                </option>
+              ))}
+            </select>
             <button
               aria-label={t(isPlaying ? "settings:notificationSounds.stop" : "settings:notificationSounds.play")}
-              className="btn btn-ghost btn-sm shrink-0"
-              id="settings-notification-sound"
+              className="btn btn-ghost btn-sm btn-square shrink-0"
               onClick={togglePreview}
               type="button"
             >
@@ -87,7 +106,6 @@ export function NotificationsCard({
               ) : (
                 <PlayIcon aria-hidden="true" className="size-4" />
               )}
-              <span>{t(isPlaying ? "settings:notificationSounds.stop" : "settings:notificationSounds.play")}</span>
             </button>
           </div>
         </FormFieldRow>

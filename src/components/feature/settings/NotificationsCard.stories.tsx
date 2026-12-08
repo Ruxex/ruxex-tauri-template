@@ -5,6 +5,11 @@ export default { title: "Feature / Settings / Notifications Card" };
 
 export const Enabled: Story = () => (
   <div className="max-w-3xl p-4">
-    <NotificationsCard enabled onEnabledChange={() => undefined} />
+    <NotificationsCard
+      enabled
+      sound="universfield-notification"
+      onSoundChange={() => undefined}
+      onEnabledChange={() => undefined}
+    />
   </div>
 );

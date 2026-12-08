@@ -127,6 +127,12 @@ describe("notification adapter", () => {
     });
   });
 
+  it("resolves the selected hand drum sound for desktop notifications", async () => {
+    isPermissionGranted.mockResolvedValueOnce(true);
+    await sendDesktopNotification({ id: "turn-1", title: "Done", body: "done" }, "signature-hand-drum");
+    expect(resolveResource).toHaveBeenCalledWith("resources/notification-hand-drum.wav");
+  });
+
   it("passes the bundled notification sound to the notification plugin", async () => {
     isPermissionGranted.mockResolvedValueOnce(true);
 

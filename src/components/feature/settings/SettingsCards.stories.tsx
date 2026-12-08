@@ -73,7 +73,12 @@ export const Runtime: Story = () => <RuntimeSummary modelCount={4} permissionCou
 export const Language: Story = () => <LanguageCard language="en" onLanguageChange={() => undefined} />;
 
 export const Notifications: Story = () => (
-  <NotificationsCard enabled onEnabledChange={() => undefined} />
+  <NotificationsCard
+    enabled
+    sound="universfield-notification"
+    onSoundChange={() => undefined}
+    onEnabledChange={() => undefined}
+  />
 );
 
 export const QuickPanel: Story = () => (

@@ -151,10 +151,11 @@ export async function sendDesktopNotification(
         threadIdByNotificationId.delete(oldestId);
       }
     }
-    const nativeSound =
-      sound === DEFAULT_UI_NOTIFICATION_SOUND
-        ? await resolveResource("resources/notification-new-notification-051.wav").catch(() => undefined)
-        : undefined;
+    const resource =
+      sound === "signature-hand-drum"
+        ? "resources/notification-hand-drum.wav"
+        : "resources/notification-new-notification-051.wav";
+    const nativeSound = await resolveResource(resource).catch(() => undefined);
     sendNotification({
       id: notificationId,
       title: candidate.title,

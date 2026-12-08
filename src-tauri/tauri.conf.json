@@ -44,6 +44,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["resources/ruxex-package", "resources/notification-new-notification-051.wav"]
+    "resources": ["resources/ruxex-package", "resources/notification-new-notification-051.wav", "resources/notification-hand-drum.wav"]
   }
 }

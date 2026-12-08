@@ -156,7 +156,8 @@
   "modelInput": "الإدخال: {{modalities}}",
   "modelReasoning": "· المنطق: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "إشعار جديد (Universfield)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "تشغيل المعاينة",
     "stop": "إيقاف المعاينة"
   },

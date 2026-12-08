@@ -53,7 +53,8 @@ export function clampUiZoom(value: number): number {
   return Math.min(UI_ZOOM_MAX, Math.max(UI_ZOOM_MIN, Math.round(value / 5) * 5));
 }
 export const UI_NOTIFICATION_SOUND_OPTIONS = [
-  { value: "universfield-notification", label: "New Notification (Universfield)" },
+  { value: "universfield-notification", label: "default1" },
+  { value: "signature-hand-drum", label: "default2" },
 ] as const;
 export type UiNotificationSound = (typeof UI_NOTIFICATION_SOUND_OPTIONS)[number]["value"];
 export const DEFAULT_UI_NOTIFICATION_SOUND: UiNotificationSound = "universfield-notification";

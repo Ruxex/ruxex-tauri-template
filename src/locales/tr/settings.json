@@ -156,7 +156,8 @@
   "modelInput": "Girişi: {{modalities}}",
   "modelReasoning": "· Muhakeme: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "Yeni Bildirim (Universfield)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "Önizlemeyi oynat",
     "stop": "Önizlemeyi durdur"
   },

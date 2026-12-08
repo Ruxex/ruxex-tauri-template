@@ -156,7 +156,8 @@
   "modelInput": "Ввод: {{modalities}}",
   "modelReasoning": "· Аргументация: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "Новое уведомление (Универсфилд)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "Прослушать",
     "stop": "Остановить"
   },

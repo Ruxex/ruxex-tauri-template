@@ -156,7 +156,8 @@
   "modelInput": "入力: {{modalities}}",
   "modelReasoning": " · 推論: {{efforts}}",
   "notificationSounds": {
-    "universfield-notification": "新しい通知音 (Universfield)",
+    "signature-hand-drum": "default2",
+    "universfield-notification": "default1",
     "play": "試聴",
     "stop": "停止"
   },
