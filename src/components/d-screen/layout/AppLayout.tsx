@@ -403,7 +403,7 @@ export function AppLayout({
         <ResizableHandle aria-label={t("navigation:resizeLeftPane")} withHandle />
         <ResizablePanel className="min-w-0" id="main-content">
           <div
-            className="flex min-w-0 min-h-0 h-full flex-1 flex-col @container/chat"
+            className="workbench-content relative isolate flex min-w-0 min-h-0 h-full flex-1 flex-col @container/chat"
             data-testid="chat-content-container"
           >
             <section

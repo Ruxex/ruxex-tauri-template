@@ -432,7 +432,7 @@ body {
   box-shadow: none;
 }
 
-.workbench-main::before {
+.workbench-content::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -445,11 +445,11 @@ body {
   pointer-events: none;
 }
 
-:root[data-workbench-background="enabled"] .workbench-main::before {
+:root[data-workbench-background="enabled"] .workbench-content::before {
   opacity: 0.075;
 }
 
-:root[data-goblin-mode="enabled"][data-goblin-effects="enabled"] .workbench-main::before {
+:root[data-goblin-mode="enabled"][data-goblin-effects="enabled"] .workbench-content::before {
   background-image: url("/branding/goblin-mode-on.svg");
   background-position: center 48%;
   background-size: min(74%, 44rem) auto;
@@ -518,11 +518,13 @@ dialog::backdrop {
   }
 }
 
-@container chat (min-width: 96rem) {
+@container chat (min-width: 104rem) {
   .chat-workspace[data-has-minimap="true"] {
     grid-template-columns: minmax(3rem, 1fr) minmax(0, 53rem) minmax(16rem, 1fr);
   }
+}
 
+@container chat (min-width: 96rem) {
   .chat-workspace:not([data-has-minimap="true"]) {
     grid-template-columns: minmax(0, 53rem) minmax(0, 1fr);
   }

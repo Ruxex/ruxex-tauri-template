@@ -176,7 +176,7 @@ export function ConversationMinimap({ items, timelineRef }: ConversationMinimapP
           className="pointer-events-auto flex h-full max-h-full w-full items-center overflow-x-hidden overflow-y-auto"
           data-testid="conversation-minimap-scroll"
         >
-          <div className="relative m-auto w-4 shrink-0" style={{ height: markerRailHeight(userItems.length) }}>
+          <div className="relative my-auto ms-3 w-4 shrink-0" style={{ height: markerRailHeight(userItems.length) }}>
             <div
               aria-hidden="true"
               className="conversation-minimap-track absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 rounded-full"
