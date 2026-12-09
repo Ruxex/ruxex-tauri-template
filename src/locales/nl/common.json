@@ -18,5 +18,9 @@
   "visualizationLoading": "Visualisatie laden…",
   "visualizationTitle": "Visualisatie",
   "visualizationTooLarge": "Visualisatie is te groot.",
-  "visualizationLoadFailed": "Kan visualisatie niet laden."
+  "visualizationLoadFailed": "Kan visualisatie niet laden.",
+  "selectedAttachment": "Bijlage: {{name}}",
+  "removeAttachment": "Bijlage {{name}} verwijderen",
+  "attachmentReadFailed": "Kan de bijlage niet lezen.",
+  "attachmentWorkspaceUnavailable": "Er is een werkruimte nodig om bestanden bij te voegen."
 }

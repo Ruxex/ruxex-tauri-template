@@ -18,5 +18,9 @@
   "visualizationLoading": "Загрузка визуализации…",
   "visualizationTitle": "Визуализация",
   "visualizationTooLarge": "Визуализация слишком велика.",
-  "visualizationLoadFailed": "Невозможно загрузить визуализацию."
+  "visualizationLoadFailed": "Невозможно загрузить визуализацию.",
+  "selectedAttachment": "Прикрепленный файл: {{name}}",
+  "removeAttachment": "Удалить файл {{name}}",
+  "attachmentReadFailed": "Не удалось прочитать вложение.",
+  "attachmentWorkspaceUnavailable": "Для прикрепления файлов требуется рабочая папка."
 }

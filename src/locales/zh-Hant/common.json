@@ -18,5 +18,9 @@
   "visualizationLoading": "正在載入視覺化…",
   "visualizationTitle": "視覺化",
   "visualizationTooLarge": "視覺化太大。",
-  "visualizationLoadFailed": "無法載入視覺化。"
+  "visualizationLoadFailed": "無法載入視覺化。",
+  "selectedAttachment": "附件：{{name}}",
+  "removeAttachment": "移除附件 {{name}}",
+  "attachmentReadFailed": "無法讀取附件。",
+  "attachmentWorkspaceUnavailable": "需要工作區才能附加檔案。"
 }

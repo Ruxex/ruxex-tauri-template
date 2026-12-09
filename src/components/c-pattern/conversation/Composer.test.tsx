@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COMPOSER_SELECTION_KEY } from "./useComposerSelection";
 
+const chooseChatAttachmentPaths = vi.hoisted(() => vi.fn());
+const storeChatAttachment = vi.hoisted(() => vi.fn());
 const sendMutation = vi.hoisted(() => vi.fn());
 const archiveMutation = vi.hoisted(() => vi.fn());
 const compactMutation = vi.hoisted(() => vi.fn());
@@ -26,6 +28,8 @@ const assistantBranding = vi.hoisted(() => ({
   assistantName: "Example Assistant",
   windowTitle: "Example App Desktop",
 }));
+
+vi.mock("@/platform/chat-attachments", () => ({ chooseChatAttachmentPaths, storeChatAttachment }));
 
 vi.mock("@/app/branding-context", () => ({
   useBranding: () => assistantBranding,
@@ -166,6 +170,8 @@ describe("Composer", () => {
 
   beforeEach(() => {
     localStorage.removeItem(COMPOSER_SELECTION_KEY);
+    chooseChatAttachmentPaths.mockReset();
+    storeChatAttachment.mockReset();
     sendMutation.mockReset();
     archiveMutation.mockReset();
     compactMutation.mockReset();
@@ -204,6 +210,7 @@ describe("Composer", () => {
       isError: false,
     });
     sendMutation.mockResolvedValue({});
+    storeChatAttachment.mockResolvedValue(".ruxex/attachments/unique-notes.txt");
     archiveMutation.mockResolvedValue({});
     compactMutation.mockResolvedValue({});
     steerMutation.mockResolvedValue({});
@@ -591,66 +598,37 @@ describe("Composer", () => {
     expect(screen.queryByRole("status", { name: "Goal mode active" })).toBeNull();
   });
 
-  it("sends a selected image alongside the text input", async () => {
+  it("prefixes stored non-image paths and sends files from the thread CWD", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
     const { Composer } = await import("./Composer");
 
-    render(<Composer threadId="thread-1" activeTurnId={null} />);
-    fireEvent.change(screen.getByLabelText("Image attachment"), {
-      target: {
-        files: [new File(["png"], "diagram.png", { type: "image/png" })],
-      },
-    });
-    expect(screen.getByRole("img", { name: "Selected image: diagram.png" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Message"), {
-      target: { value: "Explain this" },
-    });
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    fireEvent.click(screen.getByLabelText("Composer options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Attach file" }));
+    await waitFor(() => expect(screen.getByRole("group", { name: "Selected attachment: notes.txt" })).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Review this" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => expect(sendMutation).toHaveBeenCalled());
-    expect(sendMutation).toHaveBeenCalledWith({
-      threadId: "thread-1",
-      input: [
-        {
-          type: "image",
-          url: expect.stringMatching(/^data:image\/png;base64,/),
-        },
-        { type: "text", text: "Explain this", text_elements: [] },
-      ],
-      model: "ruxex",
-      effort: "medium",
-    });
-    expect(screen.queryByTestId("selected-image")).toBeNull();
+    expect(storeChatAttachment).toHaveBeenCalledWith("/workspace/project", "/tmp/notes.txt");
+    expect(sendMutation).toHaveBeenCalledWith(expect.objectContaining({
+      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] }],
+    }));
   });
 
-  it("rejects non-image files before sending and keeps the composer usable", async () => {
-    const { Composer } = await import("./Composer");
-
-    render(<Composer threadId="thread-1" activeTurnId={null} />);
-    fireEvent.change(screen.getByLabelText("Image attachment"), {
-      target: {
-        files: [new File(["text"], "notes.txt", { type: "text/plain" })],
-      },
-    });
-
-    expect(screen.getByText("Only image attachments are supported.")).toBeTruthy();
-    expect(screen.queryByTestId("selected-image")).toBeNull();
-    expect(sendMutation).not.toHaveBeenCalled();
-  });
-
-  it("keeps a selected image after a failed send for retry", async () => {
+  it("keeps a selected file after a failed send for retry", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
     sendMutation.mockRejectedValueOnce(new Error("send failed"));
     const { Composer } = await import("./Composer");
 
-    render(<Composer threadId="thread-1" activeTurnId={null} />);
-    fireEvent.change(screen.getByLabelText("Image attachment"), {
-      target: {
-        files: [new File(["png"], "diagram.png", { type: "image/png" })],
-      },
-    });
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    fireEvent.click(screen.getByLabelText("Composer options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Attach file" }));
+    await screen.findByRole("group", { name: "Selected attachment: notes.txt" });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => expect(sendMutation).toHaveBeenCalled());
-    expect(screen.getByTestId("selected-image").textContent).toContain("diagram.png");
+    expect(screen.getByRole("group", { name: "Selected attachment: notes.txt" })).toBeTruthy();
   });
 
   it("keeps Enter and Shift+Enter for newlines and sends with Ctrl+Enter", async () => {
@@ -722,32 +700,20 @@ describe("Composer", () => {
     });
   });
 
-  it("keeps image-only input sendable with Ctrl+Enter", async () => {
+  it("allows a file-only message", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
     const { Composer } = await import("./Composer");
 
-    render(<Composer threadId="thread-1" activeTurnId={null} />);
-    fireEvent.change(screen.getByLabelText("Image attachment"), {
-      target: {
-        files: [new File(["png"], "diagram.png", { type: "image/png" })],
-      },
-    });
-    fireEvent.keyDown(screen.getByLabelText("Message"), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    fireEvent.click(screen.getByLabelText("Composer options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Attach file" }));
+    await screen.findByRole("group", { name: "Selected attachment: notes.txt" });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => expect(sendMutation).toHaveBeenCalled());
-    expect(sendMutation).toHaveBeenCalledWith({
-      threadId: "thread-1",
-      input: [
-        {
-          type: "image",
-          url: expect.stringMatching(/^data:image\/png;base64,/),
-        },
-      ],
-      model: "ruxex",
-      effort: "medium",
-    });
+    expect(sendMutation).toHaveBeenCalledWith(expect.objectContaining({
+      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt", text_elements: [] }],
+    }));
   });
 
   it("sets the message as a thread goal instead of starting a turn", async () => {

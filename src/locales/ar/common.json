@@ -18,5 +18,9 @@
   "visualizationLoading": "جارٍ تحميل المرئيات... تصور",
   "visualizationTitle": "تصور",
   "visualizationTooLarge": "كبير جدًا.",
-  "visualizationLoadFailed": "غير قادر على تحميل المرئيات."
+  "visualizationLoadFailed": "غير قادر على تحميل المرئيات.",
+  "selectedAttachment": "ملف مرفق: {{name}}",
+  "removeAttachment": "إزالة الملف المرفق {{name}}",
+  "attachmentReadFailed": "تعذرت قراءة المرفق.",
+  "attachmentWorkspaceUnavailable": "يلزم وجود مساحة عمل لإرفاق الملفات."
 }

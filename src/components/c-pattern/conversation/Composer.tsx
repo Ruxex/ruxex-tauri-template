@@ -15,7 +15,7 @@ import type { PendingServerRequest } from "@/app-server/event-reducer";
 import { useAccount, useCollaborationModes, useModelList } from "@/app-server/hooks";
 import type { v2 } from "@/protocol";
 import { buildChatUserInputResponse } from "@/components/c-pattern/approvals/approval-model";
-import { useImageAttachment } from "@/components/b-control/conversation/useImageAttachment";
+import { useChatAttachments } from "@/components/b-control/conversation/useChatAttachments";
 import { ComposerOptions, type PermissionMode } from "../../b-control/conversation/ComposerOptions";
 import { PermissionMenu } from "../../b-control/conversation/PermissionMenu";
 import { SubmissionModeMenu } from "../../b-control/conversation/SubmissionModeMenu";
@@ -25,7 +25,6 @@ import { planCollaborationMode } from "./collaboration-model";
 import type { SubmissionMode } from "../../b-control/conversation/composer-model";
 import {
   buildComposerSubmission,
-  buildImageUserInput,
   isComposerSubmitShortcut,
   permissionModeSettings,
 } from "../../b-control/conversation/composer-model";
@@ -48,6 +47,7 @@ type ComposerProps = {
   pendingUserInputRequests?: PendingServerRequest[];
   onResolveUserInput?: (requestId: string | number, result: unknown) => Promise<void>;
   actions?: ComposerActions;
+  cwd?: string | null;
 };
 
 export function Composer(props: ComposerProps) {
@@ -62,6 +62,7 @@ function ConnectedComposer(props: ComposerProps) {
 
 function ComposerView({
   threadId,
+  cwd,
   activeTurnId,
   model: initialModel = null,
   reasoningEffort: initialEffort = null,
@@ -88,15 +89,7 @@ function ComposerView({
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
   const removeSlashTokenRef = useRef<(() => void) | null>(null);
   const [slashCommandInput, setSlashCommandInput] = useState<SlashCommandToken | null>(null);
-  const {
-    attachmentError,
-    attachmentInput,
-    clearAttachment,
-    handleAttachmentChange,
-    imageFile,
-    readImage,
-    resetAttachment,
-  } = useImageAttachment();
+  const { attachments, attachmentError, chooseFiles, removeFile, resetAttachments, prepareInputs } = useChatAttachments();
   const models = useModelList();
   const { skills, visibleSkills } = useComposerSkills();
   const collaborationModes = useCollaborationModes();
@@ -123,8 +116,8 @@ function ComposerView({
       ? t("answerEachQuestionInTheRequestCardAboveBeforeSendingAnotherMessage")
       : pendingInputQuestions[0]?.isSecret
         ? t("useThePrivateAnswerFieldInTheRequestCardAbove")
-        : imageFile
-          ? t("removeTheImageAttachmentToAnswerThisRequest")
+        : attachments.length > 0
+          ? t("removeTheAttachmentToAnswerThisRequest")
           : !onResolveUserInput
             ? t("answerTheRequestCardAboveBeforeSendingAnotherMessage")
             : null
@@ -271,7 +264,7 @@ function ComposerView({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = message.trim();
-    if ((!text && !imageFile) || composerDisabled || (goalMode && !text)) {
+    if ((!text && attachments.length === 0) || composerDisabled || (goalMode && !text)) {
       return;
     }
     if (pendingInputRequest && onResolveUserInput) {
@@ -282,7 +275,7 @@ function ComposerView({
         setMessage("");
         setGoalMode(false);
         setSelectedSkill(null);
-        resetAttachment();
+        resetAttachments();
         setInputRequestError(null);
       } catch (error) {
         setInputRequestError(formatErrorMessage(error));
@@ -319,13 +312,19 @@ function ComposerView({
         setMessage("");
         setGoalMode(false);
         editorRef.current?.focus();
-        resetAttachment();
+        resetAttachments();
         return;
       }
-      if (imageFile) {
-        const imageInput = buildImageUserInput(await readImage(imageFile));
-        input.splice(selectedSkill ? 1 : 0, 0, imageInput);
+      const preparedAttachments = await prepareInputs(cwd);
+      if (text || preparedAttachments.attachedFilePaths.length > 0) {
+        const attachmentLines = preparedAttachments.attachedFilePaths.map((path) => `Attached File: ${path}`);
+        const userText = [ ...attachmentLines, ...(text ? [text] : []) ].join("\n");
+        const textInputIndex = selectedSkill ? 1 : 0;
+        const existingTextInput = input[textInputIndex];
+        if (existingTextInput?.type === "text") existingTextInput.text = userText;
+        else input.push(buildUserTextInput(userText));
       }
+      if (preparedAttachments.imageInputs.length) input.splice(selectedSkill ? 1 : 0, 0, ...preparedAttachments.imageInputs);
       const submission = buildComposerSubmission({
         threadId,
         input,
@@ -340,7 +339,7 @@ function ComposerView({
       await actions.submit(submission);
       setMessage("");
       setSelectedSkill(null);
-      resetAttachment();
+      resetAttachments();
       onMessageSent?.();
     } catch {
       // Mutation state renders the error below the composer.
@@ -370,10 +369,8 @@ function ComposerView({
         onSubmit={(event) => void handleSubmit(event)}
       >
         <ComposerTextInput
-          attachmentInput={attachmentInput}
+          attachments={attachments}
           disabled={composerDisabled}
-          handleAttachmentChange={handleAttachmentChange}
-          imageFile={imageFile}
           onChange={setMessage}
           onEditorReady={(element) => {
             editorRef.current = element;
@@ -387,7 +384,7 @@ function ComposerView({
           }}
           onSlashCommandContext={setSlashContext}
           onKeyDown={handleMessageKeyDown}
-          onRemoveImage={clearAttachment}
+          onRemoveAttachment={removeFile}
           placeholder={
             pendingUserInputRequests.length > 0
               ? canAnswerFromComposer
@@ -410,7 +407,7 @@ function ComposerView({
               }}
               onPlanModeChange={handlePlanModeChange}
               planModeDisabled={!planModeRequest}
-              onAttach={() => attachmentInput.current?.click()}
+              onAttach={() => void chooseFiles()}
               planMode={planMode}
             />
             {selectedSkill && <SelectedComposerSkill onRemove={() => setSelectedSkill(null)} skill={selectedSkill} />}
@@ -485,7 +482,7 @@ function ComposerView({
                 }
                 className="btn btn-primary btn-sm btn-square w-16 min-w-16 join-item"
                 type="submit"
-                disabled={composerDisabled || (!message.trim() && !imageFile)}
+                disabled={composerDisabled || (!message.trim() && attachments.length === 0)}
               >
                 <SubmitIcon aria-hidden="true" className={`size-4 ${isPending ? "animate-spin" : ""}`} />
               </button>

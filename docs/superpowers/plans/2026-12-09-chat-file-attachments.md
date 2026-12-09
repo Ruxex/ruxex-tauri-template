@@ -56,12 +56,19 @@
 **Files:**
 - Create: `src/platform/chat-attachments.ts`
 - Create: `src/components/b-control/conversation/useChatAttachments.ts`
+- Create: `src/components/b-control/conversation/useChatAttachments.test.tsx`
 - Modify: `src/components/b-control/conversation/AttachmentPreview.tsx`
 - Create: `src/components/b-control/conversation/AttachmentPreview.test.tsx`
 - Modify: `src/components/c-pattern/conversation/ComposerTextInput.tsx`
-- Modify: `src/components/b-control/conversation/useImageAttachment.test.tsx` (rename/rework tests for the shared hook)
-- Modify: `src/locales/en/common.json`
-- Modify: `src/locales/ja/common.json`
+- Modify: `src/components/c-pattern/conversation/Composer.tsx`
+- Modify: `src/components/c-pattern/conversation/Composer.test.tsx`
+- Modify: `src/components/c-pattern/chat/NewChatComposer.tsx`
+- Modify: `src/components/c-pattern/chat/NewChatComposer.test.tsx`
+- Modify: `src/components/d-screen/conversation/ConversationWorkspace.tsx`
+- Delete: `src/components/b-control/conversation/useImageAttachment.ts` and `src/components/b-control/conversation/useImageAttachment.test.tsx`
+
+- Modify: `src/locales/*/common.json` (all supported locales)
+- Modify: `src/locales/*/conversation.json` (all supported locales)
 
 **Interfaces:**
 - Consumes Task 1's `store_chat_attachment` command.
@@ -69,11 +76,11 @@
 - The picker uses `@tauri-apps/plugin-dialog` with multiple file selection and no type filter. In tests, mock the platform wrapper.
 - `AttachmentPreview` displays image previews when the existing image reader supports the image and a filename/type fallback for other files; each item has an accessible remove button.
 
-- [ ] **Step 1: Write failing hook and preview tests** for mixed image/non-image selections, repeated basenames, removing one item, native copy failures, and accessible file previews.
-- [ ] **Step 2: Run focused Vitest tests** for `useChatAttachments` and `AttachmentPreview`; confirm the tests fail before implementation.
-- [ ] **Step 3: Implement the platform wrapper and shared hook.** Images continue through `readImageFile` and `buildImageUserInput`; non-images call the native storage command and yield relative paths.
-- [ ] **Step 4: Update the attachment preview and composer text-input props** to show the selected file list and remove actions.
-- [ ] **Step 5: Run the focused Vitest tests**; expect mixed attachments, removal, errors, and accessible preview assertions to pass.
+- [x] **Step 1: Write failing hook, preview, and composer tests** for mixed image/non-image selections, repeated basenames, removing one item, native copy failures, files-only messages, correct thread CWD use, failed-send draft retention, and accessible file previews.
+- [x] **Step 2: Run focused Vitest tests** for the shared hook, `AttachmentPreview`, `Composer`, and `NewChatComposer`; confirm the new cases fail before implementation.
+- [x] **Step 3: Implement the platform wrapper and shared hook.** Images continue through `readImageFile` and `buildImageUserInput`; non-images call the native storage command and yield relative paths.
+- [x] **Step 4: Update the attachment preview, composer text input, and both composer submit paths.** Pass the App Server CWD to existing `Composer`; use the selected/created workspace in `NewChatComposer`; prefix non-image paths in text while preserving image inputs.
+- [x] **Step 5: Run focused Vitest tests**; expect both composer flows, mixed attachments, removal, errors, and draft retention to pass.
 
 ### Task 3: Prompt integration and composer drag-and-drop
 
@@ -83,21 +90,16 @@
 - Modify: `src/components/c-pattern/conversation/Composer.test.tsx`
 - Modify: `src/components/c-pattern/chat/NewChatComposer.tsx`
 - Modify: `src/components/c-pattern/chat/NewChatComposer.test.tsx`
-- Modify: `src/components/d-screen/conversation/ConversationWorkspace.tsx`
 - Modify: `src-tauri/tauri.conf.json` only if needed to support native file drops on the target webview.
 
 **Interfaces:**
-- Consumes Task 2's shared attachment hook.
-- Existing `Composer` receives the App Server thread CWD from `ConversationWorkspace`.
-- `NewChatComposer` uses the workspace path it selects or creates before starting the new thread.
+- Consumes Task 2's `useChatAttachments().addFiles(paths)` interface.
 - `useComposerFileDrop` receives a composer element ref and file-path callback. It listens to `getCurrentWebview().onDragDropEvent`, converts physical positions to CSS coordinates using `window.devicePixelRatio`, marks drag state only inside the composer, and forwards dropped paths only when the drop point is inside.
-- Text input is built as `Attached File: <path>` lines, a blank line, and the user's message. With files only, send the path lines as text. Keep image `UserInput`s as image parts.
 
-- [ ] **Step 1: Write failing composer tests** for picker and drop attachment submission, image-plus-file mixing, files-only messages, drop outside the composer, empty drops, missing CWD, and retaining drafts after failed submission.
-- [ ] **Step 2: Run focused Composer and NewChatComposer Vitest tests**; confirm the new cases fail before implementation.
+- [ ] **Step 1: Write failing drag/drop tests** for over, drop inside, drop outside, leave/cancel, no-file events, and routing dropped paths through the already-tested attachment flow.
+- [ ] **Step 2: Run focused file-drop and composer Vitest tests**; confirm the new drop cases fail before implementation.
 - [ ] **Step 3: Implement the Tauri file-drop hook and composer drop target.** Show a clear localized drop overlay on drag-over and clear it on leave, cancel, or drop.
-- [ ] **Step 4: Pass the correct thread CWD into existing Composer and wire both composer submit paths.** Prefix path references and preserve image input behavior.
-- [ ] **Step 5: Run focused Composer and NewChatComposer tests**; expect both flows and drag/drop edge cases to pass.
+- [ ] **Step 4: Run focused drop and composer tests**; expect only file drops inside the composer to be accepted and the overlay to clear for all terminal events.
 
 ### Task 4: Full verification
 

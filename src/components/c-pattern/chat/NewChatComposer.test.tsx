@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const chooseChatAttachmentPaths = vi.hoisted(() => vi.fn());
+const storeChatAttachment = vi.hoisted(() => vi.fn());
 const createThreadMutation = vi.hoisted(() => vi.fn());
 const createChatWorkspace = vi.hoisted(() => vi.fn());
 const sendMessageMutation = vi.hoisted(() => vi.fn());
@@ -21,6 +23,7 @@ vi.mock("react-router-dom", () => ({
 }));
 
 vi.mock("@/platform/chat-workspace", () => ({ createChatWorkspace }));
+vi.mock("@/platform/chat-attachments", () => ({ chooseChatAttachmentPaths, storeChatAttachment }));
 
 vi.mock("@/app/goblin-mode", () => ({
   useGoblinSettings: () => ({
@@ -83,10 +86,13 @@ vi.mock("@/components/c-pattern/conversation/useComposerSelection", () => ({
 }));
 
 vi.mock("@/components/b-control/conversation/ComposerOptions", () => ({
-  ComposerOptions: ({ goalMode, onGoalModeChange }: { goalMode: boolean; onGoalModeChange: () => void }) => (
-    <button aria-label="Goal mode" onClick={onGoalModeChange} type="button">
-      {goalMode ? "Goal mode active" : "Goal mode"}
-    </button>
+  ComposerOptions: ({ goalMode, onGoalModeChange, onAttach }: { goalMode: boolean; onGoalModeChange: () => void; onAttach: () => void }) => (
+    <>
+      <button aria-label="Attach file" onClick={onAttach} type="button">Attach file</button>
+      <button aria-label="Goal mode" onClick={onGoalModeChange} type="button">
+        {goalMode ? "Goal mode active" : "Goal mode"}
+      </button>
+    </>
   ),
 }));
 
@@ -136,27 +142,12 @@ vi.mock("@/components/b-control/chats/ProjectSelector", () => ({
   ),
 }));
 
-vi.mock("@/components/b-control/conversation/AttachmentPreview", () => ({
-  AttachmentPreview: () => null,
-}));
-
-vi.mock("@/components/b-control/conversation/useImageAttachment", () => ({
-  useImageAttachment: () => ({
-    attachmentError: null,
-    attachmentInput: { current: null },
-    clearAttachment: vi.fn(),
-    handleAttachmentChange: vi.fn(),
-    imageFile: null,
-    readImage: vi.fn(),
-    resetAttachment: vi.fn(),
-    setAttachmentError: vi.fn(),
-  }),
-}));
-
 describe("NewChatComposer", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    chooseChatAttachmentPaths.mockReset();
+    storeChatAttachment.mockReset().mockResolvedValue(".ruxex/attachments/unique-notes.txt");
     createThreadMutation.mockReset();
     sendMessageMutation.mockReset();
     setGoalMutation.mockReset();
@@ -194,6 +185,23 @@ describe("NewChatComposer", () => {
     expect(start).toHaveBeenCalledOnce();
     expect(createThreadMutation).not.toHaveBeenCalled();
     expect(sendMessageMutation).not.toHaveBeenCalled();
+  });
+
+  it("uses the new workspace CWD when attaching a file to a new chat", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer />);
+    fireEvent.click(screen.getByRole("button", { name: "Attach file" }));
+    await screen.findByRole("group", { name: "Selected attachment: notes.txt" });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Review this" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => expect(sendMessageMutation).toHaveBeenCalled());
+    expect(storeChatAttachment).toHaveBeenCalledWith("/home/user/.ruxex/workspaces/chat-1", "/tmp/notes.txt");
+    expect(sendMessageMutation).toHaveBeenCalledWith(expect.objectContaining({
+      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] }],
+    }));
   });
 
   it("includes projects beyond the first API page in the project selector", async () => {

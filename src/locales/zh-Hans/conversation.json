@@ -205,5 +205,6 @@
     "blocked": "已屏蔽",
     "usageLimited": "使用限制",
     "budgetLimited": "预算有限"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "请移除所有附件以回复此请求。"
 }

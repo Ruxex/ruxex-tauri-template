@@ -18,5 +18,9 @@
   "visualizationLoading": "Chargement de la visualisation…",
   "visualizationTitle": "Visualisation",
   "visualizationTooLarge": "La visualisation est trop volumineuse.",
-  "visualizationLoadFailed": "Impossible de charger la visualisation."
+  "visualizationLoadFailed": "Impossible de charger la visualisation.",
+  "selectedAttachment": "Fichier joint : {{name}}",
+  "removeAttachment": "Supprimer le fichier joint {{name}}",
+  "attachmentReadFailed": "Impossible de lire la pièce jointe.",
+  "attachmentWorkspaceUnavailable": "Un espace de travail est nécessaire pour joindre des fichiers."
 }

@@ -205,5 +205,6 @@
     "blocked": "Blockiert",
     "usageLimited": "Nutzung eingeschränkt",
     "budgetLimited": "Budget begrenzt"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "Entfernen Sie alle Anhänge, um diese Anfrage zu beantworten."
 }

@@ -18,5 +18,9 @@
   "visualizationLoading": "Cargando visualización…",
   "visualizationTitle": "Visualización",
   "visualizationTooLarge": "La visualización es demasiado grande.",
-  "visualizationLoadFailed": "No se puede cargar la visualización."
+  "visualizationLoadFailed": "No se puede cargar la visualización.",
+  "selectedAttachment": "Archivo adjunto: {{name}}",
+  "removeAttachment": "Quitar archivo adjunto {{name}}",
+  "attachmentReadFailed": "No se pudo leer el archivo adjunto.",
+  "attachmentWorkspaceUnavailable": "Se necesita un espacio de trabajo para adjuntar archivos."
 }

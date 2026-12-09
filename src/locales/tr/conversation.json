@@ -205,5 +205,6 @@
     "blocked": "Engellendi",
     "usageLimited": "Kullanımı sınırlı",
     "budgetLimited": "Bütçe sınırlı"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "Bu isteği yanıtlamak için tüm ekleri kaldırın."
 }

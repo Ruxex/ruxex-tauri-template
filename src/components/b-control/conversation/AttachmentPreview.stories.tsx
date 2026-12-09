@@ -7,11 +7,12 @@ export default { title: "B Control / Conversation / Attachment Preview" };
 export const Selected: Story = () => (
   <AttachmentPreview
     disabled={false}
-    file={
-      new File(["catalog image"], "design-preview.png", {
-        type: "image/png",
-      })
-    }
+    attachment={{
+      path: "/catalog/design-preview.png",
+      name: "design-preview.png",
+      isImage: true,
+      previewUrl: "data:image/png;base64,Y2F0YWxvZw==",
+    }}
     onRemove={() => undefined}
   />
 );
@@ -19,11 +20,12 @@ export const Selected: Story = () => (
 export const Disabled: Story = () => (
   <AttachmentPreview
     disabled
-    file={
-      new File(["catalog image"], "design-preview.png", {
-        type: "image/png",
-      })
-    }
+    attachment={{
+      path: "/catalog/design-preview.png",
+      name: "design-preview.png",
+      isImage: true,
+      previewUrl: "data:image/png;base64,Y2F0YWxvZw==",
+    }}
     onRemove={() => undefined}
   />
 );

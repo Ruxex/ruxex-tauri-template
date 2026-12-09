@@ -205,5 +205,6 @@
     "blocked": "заблокирован",
     "usageLimited": "Использование ограничено",
     "budgetLimited": "Бюджет ограничен"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "Удалите все вложения, чтобы ответить на этот запрос."
 }

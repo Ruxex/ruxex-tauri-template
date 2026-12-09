@@ -18,5 +18,9 @@
   "visualizationLoading": "Visualisierung wird geladen…",
   "visualizationTitle": "Visualisierung",
   "visualizationTooLarge": "Visualisierung ist zu groß.",
-  "visualizationLoadFailed": "Visualisierung kann nicht geladen werden."
+  "visualizationLoadFailed": "Visualisierung kann nicht geladen werden.",
+  "selectedAttachment": "Anhang: {{name}}",
+  "removeAttachment": "Anhang {{name}} entfernen",
+  "attachmentReadFailed": "Der Anhang konnte nicht gelesen werden.",
+  "attachmentWorkspaceUnavailable": "Zum Anhängen von Dateien ist ein Arbeitsbereich erforderlich."
 }

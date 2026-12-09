@@ -18,5 +18,9 @@
   "visualizationLoading": "Memuat visualisasi… Visualisasi",
   "visualizationTitle": "Visualisasi",
   "visualizationTooLarge": "terlalu besar.",
-  "visualizationLoadFailed": "Tidak dapat memuat visualisasi."
+  "visualizationLoadFailed": "Tidak dapat memuat visualisasi.",
+  "selectedAttachment": "File terlampir: {{name}}",
+  "removeAttachment": "Hapus lampiran {{name}}",
+  "attachmentReadFailed": "Lampiran tidak dapat dibaca.",
+  "attachmentWorkspaceUnavailable": "Ruang kerja diperlukan untuk melampirkan file."
 }

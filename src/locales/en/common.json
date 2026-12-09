@@ -18,5 +18,9 @@
   "visualizationLoading": "Loading visualization…",
   "visualizationTitle": "Visualization",
   "visualizationTooLarge": "Visualization is too large.",
-  "visualizationLoadFailed": "Unable to load visualization."
+  "visualizationLoadFailed": "Unable to load visualization.",
+  "selectedAttachment": "Selected attachment: {{name}}",
+  "removeAttachment": "Remove attachment {{name}}",
+  "attachmentReadFailed": "Could not read the attachment.",
+  "attachmentWorkspaceUnavailable": "A workspace is required to attach files."
 }

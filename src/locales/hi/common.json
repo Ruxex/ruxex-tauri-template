@@ -18,5 +18,9 @@
   "visualizationLoading": "विज़ुअलाइज़ेशन लोड हो रहा है…",
   "visualizationTitle": "विज़ुअलाइज़ेशन",
   "visualizationTooLarge": "विज़ुअलाइज़ेशन बहुत बड़ा है.",
-  "visualizationLoadFailed": "विज़ुअलाइज़ेशन लोड करने में असमर्थ."
+  "visualizationLoadFailed": "विज़ुअलाइज़ेशन लोड करने में असमर्थ.",
+  "selectedAttachment": "संलग्न फ़ाइल: {{name}}",
+  "removeAttachment": "{{name}} संलग्न फ़ाइल हटाएँ",
+  "attachmentReadFailed": "संलग्न फ़ाइल पढ़ी नहीं जा सकी।",
+  "attachmentWorkspaceUnavailable": "फ़ाइलें संलग्न करने के लिए कार्यस्थान आवश्यक है।"
 }

@@ -205,5 +205,6 @@
     "blocked": "Diblokir",
     "usageLimited": "Penggunaan terbatas",
     "budgetLimited": "Anggaran terbatas"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "Hapus semua lampiran untuk menjawab permintaan ini."
 }

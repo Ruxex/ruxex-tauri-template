@@ -205,5 +205,6 @@
     "blocked": "تم حظر",
     "usageLimited": "الاستخدام محدود",
     "budgetLimited": "الميزانية محدودة"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "أزل جميع المرفقات للرد على هذا الطلب."
 }

@@ -298,6 +298,7 @@ export function ConversationWorkspace({
       composer={
         <Composer
           threadId={threadId}
+          cwd={workspacePath}
           activeTurnId={liveThread?.activeTurnId ?? null}
           model={conversation.data.thread.model}
           reasoningEffort={conversation.data.thread.reasoningEffort}

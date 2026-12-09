@@ -205,5 +205,6 @@
     "blocked": "ブロック中",
     "usageLimited": "利用上限",
     "budgetLimited": "予算上限"
-  }
+  },
+  "removeTheAttachmentToAnswerThisRequest": "このリクエストに回答するには、添付ファイルをすべて削除してください。"
 }

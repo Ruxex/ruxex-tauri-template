@@ -18,5 +18,9 @@
   "visualizationLoading": "Görselleştirme yükleniyor…",
   "visualizationTitle": "Görselleştirme",
   "visualizationTooLarge": "Görselleştirme çok büyük.",
-  "visualizationLoadFailed": "Görselleştirme yüklenemiyor."
+  "visualizationLoadFailed": "Görselleştirme yüklenemiyor.",
+  "selectedAttachment": "Ek: {{name}}",
+  "removeAttachment": "{{name}} ekini kaldır",
+  "attachmentReadFailed": "Ek okunamadı.",
+  "attachmentWorkspaceUnavailable": "Dosya eklemek için bir çalışma alanı gerekir."
 }

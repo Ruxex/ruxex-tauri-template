@@ -18,5 +18,9 @@
   "visualizationLoading": "시각화 로드 중…",
   "visualizationTitle": "시각화",
   "visualizationTooLarge": "시각화가 너무 큽니다.",
-  "visualizationLoadFailed": "시각화를 로드할 수 없습니다."
+  "visualizationLoadFailed": "시각화를 로드할 수 없습니다.",
+  "selectedAttachment": "첨부 파일: {{name}}",
+  "removeAttachment": "첨부 파일 {{name}} 제거",
+  "attachmentReadFailed": "첨부 파일을 읽을 수 없습니다.",
+  "attachmentWorkspaceUnavailable": "파일을 첨부하려면 작업 공간이 필요합니다."
 }

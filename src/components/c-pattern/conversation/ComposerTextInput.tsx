@@ -1,40 +1,33 @@
-import { useTranslation } from "react-i18next";
-import type { ChangeEventHandler, KeyboardEventHandler, RefObject } from "react";
+import type { KeyboardEventHandler } from "react";
 
-import type { v2 } from "@/protocol";
 import type { SlashCommandToken } from "../../b-control/conversation/slash-command";
 import { AttachmentPreview } from "@/components/b-control/conversation/AttachmentPreview";
+import type { ChatAttachment } from "@/components/b-control/conversation/useChatAttachments";
 import { ComposerMessageInput } from "../../b-control/conversation/ComposerMessageInput";
 
 type ComposerTextInputProps = {
-  attachmentInput: RefObject<HTMLInputElement | null>;
+  attachments: ChatAttachment[];
   disabled: boolean;
-  handleAttachmentChange: ChangeEventHandler<HTMLInputElement>;
-  imageFile: File | null;
   onChange: (value: string) => void;
   onEditorReady: (element: HTMLElement) => void;
   onSlashCommandContext?: (input: SlashCommandToken | null, removeToken: (() => void) | null) => void;
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
-  onRemoveImage: () => void;
+  onRemoveAttachment: (path: string) => void;
   placeholder: string;
   value: string;
 };
 
 export function ComposerTextInput({
-  attachmentInput,
+  attachments,
   disabled,
-  handleAttachmentChange,
-  imageFile,
   onChange,
   onEditorReady,
   onSlashCommandContext,
   onKeyDown,
-  onRemoveImage,
+  onRemoveAttachment,
   placeholder,
   value,
 }: ComposerTextInputProps) {
-  const { t } = useTranslation("conversation");
-
   return (
     <>
       <ComposerMessageInput
@@ -46,17 +39,20 @@ export function ComposerTextInput({
         placeholder={placeholder}
         value={value}
       />
-      <input
-        ref={attachmentInput}
-        accept="image/*"
-        aria-label={t("imageAttachment")}
-        className="hidden"
-        onChange={handleAttachmentChange}
-        type="file"
-      />
-      {imageFile && <AttachmentPreview disabled={disabled} file={imageFile} onRemove={onRemoveImage} />}
+      {attachments.length > 0 && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {attachments.map((attachment) => (
+            <AttachmentPreview
+              attachment={attachment}
+              disabled={disabled}
+              key={attachment.path}
+              onRemove={() => onRemoveAttachment(attachment.path)}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
 }
 
-export type SelectedComposerSkill = Pick<v2.SkillMetadata, "name" | "path" | "interface">;
+export type SelectedComposerSkill = Pick<import("@/protocol").v2.SkillMetadata, "name" | "path" | "interface">;

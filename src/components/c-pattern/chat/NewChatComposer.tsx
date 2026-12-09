@@ -18,7 +18,7 @@ import {
 } from "@/app-server/hooks";
 import type { v2 } from "@/protocol";
 import { ProjectSelector } from "@/components/b-control/chats/ProjectSelector";
-import { useImageAttachment } from "@/components/b-control/conversation/useImageAttachment";
+import { useChatAttachments } from "@/components/b-control/conversation/useChatAttachments";
 import { ComposerOptions } from "@/components/b-control/conversation/ComposerOptions";
 import { PermissionMenu } from "@/components/b-control/conversation/PermissionMenu";
 import { ComposerSettings } from "@/components/b-control/conversation/ComposerSettings";
@@ -158,22 +158,13 @@ function NewChatComposerContent({
     editor.setAttribute("aria-controls", "slash-command-palette");
   }, [showSlashCommands]);
 
-  const {
-    attachmentError,
-    attachmentInput,
-    clearAttachment,
-    handleAttachmentChange,
-    imageFile,
-    readImage,
-    resetAttachment,
-    setAttachmentError,
-  } = useImageAttachment();
+  const { attachments, attachmentError, chooseFiles, removeFile, resetAttachments, prepareInputs } = useChatAttachments();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = message.trim();
     if (
-      (!text && !imageFile) ||
+      (!text && attachments.length === 0) ||
       (goalMode && !text) ||
       createThread.isPending ||
       sendMessage.isPending ||
@@ -252,13 +243,11 @@ function NewChatComposerContent({
               },
             ]
           : [];
-        if (text) {
-          input.push({ type: "text", text, text_elements: [] });
-        }
-        if (imageFile) {
-          const dataUrl = await readImage(imageFile);
-          input.unshift({ type: "image", url: dataUrl });
-        }
+        const preparedAttachments = await prepareInputs(cwd);
+        const attachmentLines = preparedAttachments.attachedFilePaths.map((path) => `Attached File: ${path}`);
+        const userText = [ ...attachmentLines, ...(text ? [text] : []) ].join("\n");
+        if (userText) input.push({ type: "text", text: userText, text_elements: [] });
+        if (preparedAttachments.imageInputs.length) input.unshift(...preparedAttachments.imageInputs);
         await sendMessage.mutateAsync({
           threadId: thread.thread.id,
           input,
@@ -267,12 +256,10 @@ function NewChatComposerContent({
       }
       setMessage("");
       setSelectedSkill(null);
-      resetAttachment();
+      resetAttachments();
       navigate(`/chat/${thread.thread.id}`);
-    } catch (submitError) {
-      if (submitError instanceof Error && submitError.message.toLowerCase().includes("image")) {
-        setAttachmentError(submitError);
-      }
+    } catch {
+      // The composer retains attachments and renders errors from its current action.
     }
   }
 
@@ -314,7 +301,7 @@ function NewChatComposerContent({
   const composerDisabled = isPending || loginRequired || goblin.isLoading;
   const isProjectLoading = Boolean(selectedProjectId && project.isLoading);
   const error = workspaceError ?? attachmentError ?? createThread.error ?? sendMessage.error ?? setGoal.error;
-  const canSubmit = Boolean(message.trim() || imageFile) && !(goalMode && !message.trim());
+  const canSubmit = Boolean(message.trim() || attachments.length > 0) && !(goalMode && !message.trim());
 
   return (
     <div className="flex min-h-full flex-col">
@@ -361,10 +348,8 @@ function NewChatComposerContent({
           onSubmit={(event) => void handleSubmit(event)}
         >
           <ComposerTextInput
-            attachmentInput={attachmentInput}
+            attachments={attachments}
             disabled={composerDisabled}
-            handleAttachmentChange={handleAttachmentChange}
-            imageFile={imageFile}
             onChange={(value) => {
               setSlashCommandsDismissed(false);
               setMessage(value);
@@ -373,7 +358,7 @@ function NewChatComposerContent({
               editorRef.current = element;
             }}
             onKeyDown={handleMessageKeyDown}
-            onRemoveImage={clearAttachment}
+            onRemoveAttachment={removeFile}
             placeholder={branding ? t("askNamedAssistant", { name: branding.assistantName }) : t("askAssistant")}
             value={message}
           />
@@ -382,7 +367,7 @@ function NewChatComposerContent({
               <ComposerOptions
                 disabled={composerDisabled}
                 goalMode={goalMode}
-                onAttach={() => attachmentInput.current?.click()}
+                onAttach={() => void chooseFiles()}
                 onGoalModeChange={() => {
                   setGoalMode((value) => !value);
                   setSelectedSkill(null);
