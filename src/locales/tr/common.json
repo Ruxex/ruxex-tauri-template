@@ -22,5 +22,6 @@
   "selectedAttachment": "Ek: {{name}}",
   "removeAttachment": "{{name}} ekini kaldır",
   "attachmentReadFailed": "Ek okunamadı.",
-  "attachmentWorkspaceUnavailable": "Dosya eklemek için bir çalışma alanı gerekir."
+  "attachmentWorkspaceUnavailable": "Dosya eklemek için bir çalışma alanı gerekir.",
+  "dropFilesHere": "Dosyaları buraya bırakın"
 }

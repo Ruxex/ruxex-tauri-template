@@ -22,5 +22,6 @@
   "selectedAttachment": "Arquivo anexado: {{name}}",
   "removeAttachment": "Remover arquivo anexado {{name}}",
   "attachmentReadFailed": "Não foi possível ler o anexo.",
-  "attachmentWorkspaceUnavailable": "É necessário um espaço de trabalho para anexar arquivos."
+  "attachmentWorkspaceUnavailable": "É necessário um espaço de trabalho para anexar arquivos.",
+  "dropFilesHere": "Solte os arquivos aqui"
 }

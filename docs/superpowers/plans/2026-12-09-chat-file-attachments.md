@@ -86,20 +86,22 @@
 
 **Files:**
 - Create: `src/components/b-control/conversation/useComposerFileDrop.ts`
+- Test: `src/components/b-control/conversation/useComposerFileDrop.test.tsx`
 - Modify: `src/components/c-pattern/conversation/Composer.tsx`
 - Modify: `src/components/c-pattern/conversation/Composer.test.tsx`
 - Modify: `src/components/c-pattern/chat/NewChatComposer.tsx`
 - Modify: `src/components/c-pattern/chat/NewChatComposer.test.tsx`
+- Modify: `src/locales/*/common.json` (all supported locales)
 - Modify: `src-tauri/tauri.conf.json` only if needed to support native file drops on the target webview.
 
 **Interfaces:**
 - Consumes Task 2's `useChatAttachments().addFiles(paths)` interface.
 - `useComposerFileDrop` receives a composer element ref and file-path callback. It listens to `getCurrentWebview().onDragDropEvent`, converts physical positions to CSS coordinates using `window.devicePixelRatio`, marks drag state only inside the composer, and forwards dropped paths only when the drop point is inside.
 
-- [ ] **Step 1: Write failing drag/drop tests** for over, drop inside, drop outside, leave/cancel, no-file events, and routing dropped paths through the already-tested attachment flow.
-- [ ] **Step 2: Run focused file-drop and composer Vitest tests**; confirm the new drop cases fail before implementation.
-- [ ] **Step 3: Implement the Tauri file-drop hook and composer drop target.** Show a clear localized drop overlay on drag-over and clear it on leave, cancel, or drop.
-- [ ] **Step 4: Run focused drop and composer tests**; expect only file drops inside the composer to be accepted and the overlay to clear for all terminal events.
+- [x] **Step 1: Write failing drag/drop tests** for over, drop inside, drop outside, leave/cancel, no-file events, and routing dropped paths through the already-tested attachment flow.
+- [x] **Step 2: Run focused file-drop and composer Vitest tests**; confirm the new drop cases fail before implementation.
+- [x] **Step 3: Implement the Tauri file-drop hook and composer drop target.** Show a clear localized drop overlay on drag-over and clear it on leave, cancel, or drop.
+- [x] **Step 4: Run focused drop and composer tests**; expect only file drops inside the composer to be accepted and the overlay to clear for all terminal events.
 
 ### Task 4: Full verification
 

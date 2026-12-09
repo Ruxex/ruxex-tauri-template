@@ -22,5 +22,6 @@
   "selectedAttachment": "Прикрепленный файл: {{name}}",
   "removeAttachment": "Удалить файл {{name}}",
   "attachmentReadFailed": "Не удалось прочитать вложение.",
-  "attachmentWorkspaceUnavailable": "Для прикрепления файлов требуется рабочая папка."
+  "attachmentWorkspaceUnavailable": "Для прикрепления файлов требуется рабочая папка.",
+  "dropFilesHere": "Перетащите файлы сюда"
 }

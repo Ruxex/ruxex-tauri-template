@@ -22,5 +22,6 @@
   "selectedAttachment": "संलग्न फ़ाइल: {{name}}",
   "removeAttachment": "{{name}} संलग्न फ़ाइल हटाएँ",
   "attachmentReadFailed": "संलग्न फ़ाइल पढ़ी नहीं जा सकी।",
-  "attachmentWorkspaceUnavailable": "फ़ाइलें संलग्न करने के लिए कार्यस्थान आवश्यक है।"
+  "attachmentWorkspaceUnavailable": "फ़ाइलें संलग्न करने के लिए कार्यस्थान आवश्यक है।",
+  "dropFilesHere": "फ़ाइलें यहाँ छोड़ें"
 }

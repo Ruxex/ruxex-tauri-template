@@ -22,5 +22,6 @@
   "selectedAttachment": "Fichier joint : {{name}}",
   "removeAttachment": "Supprimer le fichier joint {{name}}",
   "attachmentReadFailed": "Impossible de lire la pièce jointe.",
-  "attachmentWorkspaceUnavailable": "Un espace de travail est nécessaire pour joindre des fichiers."
+  "attachmentWorkspaceUnavailable": "Un espace de travail est nécessaire pour joindre des fichiers.",
+  "dropFilesHere": "Déposez les fichiers ici"
 }

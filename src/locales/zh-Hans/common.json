@@ -22,5 +22,6 @@
   "selectedAttachment": "附件：{{name}}",
   "removeAttachment": "移除附件 {{name}}",
   "attachmentReadFailed": "无法读取附件。",
-  "attachmentWorkspaceUnavailable": "需要工作区才能附加文件。"
+  "attachmentWorkspaceUnavailable": "需要工作区才能附加文件。",
+  "dropFilesHere": "将文件拖放到此处"
 }

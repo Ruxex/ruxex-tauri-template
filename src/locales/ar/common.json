@@ -22,5 +22,6 @@
   "selectedAttachment": "ملف مرفق: {{name}}",
   "removeAttachment": "إزالة الملف المرفق {{name}}",
   "attachmentReadFailed": "تعذرت قراءة المرفق.",
-  "attachmentWorkspaceUnavailable": "يلزم وجود مساحة عمل لإرفاق الملفات."
+  "attachmentWorkspaceUnavailable": "يلزم وجود مساحة عمل لإرفاق الملفات.",
+  "dropFilesHere": "أفلت الملفات هنا"
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPOSER_SELECTION_KEY } from "./useComposerSelection";
 
 const chooseChatAttachmentPaths = vi.hoisted(() => vi.fn());
+const useComposerFileDrop = vi.hoisted(() => vi.fn(() => false));
 const storeChatAttachment = vi.hoisted(() => vi.fn());
 const sendMutation = vi.hoisted(() => vi.fn());
 const archiveMutation = vi.hoisted(() => vi.fn());
@@ -30,6 +31,7 @@ const assistantBranding = vi.hoisted(() => ({
 }));
 
 vi.mock("@/platform/chat-attachments", () => ({ chooseChatAttachmentPaths, storeChatAttachment }));
+vi.mock("@/components/b-control/conversation/useComposerFileDrop", () => ({ useComposerFileDrop }));
 
 vi.mock("@/app/branding-context", () => ({
   useBranding: () => assistantBranding,
@@ -218,6 +220,15 @@ describe("Composer", () => {
     interruptMutation.mockResolvedValue({});
     goalMutation.mockResolvedValue({});
     settingsMutation.mockResolvedValue({});
+  });
+
+  it("shows a file drop target over the composer during an in-bounds native drag", async () => {
+    useComposerFileDrop.mockReturnValue(true);
+    const { Composer } = await import("./Composer");
+
+    render(<Composer threadId="thread-1" activeTurnId={null} />);
+
+    expect(screen.getByRole("status").textContent).toBe("Drop files here");
   });
 
   it("renders the active turn interrupt as an icon-only button", async () => {
@@ -611,9 +622,13 @@ describe("Composer", () => {
 
     await waitFor(() => expect(sendMutation).toHaveBeenCalled());
     expect(storeChatAttachment).toHaveBeenCalledWith("/workspace/project", "/tmp/notes.txt");
-    expect(sendMutation).toHaveBeenCalledWith(expect.objectContaining({
-      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] }],
-    }));
+    expect(sendMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: [
+          { type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] },
+        ],
+      }),
+    );
   });
 
   it("keeps a selected file after a failed send for retry", async () => {
@@ -711,9 +726,11 @@ describe("Composer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => expect(sendMutation).toHaveBeenCalled());
-    expect(sendMutation).toHaveBeenCalledWith(expect.objectContaining({
-      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt", text_elements: [] }],
-    }));
+    expect(sendMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt", text_elements: [] }],
+      }),
+    );
   });
 
   it("sets the message as a thread goal instead of starting a turn", async () => {

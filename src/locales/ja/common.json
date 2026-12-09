@@ -22,5 +22,6 @@
   "selectedAttachment": "添付ファイル: {{name}}",
   "removeAttachment": "添付ファイル {{name}} を削除",
   "attachmentReadFailed": "添付ファイルを読み込めませんでした。",
-  "attachmentWorkspaceUnavailable": "ファイルを添付するにはワークスペースが必要です。"
+  "attachmentWorkspaceUnavailable": "ファイルを添付するにはワークスペースが必要です。",
+  "dropFilesHere": "ここにファイルをドロップ"
 }

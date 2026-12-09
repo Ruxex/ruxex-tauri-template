@@ -19,6 +19,7 @@ import {
 import type { v2 } from "@/protocol";
 import { ProjectSelector } from "@/components/b-control/chats/ProjectSelector";
 import { useChatAttachments } from "@/components/b-control/conversation/useChatAttachments";
+import { useComposerFileDrop } from "@/components/b-control/conversation/useComposerFileDrop";
 import { ComposerOptions } from "@/components/b-control/conversation/ComposerOptions";
 import { PermissionMenu } from "@/components/b-control/conversation/PermissionMenu";
 import { ComposerSettings } from "@/components/b-control/conversation/ComposerSettings";
@@ -158,7 +159,11 @@ function NewChatComposerContent({
     editor.setAttribute("aria-controls", "slash-command-palette");
   }, [showSlashCommands]);
 
-  const { attachments, attachmentError, chooseFiles, removeFile, resetAttachments, prepareInputs } = useChatAttachments();
+  const { attachments, attachmentError, addFiles, chooseFiles, removeFile, resetAttachments, prepareInputs } =
+    useChatAttachments();
+  const composerRef = useRef<HTMLFormElement>(null);
+  const isFileDragOver = useComposerFileDrop(composerRef, addFiles);
+  const { t: tCommon } = useTranslation("common");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -245,7 +250,7 @@ function NewChatComposerContent({
           : [];
         const preparedAttachments = await prepareInputs(cwd);
         const attachmentLines = preparedAttachments.attachedFilePaths.map((path) => `Attached File: ${path}`);
-        const userText = [ ...attachmentLines, ...(text ? [text] : []) ].join("\n");
+        const userText = [...attachmentLines, ...(text ? [text] : [])].join("\n");
         if (userText) input.push({ type: "text", text: userText, text_elements: [] });
         if (preparedAttachments.imageInputs.length) input.unshift(...preparedAttachments.imageInputs);
         await sendMessage.mutateAsync({
@@ -344,7 +349,8 @@ function NewChatComposerContent({
           />
         )}
         <form
-          className="rounded-box border border-base-300 bg-base-100 p-3 shadow-sm"
+          ref={composerRef}
+          className="relative rounded-box border border-base-300 bg-base-100 p-3 shadow-sm"
           onSubmit={(event) => void handleSubmit(event)}
         >
           <ComposerTextInput
@@ -436,6 +442,15 @@ function NewChatComposerContent({
               </button>
             </div>
           </div>
+          {isFileDragOver && (
+            <div
+              aria-live="polite"
+              className="pointer-events-none absolute inset-1 z-30 flex items-center justify-center rounded-box border-2 border-dashed border-primary bg-base-100/95 text-sm font-medium text-primary"
+              role="status"
+            >
+              {tCommon("dropFilesHere")}
+            </div>
+          )}
           {loginRequired && (
             <p className="mt-2 text-sm">
               <Link className="link link-primary" to="/settings/account">

@@ -22,5 +22,6 @@
   "selectedAttachment": "File terlampir: {{name}}",
   "removeAttachment": "Hapus lampiran {{name}}",
   "attachmentReadFailed": "Lampiran tidak dapat dibaca.",
-  "attachmentWorkspaceUnavailable": "Ruang kerja diperlukan untuk melampirkan file."
+  "attachmentWorkspaceUnavailable": "Ruang kerja diperlukan untuk melampirkan file.",
+  "dropFilesHere": "Letakkan file di sini"
 }

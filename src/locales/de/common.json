@@ -22,5 +22,6 @@
   "selectedAttachment": "Anhang: {{name}}",
   "removeAttachment": "Anhang {{name}} entfernen",
   "attachmentReadFailed": "Der Anhang konnte nicht gelesen werden.",
-  "attachmentWorkspaceUnavailable": "Zum Anhängen von Dateien ist ein Arbeitsbereich erforderlich."
+  "attachmentWorkspaceUnavailable": "Zum Anhängen von Dateien ist ein Arbeitsbereich erforderlich.",
+  "dropFilesHere": "Dateien hier ablegen"
 }

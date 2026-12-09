@@ -38,31 +38,38 @@ export function useChatAttachments() {
     return pending;
   }, []);
 
-  const addFiles = useCallback((paths: string[]) => {
-    const uniquePaths = [...new Set(paths)].filter((path) => path.length > 0);
-    if (!uniquePaths.length) return;
-    setAttachmentError(null);
-    setAttachments((current) => {
-      const seen = new Set(current.map(({ path }) => path));
-      return [
-        ...current,
-        ...uniquePaths.filter((path) => !seen.has(path)).map((path) => ({
-          path,
-          name: fileName(path),
-          isImage: isSupportedImage(path),
-        })),
-      ];
-    });
-    for (const path of uniquePaths.filter(isSupportedImage)) {
-      void readImage(path).then((previewUrl) => {
-        setAttachments((current) => current.map((attachment) =>
-          attachment.path === path ? { ...attachment, previewUrl } : attachment,
-        ));
-      }).catch((error: unknown) => {
-        setAttachmentError(error instanceof Error ? error.message : t("attachmentReadFailed"));
+  const addFiles = useCallback(
+    (paths: string[]) => {
+      const uniquePaths = [...new Set(paths)].filter((path) => path.length > 0);
+      if (!uniquePaths.length) return;
+      setAttachmentError(null);
+      setAttachments((current) => {
+        const seen = new Set(current.map(({ path }) => path));
+        return [
+          ...current,
+          ...uniquePaths
+            .filter((path) => !seen.has(path))
+            .map((path) => ({
+              path,
+              name: fileName(path),
+              isImage: isSupportedImage(path),
+            })),
+        ];
       });
-    }
-  }, [readImage, t]);
+      for (const path of uniquePaths.filter(isSupportedImage)) {
+        void readImage(path)
+          .then((previewUrl) => {
+            setAttachments((current) =>
+              current.map((attachment) => (attachment.path === path ? { ...attachment, previewUrl } : attachment)),
+            );
+          })
+          .catch((error: unknown) => {
+            setAttachmentError(error instanceof Error ? error.message : t("attachmentReadFailed"));
+          });
+      }
+    },
+    [readImage, t],
+  );
 
   const chooseFiles = useCallback(async () => {
     try {
@@ -73,6 +80,7 @@ export function useChatAttachments() {
   }, [addFiles, t]);
 
   const removeFile = useCallback((path: string) => {
+    imageReads.current.delete(path);
     setAttachments((current) => current.filter((attachment) => attachment.path !== path));
     setAttachmentError(null);
   }, []);
@@ -83,28 +91,31 @@ export function useChatAttachments() {
     setAttachmentError(null);
   }, []);
 
-  const prepareInputs = useCallback(async (workspace: string | null | undefined): Promise<PreparedChatAttachments> => {
-    setAttachmentError(null);
-    const selected = attachments;
-    const images: v2.UserInput[] = [];
-    const paths: string[] = [];
-    try {
-      for (const attachment of selected) {
-        if (attachment.isImage) {
-          images.push({ type: "image", url: await readImage(attachment.path) });
-        } else {
-          if (!workspace?.trim()) {
-            throw new Error(t("attachmentWorkspaceUnavailable"));
+  const prepareInputs = useCallback(
+    async (workspace: string | null | undefined): Promise<PreparedChatAttachments> => {
+      setAttachmentError(null);
+      const selected = attachments;
+      const images: v2.UserInput[] = [];
+      const paths: string[] = [];
+      try {
+        for (const attachment of selected) {
+          if (attachment.isImage) {
+            images.push({ type: "image", url: await readImage(attachment.path) });
+          } else {
+            if (!workspace?.trim()) {
+              throw new Error(t("attachmentWorkspaceUnavailable"));
+            }
+            paths.push(await storeChatAttachment(workspace, attachment.path));
           }
-          paths.push(await storeChatAttachment(workspace, attachment.path));
         }
+        return { imageInputs: images, attachedFilePaths: paths };
+      } catch (error) {
+        setAttachmentError(error instanceof Error ? error.message : t("attachmentReadFailed"));
+        throw error;
       }
-      return { imageInputs: images, attachedFilePaths: paths };
-    } catch (error) {
-      setAttachmentError(error instanceof Error ? error.message : t("attachmentReadFailed"));
-      throw error;
-    }
-  }, [attachments, readImage, t]);
+    },
+    [attachments, readImage, t],
+  );
 
   return { attachments, attachmentError, addFiles, chooseFiles, removeFile, resetAttachments, prepareInputs };
 }

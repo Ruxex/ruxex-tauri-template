@@ -22,5 +22,6 @@
   "selectedAttachment": "Allegato: {{name}}",
   "removeAttachment": "Rimuovi allegato {{name}}",
   "attachmentReadFailed": "Impossibile leggere l’allegato.",
-  "attachmentWorkspaceUnavailable": "È necessario uno spazio di lavoro per allegare file."
+  "attachmentWorkspaceUnavailable": "È necessario uno spazio di lavoro per allegare file.",
+  "dropFilesHere": "Rilascia i file qui"
 }
