@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { useEffect, useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import { useImageSource } from "@/app/useImageSource";
 import { DialogShell } from "@/components/b-control/common/DialogShell";
@@ -10,6 +10,31 @@ type ImageSource = { id?: string; path?: string; url?: string };
 function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boolean }) {
   const { t } = useTranslation("conversation");
   const { source, error } = useImageSource(path, url);
+  const [intrinsicSize, setIntrinsicSize] = useState<{ width: number; height: number } | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (thumbnail) return;
+    const updateViewportSize = () => {
+      setViewportSize({
+        width: document.documentElement.clientWidth || window.innerWidth,
+        height: document.documentElement.clientHeight || window.innerHeight,
+      });
+    };
+    updateViewportSize();
+    window.addEventListener("resize", updateViewportSize);
+    return () => window.removeEventListener("resize", updateViewportSize);
+  }, [thumbnail]);
+
+  const previewSize = intrinsicSize && viewportSize
+    ? (() => {
+        const scale = Math.min(
+          (viewportSize.width * 0.9) / intrinsicSize.width,
+          (viewportSize.height * 0.9) / intrinsicSize.height,
+        );
+        return { width: intrinsicSize.width * scale, height: intrinsicSize.height * scale };
+      })()
+    : undefined;
 
   if (!path && (!url || !(url.startsWith("data:image/") || url.startsWith("https://")))) {
     return <span className="text-sm text-error">{t("thisImageSourceIsNotAllowed")}</span>;
@@ -22,9 +47,20 @@ function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boo
       className={
         thumbnail
           ? "h-24 w-32 object-contain"
-          : "mx-auto block h-auto max-h-[calc(96dvh-10rem)] w-full max-w-full object-contain"
+          : "mx-auto block h-auto max-h-[90dvh] w-auto max-w-[90dvw] object-contain"
+      }
+      onLoad={
+        thumbnail
+          ? undefined
+          : (event) => {
+              setIntrinsicSize({
+                width: event.currentTarget.naturalWidth,
+                height: event.currentTarget.naturalHeight,
+              });
+            }
       }
       src={source}
+      style={previewSize}
     />
   );
 }
@@ -51,17 +87,25 @@ export function ImageGallery({ images }: { images: ImageSource[] }) {
       <DialogShell
         open={current !== undefined}
         onClose={() => setSelected(null)}
-        title={<span className="sr-only">{t("imagePreview")}</span>}
-        wide
+        title={t("imagePreview")}
+        bare
       >
         {current && (
-          <div className="group relative flex min-h-0 items-center justify-center">
-            <Image {...current} />
+          <div className="group relative flex max-h-[90dvh] max-w-[90dvw] items-center justify-center">
+            <Image {...current} key={selected} />
+            <button
+              aria-label={t("common:closeDialog")}
+              className="btn btn-circle btn-sm absolute right-2 top-2 z-10 border-white/20 bg-black/60 text-white opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100"
+              onClick={() => setSelected(null)}
+              type="button"
+            >
+              <XMarkIcon aria-hidden="true" className="size-5" />
+            </button>
             {selected !== null && images.length > 1 && (
               <>
                 <button
                   aria-label={t("previous")}
-                  className="btn btn-circle btn-sm absolute left-2 top-1/2 -translate-y-1/2 opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 sm:left-4 sm:btn-md"
+                  className="btn btn-ghost absolute left-0 top-1/2 z-10 h-2/3 w-16 min-h-0 -translate-y-1/2 rounded-md bg-black/30 p-0 text-white opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-black/60 sm:w-20"
                   disabled={selected === 0}
                   onClick={() => setSelected(selected - 1)}
                   type="button"
@@ -70,7 +114,7 @@ export function ImageGallery({ images }: { images: ImageSource[] }) {
                 </button>
                 <button
                   aria-label={t("next")}
-                  className="btn btn-circle btn-sm absolute right-2 top-1/2 -translate-y-1/2 opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 sm:right-4 sm:btn-md"
+                  className="btn btn-ghost absolute right-0 top-1/2 z-10 h-2/3 w-16 min-h-0 -translate-y-1/2 rounded-md bg-black/30 p-0 text-white opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-black/60 sm:w-20"
                   disabled={selected === images.length - 1}
                   onClick={() => setSelected(selected + 1)}
                   type="button"
@@ -79,29 +123,11 @@ export function ImageGallery({ images }: { images: ImageSource[] }) {
                 </button>
               </>
             )}
-          </div>
-        )}
-        {selected !== null && images.length > 1 && (
-          <div className="mt-3 flex items-center justify-center gap-3">
-            <button
-              className="btn btn-sm btn-ghost"
-              disabled={selected === 0}
-              onClick={() => setSelected(selected - 1)}
-              type="button"
-            >
-              {t("previous")}
-            </button>
-            <span className="text-sm text-base-content/70">
-              {selected + 1} / {images.length}
-            </span>
-            <button
-              className="btn btn-sm btn-ghost"
-              disabled={selected === images.length - 1}
-              onClick={() => setSelected(selected + 1)}
-              type="button"
-            >
-              {t("next")}
-            </button>
+            {selected !== null && images.length > 1 && (
+              <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100">
+                {selected + 1} / {images.length}
+              </span>
+            )}
           </div>
         )}
       </DialogShell>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const readImageFile = vi.hoisted(() => vi.fn());
@@ -29,12 +29,19 @@ describe("ImageView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
     const dialog = screen.getByRole("dialog", { name: "Image preview" });
     expect(dialog).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Image preview" }).querySelector("span")?.className).toContain("sr-only");
+    expect(screen.getByRole("heading", { name: "Image preview" }).className).toContain("sr-only");
     const modalBox = dialog.querySelector(".modal-box");
-    expect(modalBox?.className).toContain("w-[98vw]");
-    expect(modalBox?.className).toContain("max-h-[96dvh]");
-    expect(dialog.querySelector("img")?.className).toContain("w-full");
-    expect(dialog.querySelector("img")?.className).toContain("max-h-[calc(96dvh-10rem)]");
+    expect(modalBox?.className).toContain("p-0");
+    expect(modalBox?.className).toContain("bg-transparent");
+    expect(modalBox?.className).toContain("shadow-none");
+    expect(dialog.querySelector("img")?.className.split(/\s+/)).toContain("w-auto");
+    expect(dialog.querySelector("img")?.className).toContain("max-h-[90dvh]");
+    expect(dialog.querySelector("img")?.className).toContain("max-w-[90dvw]");
+    const closeButton = modalBox?.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]');
+    if (!closeButton) throw new Error("Image preview close button not found");
+    expect(closeButton.className).toContain("absolute");
+    fireEvent.click(closeButton);
+    expect(screen.queryByRole("dialog", { name: "Image preview" })).toBeNull();
   });
 
   it("shows a readable error when the native image boundary rejects", async () => {
@@ -77,10 +84,29 @@ describe("ImageGallery", () => {
     const thumbnails = screen.getAllByRole("button", { name: "Open image preview" });
     expect(thumbnails).toHaveLength(2);
     fireEvent.click(thumbnails[0]);
-    expect(screen.getByText("1 / 2")).toBeTruthy();
-    const nextButtons = screen.getAllByRole("button", { name: "Next" });
-    expect(nextButtons).toHaveLength(2);
-    fireEvent.click(nextButtons[0]);
+    const dialog = screen.getByRole("dialog", { name: "Image preview" });
+    const count = within(dialog).getByText("1 / 2");
+    expect(count.className).toContain("absolute");
+    expect(within(dialog).queryByText("Previous")).toBeNull();
+    expect(within(dialog).queryByText("Next")).toBeNull();
+    expect(dialog.querySelector("img")?.className.split(/\s+/)).toContain("w-auto");
+    const previousButton = within(dialog).getByRole("button", { name: "Previous" });
+    expect(previousButton.className).toContain("h-2/3");
+    expect(previousButton.className).toContain("w-16");
+    expect(previousButton.className).not.toContain("h-full");
+    expect(previousButton.parentElement).toBe(dialog.querySelector("img")?.parentElement);
+    expect(dialog.querySelector('.group button[aria-label="Close dialog"]')?.parentElement).toBe(previousButton.parentElement);
+    expect(count.parentElement).toBe(previousButton.parentElement);
+    const previewImage = dialog.querySelector("img");
+    if (!previewImage) throw new Error("Image preview image not found");
+    Object.defineProperties(previewImage, {
+      naturalWidth: { configurable: true, value: 160 },
+      naturalHeight: { configurable: true, value: 90 },
+    });
+    fireEvent.load(previewImage);
+    expect(Number.parseFloat(previewImage.style.width)).toBeCloseTo(window.innerWidth * 0.9);
+    expect(Number.parseFloat(previewImage.style.height)).toBeCloseTo(window.innerWidth * 0.9 * (90 / 160));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(screen.getByText("2 / 2")).toBeTruthy();
   });
 });
