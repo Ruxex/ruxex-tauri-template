@@ -20,6 +20,7 @@ export function AttachmentPreview({
       className="flex min-w-0 items-center gap-2 rounded-box border border-base-300 bg-base-200 p-2 text-sm"
       data-testid="selected-attachment"
     >
+      <legend className="sr-only">{accessibleName}</legend>
       {attachment.isImage && attachment.previewUrl ? (
         <img alt={accessibleName} className="size-10 rounded object-cover" src={attachment.previewUrl} />
       ) : attachment.isImage ? (
