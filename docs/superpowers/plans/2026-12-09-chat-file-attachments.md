@@ -78,7 +78,7 @@
 
 - [x] **Step 1: Write failing hook, preview, and composer tests** for mixed image/non-image selections, repeated basenames, removing one item, native copy failures, files-only messages, correct thread CWD use, failed-send draft retention, and accessible file previews.
 - [x] **Step 2: Run focused Vitest tests** for the shared hook, `AttachmentPreview`, `Composer`, and `NewChatComposer`; confirm the new cases fail before implementation.
-- [x] **Step 3: Implement the platform wrapper and shared hook.** Images continue through `readImageFile` and `buildImageUserInput`; non-images call the native storage command and yield relative paths.
+- [x] **Step 3: Implement the platform wrapper and shared hook.** Images continue through `readImageFile` and yield image `UserInput`s; non-images call the native storage command and yield relative paths.
 - [x] **Step 4: Update the attachment preview, composer text input, and both composer submit paths.** Pass the App Server CWD to existing `Composer`; use the selected/created workspace in `NewChatComposer`; prefix non-image paths in text while preserving image inputs.
 - [x] **Step 5: Run focused Vitest tests**; expect both composer flows, mixed attachments, removal, errors, and draft retention to pass.
 
@@ -108,7 +108,7 @@
 **Files:**
 - Review all files in Tasks 1–3 and the approved spec.
 
-- [ ] **Step 1: Run `make check-tests`**; expect typecheck, lint, and the complete Vitest suite to pass.
-- [ ] **Step 2: Run `cargo test --manifest-path src-tauri/Cargo.toml`**; expect the Rust test suite to pass.
-- [ ] **Step 3: Run `git diff --check`**; expect no whitespace errors.
-- [ ] **Step 4: Review the final diff against the spec**, focusing on the Review Focus inputs and exact CWD containment behavior.
+- [x] **Step 1: Run `make check-tests`**; expect typecheck, lint, and the complete Vitest suite to pass.
+- [x] **Step 2: Run `cargo test --manifest-path src-tauri/Cargo.toml`**; expect the Rust test suite to pass.
+- [x] **Step 3: Run `git diff --check`**; expect no whitespace errors.
+- [x] **Step 4: Review the final diff against the spec**, focusing on the Review Focus inputs and exact CWD containment behavior.
