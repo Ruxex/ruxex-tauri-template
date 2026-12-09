@@ -33,6 +33,8 @@
   "deletingAll": "正在删除所有...",
   "deleteAllPermanently": "永久删除所有",
   "letsGetStarted": "让我们开始吧",
+  "loginRequired": "需要登录",
+  "signIn": "登录",
   "goblinModeGreeting": "呵呵，今天要解决什么问题呢？",
   "scrollToLatest": "滚动到最新的",
   "goalModeActive": "目标模式激活",

@@ -23,7 +23,11 @@ import { Composer } from "../../c-pattern/conversation/Composer";
 import { ConversationMinimap } from "../../c-pattern/conversation/ConversationMinimap";
 import { ConversationWorkspaceState, ConversationWorkspaceView } from "./ConversationWorkspaceView";
 import { CurrentGoal } from "../../c-pattern/conversation/CurrentGoal";
-import { buildUserTextInput, type ConversationViewItem, mergeConversationItems } from "../../c-pattern/conversation/conversation-model";
+import {
+  buildUserTextInput,
+  type ConversationViewItem,
+  mergeConversationItems,
+} from "../../c-pattern/conversation/conversation-model";
 import { QueuedMessages } from "../../c-pattern/conversation/QueuedMessages";
 
 const EMPTY_LIVE_ITEMS: LiveConversationItem[] = [];
@@ -299,6 +303,7 @@ export function ConversationWorkspace({
         <Composer
           threadId={threadId}
           cwd={workspacePath}
+          appServerConnected={events.connected ?? false}
           activeTurnId={liveThread?.activeTurnId ?? null}
           model={conversation.data.thread.model}
           reasoningEffort={conversation.data.thread.reasoningEffort}

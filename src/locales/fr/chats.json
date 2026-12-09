@@ -33,6 +33,8 @@
   "deletingAll": "Suppression de tout…",
   "deleteAllPermanently": "Tout supprimer définitivement",
   "letsGetStarted": "Commençons",
+  "loginRequired": "Connexion requise",
+  "signIn": "Se connecter",
   "goblinModeGreeting": "Hé, à quoi s'attaque-t-on aujourd'hui ?",
   "scrollToLatest": "Faites défiler jusqu'au dernier",
   "goalModeActive": "Mode objectif actif",

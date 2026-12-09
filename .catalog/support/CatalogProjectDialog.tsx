@@ -22,5 +22,5 @@ export function CatalogProjectDialog({ onClose, onCreated, onCreate, initialName
     metadata={metadata} setMetadata={setMetadata} nameValidationError={nameValidationError}
     setNameValidationError={setNameValidationError} rootSelectionError={rootSelectionError}
     setRootSelectionError={setRootSelectionError} handleSelectRoot={async () => setRoot("/workspace/example")}
-    handleSubmit={handleSubmit} isPending={false} isError={false} error={null} />;
+    handleSubmit={handleSubmit} canCreate isPending={false} isError={false} error={null} />;
 }

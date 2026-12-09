@@ -49,6 +49,7 @@ type ComposerProps = {
   onResolveUserInput?: (requestId: string | number, result: unknown) => Promise<void>;
   actions?: ComposerActions;
   cwd?: string | null;
+  appServerConnected?: boolean;
 };
 
 export function Composer(props: ComposerProps) {
@@ -72,6 +73,7 @@ function ComposerView({
   pendingUserInputRequests = [],
   onResolveUserInput,
   actions,
+  appServerConnected = true,
 }: ComposerProps & { actions: ComposerActions }) {
   const { t } = useTranslation("conversation");
 
@@ -130,7 +132,7 @@ function ComposerView({
     : null;
   const composerInputBlocked =
     pendingUserInputRequests.length > 0 && (!canAnswerFromComposer || Boolean(inputRequestBlockReason));
-  const composerDisabled = isPending || composerInputBlocked || loginRequired;
+  const composerDisabled = isPending || composerInputBlocked || loginRequired || !appServerConnected;
   const showSlashCommands = slashCommandInput !== null && !goalMode;
 
   const setSlashContext = useCallback(

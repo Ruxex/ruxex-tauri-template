@@ -15,11 +15,18 @@ import {
 } from "@/app-server/event-store";
 import { synchronizeAppServerQueries } from "@/app-server/event-query-sync";
 import { appServerQueryKeys } from "@/app-server/query-keys";
+import { useAppServerStatus } from "@/app-server/queries";
 import { isDesktopRuntime } from "@/app-server/runtime";
 import type { v2 } from "@/protocol";
 
 export function useAppServerEvents() {
   return useAppServerEventStore();
+}
+
+export function useAppServerConnected() {
+  const status = useAppServerStatus();
+  const events = useAppServerEvents();
+  return Boolean(status.data && events.connected);
 }
 
 export function useThreadActivity(threadId: string) {

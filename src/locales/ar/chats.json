@@ -33,6 +33,8 @@
   "deletingAll": "جارٍ حذف الكل...",
   "deleteAllPermanently": "حذف الكل بشكل دائم",
   "letsGetStarted": "هيا نبدأ",
+  "loginRequired": "تسجيل الدخول مطلوب",
+  "signIn": "تسجيل الدخول",
   "goblinModeGreeting": "هيه، ما الذي نتعامل معه اليوم؟",
   "scrollToLatest": "قم بالتمرير إلى أحدث",
   "goalModeActive": "وضع الهدف نشط",

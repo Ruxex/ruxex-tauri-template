@@ -5,7 +5,7 @@ import { FolderIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useProjectList } from "@/app-server/hooks";
+import { useAppServerConnected, useProjectList } from "@/app-server/hooks";
 import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { NewProjectDialog } from "@/components/c-pattern/projects/NewProjectDialog";
@@ -25,6 +25,7 @@ export function ProjectsPage() {
   ];
 
   const navigate = useNavigate();
+  const appServerConnected = useAppServerConnected();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [sortKey, setSortKey] = useState<ProjectSortKey>("position");
   const projects = useProjectList(
@@ -44,6 +45,7 @@ export function ProjectsPage() {
         <button
           aria-label={t("newProject")}
           className="btn btn-primary min-h-11 gap-2"
+          disabled={!appServerConnected}
           type="button"
           onClick={() => setIsCreateDialogOpen(true)}
         >
@@ -77,6 +79,7 @@ export function ProjectsPage() {
                 <button
                   aria-label={t("createProject")}
                   className="btn btn-sm btn-primary gap-1"
+                  disabled={!appServerConnected}
                   type="button"
                   onClick={() => setIsCreateDialogOpen(true)}
                 >

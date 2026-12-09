@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
-import { useCreateProject } from "@/app-server/hooks";
+import { useAppServerConnected, useCreateProject } from "@/app-server/hooks";
 import {
   DEFAULT_PROJECT_METADATA,
   type ProjectMetadata,
@@ -29,6 +29,7 @@ export function useNewProjectDialog({
   const { t } = useTranslation("projects");
 
   const navigate = useNavigate();
+  const canCreate = useAppServerConnected();
   const createProject = useCreateProject();
   const [name, setName] = useState(initialName);
   const [root, setRoot] = useState(initialRoot);
@@ -37,6 +38,7 @@ export function useNewProjectDialog({
   const [rootSelectionError, setRootSelectionError] = useState<string | null>(null);
 
   async function handleSelectRoot() {
+    if (!canCreate) return;
     setRootSelectionError(null);
     if (import.meta.env.VITE_E2E === "1") {
       const e2eHooks = window.__RUXEX_E2E__;
@@ -63,6 +65,7 @@ export function useNewProjectDialog({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canCreate) return;
     const projectName = name.trim();
     if (!projectName) {
       setNameValidationError(true);
@@ -103,6 +106,7 @@ export function useNewProjectDialog({
     setRootSelectionError,
     handleSelectRoot,
     handleSubmit,
+    canCreate,
     isPending: createProject.isPending,
     isError: createProject.isError,
     error: createProject.error,

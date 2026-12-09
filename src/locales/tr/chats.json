@@ -33,6 +33,8 @@
   "deletingAll": "Hepsi siliniyor…",
   "deleteAllPermanently": "Tümünü kalıcı olarak sil",
   "letsGetStarted": "Hadi başlayalım",
+  "loginRequired": "Oturum açmanız gerekiyor",
+  "signIn": "Oturum aç",
   "goblinModeGreeting": "Heh, bugün neyle uğraşıyoruz?",
   "scrollToLatest": "En son 'ya ilerleyin",
   "goalModeActive": "Hedef modu etkin",

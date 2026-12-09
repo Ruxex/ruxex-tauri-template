@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";
@@ -15,6 +15,7 @@ import {
   useProject,
   useSendMessage,
   useSetThreadGoal,
+  useAppServerConnected,
 } from "@/app-server/hooks";
 import type { v2 } from "@/protocol";
 import { ProjectSelector } from "@/components/b-control/chats/ProjectSelector";
@@ -76,11 +77,12 @@ function getNewChatInitialState(state: unknown) {
 }
 
 export function NewChatComposer(props: NewChatComposerProps) {
-  if (props.actions) return <NewChatComposerContent {...props} actions={props.actions} />;
+  if (props.actions) return <NewChatComposerContent {...props} actions={props.actions} appServerConnected />;
   return <ConnectedNewChatComposer {...props} />;
 }
 
 function ConnectedNewChatComposer(props: NewChatComposerProps) {
+  const appServerConnected = useAppServerConnected();
   const createThread = useCreateThread();
   const sendMessage = useSendMessage();
   const setGoal = useSetThreadGoal();
@@ -88,6 +90,7 @@ function ConnectedNewChatComposer(props: NewChatComposerProps) {
     <NewChatComposerContent
       {...props}
       actions={{ createWorkspace: createChatWorkspace, createThread, sendMessage, setGoal }}
+      appServerConnected={appServerConnected}
     />
   );
 }
@@ -96,7 +99,8 @@ function NewChatComposerContent({
   projectId,
   actions,
   renderProjectDialog,
-}: NewChatComposerProps & { actions: NewChatActions }) {
+  appServerConnected,
+}: NewChatComposerProps & { actions: NewChatActions; appServerConnected: boolean }) {
   const { t } = useTranslation("chats");
 
   const branding = useBranding();
@@ -180,6 +184,7 @@ function NewChatComposerContent({
       createThread.isPending ||
       sendMessage.isPending ||
       setGoal.isPending ||
+      !appServerConnected ||
       loginRequired
     ) {
       return;
@@ -309,7 +314,7 @@ function NewChatComposerContent({
   }
 
   const isPending = createThread.isPending || sendMessage.isPending || setGoal.isPending;
-  const composerDisabled = isPending || loginRequired || goblin.isLoading;
+  const composerDisabled = isPending || !appServerConnected || loginRequired || goblin.isLoading;
   const isProjectLoading = Boolean(selectedProjectId && project.isLoading);
   const error =
     workspaceError ??
@@ -323,9 +328,21 @@ function NewChatComposerContent({
   return (
     <div className="flex min-h-full flex-col">
       <div className="flex flex-1 items-center justify-center px-4 pb-8">
-        <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
-        </h1>
+        {loginRequired ? (
+          <div className="alert alert-warning w-fit max-w-xl items-center gap-4 px-6 py-5 shadow-sm" role="status">
+            <ExclamationTriangleIcon aria-hidden="true" className="size-9 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("loginRequired")}</h1>
+              <Link className="btn btn-warning btn-sm mt-3" to="/settings/account">
+                {t("signIn")}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+            {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
+          </h1>
+        )}
       </div>
       <div className="mx-auto w-full max-w-3xl">
         <div className="mb-1 w-fit max-w-full rounded-box border border-base-300 bg-base-100 px-2 py-0.5">
@@ -462,13 +479,6 @@ function NewChatComposerContent({
             >
               {tCommon("dropFilesHere")}
             </div>
-          )}
-          {loginRequired && (
-            <p className="mt-2 text-sm">
-              <Link className="link link-primary" to="/settings/account">
-                {t("signInToStartChatting")}
-              </Link>
-            </p>
           )}
           {error && (
             <p className="mt-2 text-sm text-error" role="alert">

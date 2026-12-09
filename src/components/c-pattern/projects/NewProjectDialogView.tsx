@@ -22,6 +22,7 @@ export function NewProjectDialogView({
   handleSelectRoot,
   handleSubmit,
   isPending,
+  canCreate,
   isError,
   error,
 }: ReturnType<typeof useNewProjectDialog> & { open: boolean; onClose: () => void }) {
@@ -37,80 +38,83 @@ export function NewProjectDialogView({
       titleId="new-project-title"
     >
       <form className="grid w-full gap-4" noValidate onSubmit={handleSubmit}>
-        <div className="form-control w-full">
-          <input
-            aria-label={t("projectName")}
-            aria-invalid={nameValidationError || undefined}
-            className="input input-bordered w-full"
-            id="new-project-name"
-            onChange={(event) => {
-              setName(event.target.value);
-              if (event.target.value.trim()) {
-                setNameValidationError(false);
-              }
-            }}
-            placeholder={t("projectName")}
-            required
-            value={name}
-          />
-          {nameValidationError && (
-            <p className="mt-1 text-xs text-error" role="alert">
-              {t("enterAProjectName")}
-            </p>
-          )}
-        </div>
-
-        <div className="form-control w-full">
-          <div className="flex min-w-0 w-full gap-2">
-            <button
-              aria-label={root ? t("selectedWorkspaceFolder", { path: root }) : t("selectWorkspaceFolder")}
-              className="btn min-h-11 min-w-0 flex-1 justify-start gap-2 overflow-hidden border-base-300 bg-base-100 font-normal hover:border-base-content/30 hover:bg-base-200"
-              title={root || t("selectWorkspaceFolder")}
-              type="button"
-              onClick={() => void handleSelectRoot()}
-            >
-              <FolderIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span
-                className={`min-w-0 flex-1 truncate text-left ${root ? "font-mono text-xs" : "text-base-content/65"}`}
-              >
-                {root || t("selectWorkspaceFolder")}
-              </span>
-            </button>
-            {root && (
-              <button
-                aria-label={t("clearWorkspaceFolder")}
-                className="btn btn-ghost btn-square min-h-11 shrink-0 text-error hover:bg-error/10"
-                title={t("clearWorkspaceFolder")}
-                type="button"
-                onClick={() => {
-                  setRoot("");
-                  setRootSelectionError(null);
-                }}
-              >
-                <XMarkIcon aria-hidden="true" className="size-4" />
-              </button>
+        <fieldset className="grid min-w-0 gap-4 border-0 p-0" disabled={!canCreate || isPending}>
+          <legend className="sr-only">{t("createAProject")}</legend>
+          <div className="form-control w-full">
+            <input
+              aria-label={t("projectName")}
+              aria-invalid={nameValidationError || undefined}
+              className="input input-bordered w-full"
+              id="new-project-name"
+              onChange={(event) => {
+                setName(event.target.value);
+                if (event.target.value.trim()) {
+                  setNameValidationError(false);
+                }
+              }}
+              placeholder={t("projectName")}
+              required
+              value={name}
+            />
+            {nameValidationError && (
+              <p className="mt-1 text-xs text-error" role="alert">
+                {t("enterAProjectName")}
+              </p>
             )}
           </div>
-          {rootSelectionError && (
-            <p className="mt-1 text-xs text-error" role="alert">
-              {t("selectFolderError", { error: rootSelectionError })}
-            </p>
-          )}
-        </div>
 
-        <ProjectMetadataFields value={metadata} onChange={setMetadata} />
+          <div className="form-control w-full">
+            <div className="flex min-w-0 w-full gap-2">
+              <button
+                aria-label={root ? t("selectedWorkspaceFolder", { path: root }) : t("selectWorkspaceFolder")}
+                className="btn min-h-11 min-w-0 flex-1 justify-start gap-2 overflow-hidden border-base-300 bg-base-100 font-normal hover:border-base-content/30 hover:bg-base-200"
+                title={root || t("selectWorkspaceFolder")}
+                type="button"
+                onClick={() => void handleSelectRoot()}
+              >
+                <FolderIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span
+                  className={`min-w-0 flex-1 truncate text-left ${root ? "font-mono text-xs" : "text-base-content/65"}`}
+                >
+                  {root || t("selectWorkspaceFolder")}
+                </span>
+              </button>
+              {root && (
+                <button
+                  aria-label={t("clearWorkspaceFolder")}
+                  className="btn btn-ghost btn-square min-h-11 shrink-0 text-error hover:bg-error/10"
+                  title={t("clearWorkspaceFolder")}
+                  type="button"
+                  onClick={() => {
+                    setRoot("");
+                    setRootSelectionError(null);
+                  }}
+                >
+                  <XMarkIcon aria-hidden="true" className="size-4" />
+                </button>
+              )}
+            </div>
+            {rootSelectionError && (
+              <p className="mt-1 text-xs text-error" role="alert">
+                {t("selectFolderError", { error: rootSelectionError })}
+              </p>
+            )}
+          </div>
 
-        <DialogFooter>
-          <button
-            aria-label={t("createProject")}
-            className="btn btn-primary min-h-11 whitespace-nowrap"
-            disabled={isPending}
-            type="submit"
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {isPending ? t("creating") : t("createProject")}
-          </button>
-        </DialogFooter>
+          <ProjectMetadataFields value={metadata} onChange={setMetadata} />
+
+          <DialogFooter>
+            <button
+              aria-label={t("createProject")}
+              className="btn btn-primary min-h-11 whitespace-nowrap"
+              disabled={!canCreate || isPending}
+              type="submit"
+            >
+              <PlusIcon aria-hidden="true" className="size-4" />
+              {isPending ? t("creating") : t("createProject")}
+            </button>
+          </DialogFooter>
+        </fieldset>
         {isError && (
           <p className="text-sm text-error" role="alert">
             {t("createError", {

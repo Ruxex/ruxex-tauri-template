@@ -33,6 +33,8 @@
   "deletingAll": "모두 삭제 중…",
   "deleteAllPermanently": "모두 영구 삭제",
   "letsGetStarted": "시작하자",
+  "loginRequired": "로그인이 필요합니다",
+  "signIn": "로그인",
   "goblinModeGreeting": "에, 오늘 우리가 다룰 내용은 무엇입니까?",
   "scrollToLatest": "최신 로 스크롤",
   "goalModeActive": "목표 모드 활성화",

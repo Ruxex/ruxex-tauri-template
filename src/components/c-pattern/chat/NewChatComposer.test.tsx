@@ -40,6 +40,7 @@ vi.mock("@/app/branding-context", () => ({
 }));
 
 vi.mock("@/app-server/hooks", () => ({
+  useAppServerConnected: () => true,
   useAccount: () => ({ data: { authStatus: "authenticated" } }),
   useCollaborationModes: () => ({ data: { data: [] } }),
   useCreateThread: () => ({

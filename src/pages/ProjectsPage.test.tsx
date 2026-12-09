@@ -10,7 +10,11 @@ const useProjectList = vi.hoisted(() => vi.fn());
 const useCreateProject = vi.hoisted(() => vi.fn());
 const open = vi.hoisted(() => vi.fn());
 
-vi.mock("@/app-server/hooks", () => ({ useCreateProject, useProjectList }));
+vi.mock("@/app-server/hooks", () => ({
+  useAppServerConnected: () => true,
+  useCreateProject,
+  useProjectList,
+}));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open }));
 
 function LocationProbe() {
