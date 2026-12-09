@@ -79,4 +79,31 @@ describe("ChatSearchBox", () => {
     });
     expect(screen.getByRole("link", { name: /Fix the compiler/ })).toBeTruthy();
   });
+
+  it("shows an empty result when a search finishes without matches", async () => {
+    useThreadSearch.mockReturnValue({ data: { data: [] }, isError: false, isLoading: false });
+    const { ChatSearchBox } = await import("./ChatSearchBox");
+    render(
+      <MemoryRouter>
+        <ChatSearchBox initialSearchTerm="missing" onSelect={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/No matching chats/i)).toBeTruthy();
+  });
+
+  it("shows a search failure", async () => {
+    useThreadSearch.mockReturnValue({
+      data: undefined,
+      isError: true,
+      isLoading: false,
+      error: new Error("Search failed"),
+    });
+    const { ChatSearchBox } = await import("./ChatSearchBox");
+    render(
+      <MemoryRouter>
+        <ChatSearchBox initialSearchTerm="compiler" onSelect={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Error: Search failed")).toBeTruthy();
+  });
 });

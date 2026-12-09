@@ -1,12 +1,9 @@
-import { useTranslation } from "react-i18next";
-import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 import { useThreadReadState } from "@/app/thread-read-state";
 import { activeThreadListParams, useArchiveThread, useThreadActivity, useThreadList } from "@/app-server/hooks";
 import { projectThreadListParams } from "@/app-server/hooks/useProjects";
 import type { v2 } from "@/protocol";
-import { ChatListItem } from "@/components/composite/chats/ChatListItem";
 import { chatStatusFromThreadStatus } from "@/components/composite/chats/chat-status";
-import { EmptyState, ErrorState } from "@/components/base/common/AsyncState";
+import { ThreadListRowView, ThreadListView } from "./ThreadListView";
 
 type ThreadListProps = {
   projectId?: string;
@@ -24,45 +21,17 @@ type ThreadListThread = {
 };
 
 export function ThreadList({ projectId, selectedThreadId, onSelect }: ThreadListProps) {
-  const { t } = useTranslation("navigation");
   const threads = useThreadList(projectId ? projectThreadListParams(projectId) : activeThreadListParams());
   const archiveThread = useArchiveThread();
-  if (threads.isLoading) {
-    return <span className="loading loading-spinner loading-sm" />;
-  }
-  if (threads.isError) {
-    return (
-      <ErrorState
-        compact
-        action={
-          <button
-            className="btn btn-xs"
-            disabled={threads.isFetching}
-            onClick={() => void threads.refetch()}
-            type="button"
-          >
-            {threads.isFetching ? t("navigation:retrying") : t("navigation:retry")}
-          </button>
-        }
-      >
-        {t("navigation:unableToLoadChats")}
-      </ErrorState>
-    );
-  }
-  if (!threads.data?.data.length) {
-    return (
-      <EmptyState
-        compact
-        description={t("navigation:emptyChatsHint")}
-        icon={ChatBubbleLeftRightIcon}
-        title={t("navigation:noChatsYet")}
-      />
-    );
-  }
-
   return (
-    <ul className="menu w-full gap-0 p-0">
-      {threads.data.data.map((thread) => (
+    <ThreadListView
+      isLoading={threads.isLoading}
+      isError={threads.isError}
+      isFetching={threads.isFetching}
+      isEmpty={!threads.data?.data.length}
+      onRetry={() => void threads.refetch()}
+    >
+      {threads.data?.data.map((thread) => (
         <ThreadListRow
           key={thread.id}
           onClick={onSelect}
@@ -72,7 +41,7 @@ export function ThreadList({ projectId, selectedThreadId, onSelect }: ThreadList
           thread={thread}
         />
       ))}
-    </ul>
+    </ThreadListView>
   );
 }
 
@@ -93,16 +62,14 @@ function ThreadListRow({
   const { isThreadUnread } = useThreadReadState();
 
   return (
-    <li>
-      <ChatListItem
-        selected={selected}
-        status={chatStatusFromThreadStatus(thread.status, activity.status, activity.waitingForRequest)}
-        thread={thread}
-        unread={isThreadUnread(thread.id, thread.updatedAt)}
-        onClick={onClick}
-        onArchive={onArchive}
-        isArchiving={isArchiving}
-      />
-    </li>
+    <ThreadListRowView
+      selected={selected}
+      status={chatStatusFromThreadStatus(thread.status, activity.status, activity.waitingForRequest)}
+      thread={thread}
+      unread={isThreadUnread(thread.id, thread.updatedAt)}
+      onClick={onClick}
+      onArchive={onArchive}
+      isArchiving={isArchiving}
+    />
   );
 }

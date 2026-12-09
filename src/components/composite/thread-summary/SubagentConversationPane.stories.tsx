@@ -1,15 +1,44 @@
 import type { Story } from "@ruxex/component-catalog";
-
-import { CatalogQueryProvider } from "../../../../.catalog/support/catalog-providers";
-import { appServerQueryKeys } from "@/app-server/query-keys";
-import { SubagentConversationPane } from "./SubagentConversationPane";
+import { useState } from "react";
+import { SubagentConversationPaneView } from "./SubagentConversationPaneView";
 
 export default { title: "Composite / Thread Summary / Subagent Conversation Pane" };
 
 export const Loading: Story = () => (
-  <CatalogQueryProvider seeds={[{ queryKey: appServerQueryKeys.status, data: null }]}>
+  <div className="h-96 border border-base-300 bg-base-100">
+    <SubagentConversationPaneView state="loading" />
+  </div>
+);
+
+export const Failed: Story = () => {
+  const [retrying, setRetrying] = useState(false);
+  return (
     <div className="h-96 border border-base-300 bg-base-100">
-      <SubagentConversationPane threadId="subagent-catalog" />
+      <SubagentConversationPaneView state="error" retrying={retrying} onRetry={() => setRetrying(true)} />
     </div>
-  </CatalogQueryProvider>
+  );
+};
+
+export const Conversation: Story = () => (
+  <div className="h-96 border border-base-300 bg-base-100">
+    <SubagentConversationPaneView
+      state="ready"
+      timeline={{
+        connected: true,
+        items: [
+          {
+            id: "subagent-message",
+            turnId: "turn-catalog",
+            type: "agentMessage",
+            category: "message",
+            title: "Assistant",
+            text: "I reviewed the component states and found no regressions.",
+          },
+        ],
+        pendingRequests: [],
+        onResolve: async () => {},
+        onReject: async () => {},
+      }}
+    />
+  </div>
 );

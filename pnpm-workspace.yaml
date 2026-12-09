@@ -4,6 +4,7 @@ packages:
 injectWorkspacePackages: true
 
 allowBuilds:
+  '@ruxex/component-catalog@https://codeload.github.com/Ruxex/ruxex-catalog/tar.gz/4f187eaf125a5bdf9dfb235a979d95a59e49734a': true
   '@swc/core': true
   edgedriver: false
   esbuild: true

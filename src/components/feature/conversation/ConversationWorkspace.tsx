@@ -1,9 +1,8 @@
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
 import { useConversationWorkspaceIntegrations } from "@/app/useConversationWorkspaceIntegrations";
-import { rejectServerRequestWithMessage, resolveServerRequest } from "@/app-server/api";
+import { useServerRequestActions } from "@/app/useServerRequestActions";
 import type { LiveConversationItem } from "@/app-server/event-reducer";
 import { clearThreadLiveItems } from "@/app-server/event-store";
 import {
@@ -22,6 +21,7 @@ import { ThreadSummaryPanel } from "@/components/composite/thread-summary/Thread
 import { useGitDiffSummary } from "@/platform/git-diff";
 import { Composer } from "./Composer";
 import { ConversationMinimap } from "./ConversationMinimap";
+import { ConversationWorkspaceState, ConversationWorkspaceView } from "./ConversationWorkspaceView";
 import { CurrentGoal } from "./CurrentGoal";
 import { buildUserTextInput, type ConversationViewItem, mergeConversationItems } from "./conversation-model";
 import { QueuedMessages } from "./QueuedMessages";
@@ -229,38 +229,18 @@ export function ConversationWorkspace({
     ],
   );
 
-  const handleResolve = useCallback(async (requestId: string | number, result: unknown) => {
-    await resolveServerRequest(requestId, result);
-  }, []);
-
-  const handleReject = useCallback(async (requestId: string | number, message: string) => {
-    await rejectServerRequestWithMessage(requestId, message);
-  }, []);
+  const { resolve: handleResolve, reject: handleReject } = useServerRequestActions();
 
   if (conversation.isLoading || conversation.isPending) {
-    return (
-      <div className="flex min-h-full items-center justify-center">
-        <span className="loading loading-spinner loading-lg" />
-      </div>
-    );
+    return <ConversationWorkspaceState state="loading" />;
   }
   if (conversation.isError || !conversation.data) {
     return (
-      <div
-        aria-busy={conversation.isFetching}
-        className="alert alert-error flex flex-wrap items-center justify-between gap-3"
-        role="alert"
-      >
-        <p>{t("unableToLoadThisConversationCheckYourConnectionAndTryAgain")}</p>
-        <button
-          className="btn btn-sm"
-          disabled={conversation.isFetching}
-          onClick={() => void conversation.resync().catch(() => undefined)}
-          type="button"
-        >
-          {conversation.isFetching ? t("retrying") : t("retry")}
-        </button>
-      </div>
+      <ConversationWorkspaceState
+        state="error"
+        retrying={conversation.isFetching}
+        onRetry={() => void conversation.resync().catch(() => undefined)}
+      />
     );
   }
 
@@ -274,28 +254,25 @@ export function ConversationWorkspace({
   const hasMinimap = items.some((item) => item.type === "userMessage");
   const gitDiff = gitDiffQuery.data ?? null;
   return (
-    <div
-      className="chat-workspace mx-auto grid min-h-full w-full justify-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6"
-      data-has-minimap={hasMinimap}
-      data-testid="chat-workspace"
-    >
-      {hasMinimap && (
-        /* Left column: minimap column; this component is the minimap. */
-        <ConversationMinimap items={items} timelineRef={timelineRef} />
-      )}
-      {/* Center column: main chat column. */}
-      <div className="chat-main-column flex w-full min-w-0 max-w-[53rem] justify-self-center self-stretch flex-col gap-4">
-        {turnError && (
-          <p className="alert alert-error" role="alert">
-            <span>{t("turnError", { error: turnError.message })}</span>
-            {turnError.additionalDetails && <span>{turnError.additionalDetails}</span>}
-          </p>
-        )}
-        {editError && (
-          <p className="alert alert-error" role="alert">
-            {t("editError", { error: editError.message })}
-          </p>
-        )}
+    <ConversationWorkspaceView
+      hasMinimap={hasMinimap}
+      minimap={<ConversationMinimap items={items} timelineRef={timelineRef} />}
+      alerts={
+        <>
+          {turnError && (
+            <p className="alert alert-error" role="alert">
+              <span>{t("turnError", { error: turnError.message })}</span>
+              {turnError.additionalDetails && <span>{turnError.additionalDetails}</span>}
+            </p>
+          )}
+          {editError && (
+            <p className="alert alert-error" role="alert">
+              {t("editError", { error: editError.message })}
+            </p>
+          )}
+        </>
+      }
+      timeline={
         <ChatActivityTimeline
           key={threadId}
           connected={events.connected ?? true}
@@ -315,60 +292,47 @@ export function ConversationWorkspace({
           workingStartedAt={workingStartedAt}
           completedTurn={completedTurn}
         />
-        <div className="relative sticky bottom-0 z-10 mt-auto shrink-0 bg-base-200 pt-3 pb-2">
-          <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex justify-center">
-            <button
-              aria-hidden={isAtBottom}
-              aria-label={t("scrollToLatest", { ns: "chats" })}
-              className={`btn btn-circle btn-sm pointer-events-auto border border-base-300 bg-base-100 text-base-content shadow-lg transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:translate-y-0 ${
-                isAtBottom ? "pointer-events-none translate-y-2 opacity-0" : "translate-y-0 opacity-100"
-              }`}
-              disabled={isAtBottom}
-              onClick={scrollToBottom}
-              tabIndex={isAtBottom ? -1 : 0}
-              title={t("scrollToLatest", { ns: "chats" })}
-              type="button"
-            >
-              <ChevronDownIcon aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-          <CurrentGoal threadId={threadId} />
-          <QueuedMessages threadId={threadId} />
-          <Composer
-            threadId={threadId}
-            activeTurnId={liveThread?.activeTurnId ?? null}
-            model={conversation.data.thread.model}
-            reasoningEffort={conversation.data.thread.reasoningEffort}
-            pendingUserInputRequests={pendingUserInputRequests}
-            onResolveUserInput={handleResolve}
-          />
-        </div>
-      </div>
-      {/* Right column: thread summary column; this component is the thread summary panel. */}
-      <ThreadSummaryPanel
-        threadId={threadId}
-        workspacePath={workspacePath}
-        branch={integrations.branch}
-        githubLinks={integrations.githubLinks}
-        onOpenGitHubLink={integrations.openGitHubLink}
-        gitDiff={gitDiff}
-        onReviewGitDiff={() => {
-          if (workspacePath) {
-            onOpenThreadDiff?.({ threadId, workspace: workspacePath });
+      }
+      goal={<CurrentGoal threadId={threadId} />}
+      queue={<QueuedMessages threadId={threadId} />}
+      composer={
+        <Composer
+          threadId={threadId}
+          activeTurnId={liveThread?.activeTurnId ?? null}
+          model={conversation.data.thread.model}
+          reasoningEffort={conversation.data.thread.reasoningEffort}
+          pendingUserInputRequests={pendingUserInputRequests}
+          onResolveUserInput={handleResolve}
+        />
+      }
+      summary={
+        <ThreadSummaryPanel
+          threadId={threadId}
+          workspacePath={workspacePath}
+          branch={integrations.branch}
+          githubLinks={integrations.githubLinks}
+          onOpenGitHubLink={integrations.openGitHubLink}
+          gitDiff={gitDiff}
+          onReviewGitDiff={() => {
+            if (workspacePath) {
+              onOpenThreadDiff?.({ threadId, workspace: workspacePath });
+            }
+          }}
+          onOpenTerminal={() =>
+            onOpenThreadTerminal?.({
+              threadId,
+              cwd: workspacePath ?? null,
+            })
           }
-        }}
-        onOpenTerminal={() =>
-          onOpenThreadTerminal?.({
-            threadId,
-            cwd: workspacePath ?? null,
-          })
-        }
-        onOpenSubagent={onOpenSubagent}
-        onOpenWorkspace={integrations.openFolder}
-        onOpenEditor={integrations.openEditor}
-        tokenUsage={tokenUsage}
-        subagents={subagents}
-      />
-    </div>
+          onOpenSubagent={onOpenSubagent}
+          onOpenWorkspace={integrations.openFolder}
+          onOpenEditor={integrations.openEditor}
+          tokenUsage={tokenUsage}
+          subagents={subagents}
+        />
+      }
+      isAtBottom={isAtBottom}
+      onScrollToBottom={scrollToBottom}
+    />
   );
 }

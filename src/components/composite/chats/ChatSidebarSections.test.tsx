@@ -28,6 +28,25 @@ vi.mock("@/app/thread-read-state", () => ({ useThreadReadState }));
 describe("ChatSidebarSections", () => {
   afterEach(cleanup);
 
+  it("uses distinct disclosure IDs when two sidebars are rendered", async () => {
+    useProjectList.mockReturnValue({
+      data: { data: [{ id: "project-1", name: "Project Alpha" }] },
+      isError: false,
+      isLoading: false,
+    });
+    useThreadList.mockReturnValue({ data: { data: [] }, isLoading: false, isError: false });
+    useArchiveThread.mockReturnValue({ isPending: false, mutateAsync: vi.fn() });
+    const { ChatSidebarSections } = await import("./ChatSidebarSections");
+    const { container } = render(
+      <MemoryRouter>
+        <ChatSidebarSections onClose={vi.fn()} />
+        <ChatSidebarSections onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+    const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("orders chat navigation without a Settings link", async () => {
     activeThreadListParams.mockReturnValue({
       archived: false,

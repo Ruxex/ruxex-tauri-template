@@ -497,6 +497,25 @@ describe("Composer", () => {
     expect(screen.getByRole("textbox")).toBeTruthy();
   });
 
+  it("submits through supplied actions without invoking the app server", async () => {
+    const { Composer } = await import("./Composer");
+    const submit = vi.fn().mockResolvedValue(undefined);
+    const actions = {
+      isPending: false,
+      error: null,
+      submit,
+      archive: vi.fn(),
+      compact: vi.fn(),
+      interrupt: vi.fn(),
+      updateSettings: vi.fn(),
+    };
+    render(<Composer threadId="catalog-thread" activeTurnId={null} actions={actions} />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Preview message" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    expect(sendMutation).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Archive", archiveMutation],
     ["Compact", compactMutation],

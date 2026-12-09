@@ -10,10 +10,18 @@ const useProject = vi.hoisted(() => vi.fn());
 const useThreadReadState = vi.hoisted(() => vi.fn());
 const markThreadRead = vi.hoisted(() => vi.fn());
 const projectSidebarProps = vi.hoisted(() => vi.fn());
+const readTerminalSessionTimeout = vi.hoisted(() => vi.fn().mockResolvedValue("24h"));
 
 vi.mock("@/app/ui-preferences", () => ({ useUiPreferences }));
 vi.mock("@/app/thread-read-state", () => ({ useThreadReadState }));
 vi.mock("@/app-server/hooks", () => ({ useProject, useThread }));
+vi.mock("@/platform/terminal", () => ({
+  DEFAULT_TERMINAL_SESSION_TIMEOUT: "24h",
+  readTerminalSessionTimeout,
+  setTerminalSessionIdleTimeout: vi.fn(),
+  terminalSessionTimeoutMs: vi.fn(() => 86_400_000),
+  closeManagedTerminalSession: vi.fn(),
+}));
 vi.mock("@/components/feature/sidebar/ProjectSidebar", () => ({
   ProjectSidebar: (props: Record<string, unknown>) => {
     projectSidebarProps(props);
@@ -105,6 +113,50 @@ describe("AppLayout", () => {
     useThreadReadState.mockReturnValue({ markThreadRead });
     markThreadRead.mockReset();
     projectSidebarProps.mockReset();
+    readTerminalSessionTimeout.mockClear();
+  });
+
+  it("does not read native terminal settings in a browser runtime", () => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppLayout />
+      </MemoryRouter>,
+    );
+
+    expect(readTerminalSessionTimeout).not.toHaveBeenCalled();
+  });
+
+  it("lets browser previews render terminal content without mounting the native terminal", () => {
+    useUiPreferences.mockReturnValue({
+      preferences: { sidebarCollapsed: false },
+      update: vi.fn(),
+    });
+    const renderTerminalPane = vi.fn((tab: { id: string; cwd: string | null }) => (
+      <div data-testid="catalog-terminal">{tab.cwd}</div>
+    ));
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route
+            path="/"
+            element={<AppLayout renderTerminalPane={renderTerminalPane} />}
+          >
+            <Route index element={<ThreadSummaryActions />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open thread terminal" }));
+
+    expect(screen.getByTestId("catalog-terminal").textContent).toBe("/repo");
+    expect(renderTerminalPane).toHaveBeenCalledWith(expect.objectContaining({ cwd: "/repo" }));
   });
 
   it("does not render the removed context drawer", () => {

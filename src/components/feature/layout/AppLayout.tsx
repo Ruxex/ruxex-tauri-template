@@ -1,5 +1,5 @@
 import { ArrowsRightLeftIcon, CommandLineIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePanelRef } from "react-resizable-panels";
 import { Outlet, useLocation, useParams } from "react-router-dom";
@@ -8,6 +8,7 @@ import { i18n } from "@/app/i18n";
 import { useThreadReadState } from "@/app/thread-read-state";
 import { useUiPreferences } from "@/app/ui-preferences";
 import { useProject, useThread } from "@/app-server/hooks";
+import { isDesktopRuntime } from "@/app-server/runtime";
 import { handleTabListKeyDown } from "@/components/base/common/tab-keyboard";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/base/ui/resizable";
 import { GitDiffReviewPane, type GitDiffReviewTarget } from "@/components/composite/git-diff/GitDiffReviewPane";
@@ -76,7 +77,17 @@ function terminalTabLabel(cwd: string | null) {
   return i18n.t("navigation:terminalTab", { directory: workingDirectory });
 }
 
-export function AppLayout() {
+type AppLayoutProps = {
+  renderGitDiffPane?: (target: GitDiffReviewTarget) => ReactNode;
+  renderTerminalPane?: (tab: { id: string; cwd: string | null }) => ReactNode;
+  renderSubagentPane?: (tab: { threadId: string }) => ReactNode;
+};
+
+export function AppLayout({
+  renderGitDiffPane = (target) => <GitDiffReviewPane isOpen target={target} />,
+  renderTerminalPane = (tab) => <TerminalPane tabId={tab.id} cwd={tab.cwd} />,
+  renderSubagentPane = (tab) => <SubagentConversationPane threadId={tab.threadId} />,
+}: AppLayoutProps = {}) {
   const { t } = useTranslation("navigation");
   const location = useLocation();
   const { projectId, threadId } = useParams<{
@@ -244,6 +255,8 @@ export function AppLayout() {
   }, [terminalSessionTimeout]);
 
   useEffect(() => {
+    if (!isDesktopRuntime) return;
+
     let active = true;
     void readTerminalSessionTimeout()
       .then((timeout) => {
@@ -550,11 +563,9 @@ export function AppLayout() {
                         key={tab.id}
                         role="tabpanel"
                       >
-                        {selected && tab.kind === "git-diff" && <GitDiffReviewPane isOpen target={tab.target} />}
-                        {selected && tab.kind === "terminal" && <TerminalPane tabId={tab.id} cwd={tab.cwd} />}
-                        {selected && tab.kind === "subagent-chat" && (
-                          <SubagentConversationPane threadId={tab.threadId} />
-                        )}
+                        {selected && tab.kind === "git-diff" && renderGitDiffPane(tab.target)}
+                        {selected && tab.kind === "terminal" && renderTerminalPane(tab)}
+                        {selected && tab.kind === "subagent-chat" && renderSubagentPane(tab)}
                       </div>
                     );
                   })

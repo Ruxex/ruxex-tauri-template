@@ -119,4 +119,17 @@ describe("SubagentsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "openSubagent:Completed helper" }));
     expect(onSelect).toHaveBeenCalledWith("child-2");
   });
+
+  it("gives each rendered group its own accessible label", () => {
+    state.childThreads.data.data = [childThread()];
+    const { container } = render(
+      <>
+        <SubagentsSection onSelect={vi.fn()} parentThreadId="parent-1" selectedThreadId={null} />
+        <SubagentsSection onSelect={vi.fn()} parentThreadId="parent-2" selectedThreadId={null} />
+      </>,
+    );
+    const sections = [...container.querySelectorAll("section[aria-labelledby]")];
+    const labels = sections.map((section) => section.getAttribute("aria-labelledby"));
+    expect(new Set(labels).size).toBe(labels.length);
+  });
 });

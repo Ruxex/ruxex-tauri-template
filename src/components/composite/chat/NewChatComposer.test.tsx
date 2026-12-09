@@ -170,6 +170,31 @@ describe("NewChatComposer", () => {
     setGoalMutation.mockResolvedValue({});
   });
 
+  it("uses injected actions for a browser-only new-chat example", async () => {
+    const { NewChatComposer } = await import("./NewChatComposer");
+    const createWorkspace = vi.fn().mockResolvedValue("/demo");
+    const start = vi.fn().mockResolvedValue({ thread: { id: "demo-thread" }, model: "demo", reasoningEffort: null });
+    const send = vi.fn().mockResolvedValue(undefined);
+    const noop = vi.fn().mockResolvedValue(undefined);
+    render(
+      <NewChatComposer
+        actions={{
+          createWorkspace,
+          createThread: { mutateAsync: start, isPending: false, error: null },
+          sendMessage: { mutateAsync: send, isPending: false, error: null },
+          setGoal: { mutateAsync: noop, isPending: false, error: null },
+        }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Test message" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(createWorkspace).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledOnce();
+    expect(createThreadMutation).not.toHaveBeenCalled();
+    expect(sendMessageMutation).not.toHaveBeenCalled();
+  });
+
   it("includes projects beyond the first API page in the project selector", async () => {
     const { NewChatComposer } = await import("./NewChatComposer");
 

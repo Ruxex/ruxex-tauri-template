@@ -2,13 +2,14 @@ import type { Story } from "@ruxex/component-catalog";
 
 import { appServerQueryKeys } from "@/app-server/query-keys";
 import { CatalogQueryProvider, CatalogSurface } from "../../../../.catalog/support/catalog-providers";
+import { catalogComposerActions } from "../../../../.catalog/support/composer-actions";
 import { Composer } from "./Composer";
 
 export default { title: "Feature / Conversation / Composer" };
 
 export const Empty: Story = () => (
   <CatalogSurface>
-    <Composer activeTurnId={null} threadId="thread-catalog" />
+    <Composer activeTurnId={null} threadId="thread-catalog" actions={catalogComposerActions} />
   </CatalogSurface>
 );
 
@@ -18,6 +19,7 @@ export const WithInitialMessage: Story = () => (
       activeTurnId={null}
       initialMessage="Please review the current component catalog."
       threadId="thread-catalog"
+      actions={catalogComposerActions}
     />
   </CatalogSurface>
 );
@@ -50,7 +52,12 @@ export const WithSkillPalette: Story = () => (
     ]}
   >
     <CatalogSurface>
-      <Composer activeTurnId={null} initialMessage="/review Check the current changes" threadId="thread-catalog" />
+      <Composer
+        activeTurnId={null}
+        initialMessage="/review Check the current changes"
+        threadId="thread-catalog"
+        actions={catalogComposerActions}
+      />
     </CatalogSurface>
   </CatalogQueryProvider>
 );

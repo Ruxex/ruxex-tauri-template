@@ -1,10 +1,10 @@
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding } from "@/app/branding-context";
-import { rejectServerRequestWithMessage, resolveServerRequest } from "@/app-server/api";
+import { useServerRequestActions } from "@/app/useServerRequestActions";
 import { useAppServerEvents, useRetainThreadState, useThreadConversation } from "@/app-server/hooks";
-import { ChatActivityTimeline } from "@/components/composite/chats/ChatActivityTimeline";
 import { mergeConversationItems } from "@/components/feature/conversation/conversation-model";
+import { SubagentConversationPaneView } from "./SubagentConversationPaneView";
 
 export function SubagentConversationPane({ threadId }: { threadId: string }) {
   const { t } = useTranslation("conversation");
@@ -29,38 +29,19 @@ export function SubagentConversationPane({ threadId }: { threadId: string }) {
     () => Object.values(events.pendingServerRequests).filter((request) => request.threadId === threadId),
     [events.pendingServerRequests, threadId],
   );
-  const onResolve = useCallback(
-    (requestId: string | number, result: unknown) => resolveServerRequest(requestId, result),
-    [],
-  );
-  const onReject = useCallback(
-    (requestId: string | number, message: string) => rejectServerRequestWithMessage(requestId, message),
-    [],
-  );
+  const { resolve: onResolve, reject: onReject } = useServerRequestActions();
 
   if (conversation.isLoading || conversation.isPending) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-base-content/60">
-        {t("loadingSubagent")}
-      </div>
-    );
+    return <SubagentConversationPaneView state="loading" />;
   }
 
   if (conversation.isError || !conversation.data) {
     return (
-      <div className="p-4">
-        <div className="alert alert-error" role="alert">
-          <span>{t("unableToLoadThisSubagent")}</span>
-          <button
-            className="btn btn-sm"
-            disabled={conversation.isFetching}
-            onClick={() => void conversation.resync().catch(() => undefined)}
-            type="button"
-          >
-            {conversation.isFetching ? t("retrying") : t("retry")}
-          </button>
-        </div>
-      </div>
+      <SubagentConversationPaneView
+        state="error"
+        retrying={conversation.isFetching}
+        onRetry={() => void conversation.resync().catch(() => undefined)}
+      />
     );
   }
 
@@ -75,19 +56,20 @@ export function SubagentConversationPane({ threadId }: { threadId: string }) {
     : null;
 
   return (
-    <div className="h-full min-h-full overflow-y-auto overscroll-contain" data-conversation-scroll="true">
-      <ChatActivityTimeline
-        connected={events.connected}
-        completedTurn={completedTurn}
-        items={items}
-        liveStatus={liveStatus}
-        onReject={(requestId, message) => onReject(requestId, message)}
-        onResolve={(requestId, result) => onResolve(requestId, result)}
-        pendingRequests={pendingRequests}
-        turns={turns}
-        workingStartedAt={workingStartedAt}
-        workingTurnId={workingTurnId}
-      />
-    </div>
+    <SubagentConversationPaneView
+      state="ready"
+      timeline={{
+        connected: events.connected,
+        completedTurn,
+        items,
+        liveStatus,
+        onReject,
+        onResolve,
+        pendingRequests,
+        turns,
+        workingStartedAt,
+        workingTurnId,
+      }}
+    />
   );
 }

@@ -437,11 +437,26 @@ describe("ConversationWorkspace", () => {
 
     const { container } = renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
 
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
     const loadingWrapper = container.firstElementChild;
     expect(loadingWrapper?.className.split(/\s+/)).toEqual(
       expect.arrayContaining(["flex", "min-h-full", "items-center", "justify-center"]),
     );
     expect(container.querySelector(".loading-spinner")?.className).toContain("loading-lg");
+  });
+
+  it("retries when the conversation could not be loaded", async () => {
+    const { ConversationWorkspace } = await import("./ConversationWorkspace");
+    useThreadConversation.mockReturnValueOnce({
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      resync,
+      data: null,
+    });
+    renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(resync).toHaveBeenCalledOnce();
   });
 
   it("keeps showing loading while conversation recovery is pending", async () => {

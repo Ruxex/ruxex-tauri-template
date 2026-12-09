@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";
 import { useGoblinSettings } from "@/app/goblin-mode";
@@ -40,8 +40,27 @@ import { useComposerPermission } from "@/components/feature/conversation/useComp
 import { useComposerSkills } from "@/components/feature/conversation/useComposerSkills";
 import { NewProjectDialog } from "@/components/composite/projects/NewProjectDialog";
 
+type MutationAction<Params, Result> = {
+  isPending: boolean;
+  error: Error | null;
+  mutateAsync: (params: Params) => Promise<Result>;
+};
+export type NewChatActions = {
+  createWorkspace: () => Promise<string>;
+  createThread: MutationAction<
+    v2.ThreadStartParams,
+    Pick<v2.ThreadStartResponse, "model" | "reasoningEffort"> & {
+      thread: { id: string };
+      goblinMode?: boolean;
+    }
+  >;
+  sendMessage: MutationAction<v2.TurnStartParams, unknown>;
+  setGoal: MutationAction<v2.ThreadGoalSetParams, unknown>;
+};
 type NewChatComposerProps = {
   projectId?: string;
+  actions?: NewChatActions;
+  renderProjectDialog?: (onClose: () => void, onCreated: (id: string) => void) => ReactNode;
 };
 
 function getNewChatInitialState(state: unknown) {
@@ -54,7 +73,28 @@ function getNewChatInitialState(state: unknown) {
   };
 }
 
-export function NewChatComposer({ projectId }: NewChatComposerProps) {
+export function NewChatComposer(props: NewChatComposerProps) {
+  if (props.actions) return <NewChatComposerContent {...props} actions={props.actions} />;
+  return <ConnectedNewChatComposer {...props} />;
+}
+
+function ConnectedNewChatComposer(props: NewChatComposerProps) {
+  const createThread = useCreateThread();
+  const sendMessage = useSendMessage();
+  const setGoal = useSetThreadGoal();
+  return (
+    <NewChatComposerContent
+      {...props}
+      actions={{ createWorkspace: createChatWorkspace, createThread, sendMessage, setGoal }}
+    />
+  );
+}
+
+function NewChatComposerContent({
+  projectId,
+  actions,
+  renderProjectDialog,
+}: NewChatComposerProps & { actions: NewChatActions }) {
   const { t } = useTranslation("chats");
 
   const branding = useBranding();
@@ -84,9 +124,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
   const editorRef = useRef<HTMLElement>(null);
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
   const project = useProject(selectedProjectId);
-  const createThread = useCreateThread();
-  const sendMessage = useSendMessage();
-  const setGoal = useSetThreadGoal();
+  const { createThread, sendMessage, setGoal } = actions;
   const { effort, model, setEffort, setModel } = useComposerSelection(models.data?.data ?? []);
   const { permissionMode, setPermissionMode } = useComposerPermission();
   const goblinForcesFullAccess = goblin.enabled && goblin.forceFullAccess !== false;
@@ -151,7 +189,7 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
       let cwd = projectId && selectedProjectId === projectId ? (handedOffRoot ?? root) : root;
       if (!selectedProjectId) {
         try {
-          cwd = await createChatWorkspace();
+          cwd = await actions.createWorkspace();
         } catch (workspaceCreationError) {
           setWorkspaceError(workspaceCreationError);
           return;
@@ -426,9 +464,12 @@ export function NewChatComposer({ projectId }: NewChatComposerProps) {
           )}
         </form>
       </div>
-      {showNewProjectDialog && (
-        <NewProjectDialog onClose={() => setShowNewProjectDialog(false)} onCreated={setSelectedProjectId} />
-      )}
+      {showNewProjectDialog &&
+        (renderProjectDialog ? (
+          renderProjectDialog(() => setShowNewProjectDialog(false), setSelectedProjectId)
+        ) : (
+          <NewProjectDialog onClose={() => setShowNewProjectDialog(false)} onCreated={setSelectedProjectId} />
+        ))}
     </div>
   );
 }

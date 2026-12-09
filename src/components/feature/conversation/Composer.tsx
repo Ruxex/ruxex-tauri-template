@@ -31,7 +31,7 @@ import { buildUserTextInput } from "./conversation-model";
 import { SelectedComposerSkill } from "./SelectedComposerSkill";
 import { SlashCommandPalette, type SlashCommandPaletteHandle } from "./SlashCommandPalette";
 import type { SlashCommandId, SlashCommandToken } from "./slash-command";
-import { useComposerActions } from "./useComposerActions";
+import { type ComposerActions, useComposerActions } from "./useComposerActions";
 import { useComposerPermission } from "./useComposerPermission";
 import { useComposerSelection } from "./useComposerSelection";
 import { useComposerSkills } from "./useComposerSkills";
@@ -45,9 +45,20 @@ type ComposerProps = {
   onMessageSent?: () => void;
   pendingUserInputRequests?: PendingServerRequest[];
   onResolveUserInput?: (requestId: string | number, result: unknown) => Promise<void>;
+  actions?: ComposerActions;
 };
 
-export function Composer({
+export function Composer(props: ComposerProps) {
+  if (props.actions) return <ComposerView {...props} actions={props.actions} />;
+  return <ConnectedComposer {...props} />;
+}
+
+function ConnectedComposer(props: ComposerProps) {
+  const actions = useComposerActions(props.threadId);
+  return <ComposerView {...props} actions={actions} />;
+}
+
+function ComposerView({
   threadId,
   activeTurnId,
   model: initialModel = null,
@@ -56,7 +67,8 @@ export function Composer({
   onMessageSent,
   pendingUserInputRequests = [],
   onResolveUserInput,
-}: ComposerProps) {
+  actions,
+}: ComposerProps & { actions: ComposerActions }) {
   const { t } = useTranslation("conversation");
 
   const branding = useBranding();
@@ -93,7 +105,6 @@ export function Composer({
   );
   const { permissionMode, setPermissionMode, isGoblinThread, isGoblinMarkerLoading } = useComposerPermission(threadId);
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
-  const actions = useComposerActions(threadId);
   const { isPending } = actions;
   const pendingInputRequest = pendingUserInputRequests.length === 1 ? pendingUserInputRequests[0] : null;
   const pendingInputParams = pendingInputRequest?.request.params as

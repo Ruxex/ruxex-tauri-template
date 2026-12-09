@@ -23,11 +23,9 @@ as the snapshot matching the pinned Ruxex v0.4.10 revision.
 
 ## Component catalog
 
-Before the catalog package is published, the desktop uses a local link to a
-`../ruxex-catalog` checkout. Run `pnpm install && pnpm build` in that checkout,
-then run `pnpm install` and `pnpm catalog` here. The link is also needed for
-frontend typechecking because the catalog stories import its types. Once the
-package is published, replace the link with its npm version.
+Until the catalog package is published, the desktop installs a pinned revision
+from the public catalog repository. Run `pnpm install`, then `pnpm catalog`.
+Once the package is published, replace the Git dependency with its npm version.
 
 ## Inject branding, provider, and home name
 

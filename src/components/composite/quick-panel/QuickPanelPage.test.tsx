@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import defaultCapability from "../../../../src-tauri/capabilities/default.json";
 import tauriConfig from "../../../../src-tauri/tauri.conf.json";
@@ -67,6 +68,37 @@ describe("QuickPanelPage", () => {
         getUserMedia: vi.fn(),
       },
     });
+  });
+
+  it("allows the isolated panel to capture and submit through provided callbacks", async () => {
+    const { QuickPanelPageView } = await import("./QuickPanelPageView");
+    const onCapture = vi.fn();
+    const onSubmit = vi.fn();
+    render(
+      <QuickPanelPageView
+        assistantName="Ruxex"
+        message="hello"
+        onMessageChange={vi.fn()}
+        imageFile={null}
+        audioUrl={null}
+        isRecording={false}
+        isCapturing={false}
+        isPending={false}
+        error={null}
+        imageInput={createRef()}
+        onImageChange={vi.fn()}
+        onCapture={onCapture}
+        onRecord={vi.fn()}
+        onStopRecording={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Capture screen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onCapture).toHaveBeenCalledOnce();
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(createThread).not.toHaveBeenCalled();
+    expect(navigator.mediaDevices.getDisplayMedia).not.toHaveBeenCalled();
   });
 
   it("localizes attachment controls and errors live without changing the native title contract", async () => {

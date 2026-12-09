@@ -83,6 +83,6 @@
     "typescript-eslint": "8.71.1",
     "vite": "^7.1.7",
     "vitest": "^5.0.3",
-    "@ruxex/component-catalog": "link:../ruxex-catalog"
+    "@ruxex/component-catalog": "git+https://github.com/Ruxex/ruxex-catalog.git#4f187eaf125a5bdf9dfb235a979d95a59e49734a"
   }
 }

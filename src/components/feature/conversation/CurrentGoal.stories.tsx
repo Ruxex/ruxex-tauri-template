@@ -1,27 +1,32 @@
 import type { Story } from "@ruxex/component-catalog";
-
-import { appServerQueryKeys } from "@/app-server/query-keys";
-import { CatalogQueryProvider, CatalogSurface } from "../../../../.catalog/support/catalog-providers";
-import { CurrentGoal } from "./CurrentGoal";
+import { useState } from "react";
+import { CatalogSurface } from "../../../../.catalog/support/catalog-providers";
+import { CurrentGoalView } from "./CurrentGoalView";
 
 export default { title: "Feature / Conversation / Current Goal" };
 
-export const Active: Story = () => (
-  <CatalogQueryProvider
-    seeds={[
-      {
-        queryKey: appServerQueryKeys.threadGoal("thread-catalog"),
-        data: {
-          goal: {
-            status: "active",
-            objective: "Complete the catalog coverage.",
-          },
-        },
-      },
-    ]}
-  >
+function GoalExample({ initialStatus }: { initialStatus: "active" | "paused" }) {
+  const [goal, setGoal] = useState<{ status: "active" | "paused"; objective: string } | null>({
+    status: initialStatus,
+    objective: "Complete the catalog coverage.",
+  });
+  return (
     <CatalogSurface>
-      <CurrentGoal threadId="thread-catalog" />
+      <CurrentGoalView
+        goal={goal}
+        pending={false}
+        error={null}
+        onToggle={(status) => setGoal((current) => current && { ...current, status })}
+        onSave={(objective, onSuccess) => {
+          setGoal((current) => current && { ...current, objective });
+          onSuccess();
+        }}
+        onDelete={() => setGoal(null)}
+        onEdit={() => {}}
+      />
     </CatalogSurface>
-  </CatalogQueryProvider>
-);
+  );
+}
+
+export const Active: Story = () => <GoalExample initialStatus="active" />;
+export const Paused: Story = () => <GoalExample initialStatus="paused" />;

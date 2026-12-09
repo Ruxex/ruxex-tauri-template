@@ -9,8 +9,19 @@ import {
   useUpdateThreadSettings,
 } from "@/app-server/hooks";
 import type { ComposerSubmissionPlan } from "./composer-model";
+import type { v2 } from "@/protocol";
 
-export function useComposerActions(threadId: string) {
+export type ComposerActions = {
+  isPending: boolean;
+  error: Error | null;
+  archive: () => Promise<unknown>;
+  compact: () => Promise<unknown>;
+  interrupt: (turnId: string) => Promise<unknown>;
+  submit: (submission: ComposerSubmissionPlan) => Promise<void>;
+  updateSettings: (params: v2.ThreadSettingsUpdateParams) => Promise<unknown>;
+};
+
+export function useComposerActions(threadId: string): ComposerActions {
   const send = useSendMessage();
   const archive = useArchiveThread();
   const compact = useCompactThread();

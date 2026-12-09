@@ -1,17 +1,9 @@
 import type { Story } from "@ruxex/component-catalog";
-
-import { appServerQueryKeys } from "@/app-server/query-keys";
-import { CatalogQueryProvider, CatalogSurface } from "../../../../.catalog/support/catalog-providers";
-import { ChatSearchBox } from "./ChatSearchBox";
+import { useState } from "react";
+import { CatalogSurface } from "../../../../.catalog/support/catalog-providers";
+import { ChatSearchBoxView } from "./ChatSearchBoxView";
 
 export default { title: "Composite / Chats / Chat Search Box" };
-
-const searchParams = {
-  searchTerm: "compiler",
-  limit: 50,
-  sortKey: "recency_at" as const,
-  sortDirection: "desc" as const,
-};
 
 const matchingThread = {
   id: "thread-search",
@@ -20,28 +12,40 @@ const matchingThread = {
   updatedAt: 1_700_000_000,
 } as never;
 
-export const Empty: Story = () => (
-  <CatalogSurface>
-    <ChatSearchBox onSelect={() => undefined} />
-  </CatalogSurface>
-);
-
-export const Results: Story = () => (
-  <CatalogQueryProvider
-    seeds={[
-      { queryKey: appServerQueryKeys.status, data: { ready: true } },
-      {
-        queryKey: appServerQueryKeys.threadSearch(searchParams),
-        data: {
-          data: [{ thread: matchingThread, snippet: "compiler output and parser" }],
-          nextCursor: null,
-          backwardsCursor: null,
-        },
-      },
-    ]}
-  >
+function Example({
+  initialSearchTerm,
+  loading = false,
+  failure = false,
+}: {
+  initialSearchTerm: string;
+  loading?: boolean;
+  failure?: boolean;
+}) {
+  const [term, setTerm] = useState(initialSearchTerm);
+  const rows =
+    !loading && !failure && "fix the compiler error".includes(term.trim().toLowerCase()) && term.trim()
+      ? [{ thread: matchingThread, snippet: "compiler output and parser" }]
+      : [];
+  return (
     <CatalogSurface>
-      <ChatSearchBox initialSearchTerm="compiler" onSelect={() => undefined} />
+      <ChatSearchBoxView
+        searchTerm={term}
+        debouncedSearchTerm={term}
+        onSearchTermChange={setTerm}
+        results={{
+          data: { data: rows, nextCursor: null, backwardsCursor: null },
+          isLoading: loading,
+          isError: failure,
+          error: failure ? new Error("Search failed") : null,
+        }}
+        onSelect={() => undefined}
+      />
     </CatalogSurface>
-  </CatalogQueryProvider>
-);
+  );
+}
+
+export const Empty: Story = () => <Example initialSearchTerm="" />;
+export const Results: Story = () => <Example initialSearchTerm="compiler" />;
+export const NoMatches: Story = () => <Example initialSearchTerm="missing" />;
+export const Loading: Story = () => <Example initialSearchTerm="compiler" loading />;
+export const ErrorState: Story = () => <Example initialSearchTerm="compiler" failure />;

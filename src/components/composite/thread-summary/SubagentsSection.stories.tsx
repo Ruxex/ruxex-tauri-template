@@ -1,23 +1,50 @@
 import type { Story } from "@ruxex/component-catalog";
-
-import { CatalogQueryProvider, CatalogSurface } from "../../../../.catalog/support/catalog-providers";
-import { appServerQueryKeys } from "@/app-server/query-keys";
-import { SubagentsSection } from "./SubagentsSection";
+import { useState } from "react";
+import { CatalogSurface } from "../../../../.catalog/support/catalog-providers";
+import type { SubagentRow } from "./subagent-model";
+import { SubagentsSectionView } from "./SubagentsSectionView";
 
 export default { title: "Composite / Thread Summary / Subagents Section" };
 
-export const Empty: Story = () => (
-  <CatalogQueryProvider
-    seeds={[
-      { queryKey: appServerQueryKeys.status, data: { ready: true } },
-      {
-        queryKey: appServerQueryKeys.subagentThreadList("thread-catalog"),
-        data: { data: [], nextCursor: null, backwardsCursor: null },
-      },
-    ]}
-  >
+const rows: SubagentRow[] = [
+  {
+    threadId: "review",
+    label: "Review helper",
+    role: null,
+    task: "Review the changes",
+    status: "active",
+    summary: null,
+    updatedAt: 0,
+    waitingForApproval: true,
+  },
+  {
+    threadId: "test",
+    label: "Test helper",
+    role: null,
+    task: "Check the test suite",
+    status: "done",
+    summary: null,
+    updatedAt: 0,
+    waitingForApproval: false,
+  },
+];
+
+function Example({ state }: { state: "loading" | "error" | "empty" | "ready" }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
     <CatalogSurface>
-      <SubagentsSection onSelect={() => undefined} parentThreadId="thread-catalog" selectedThreadId={null} />
+      <SubagentsSectionView
+        rows={state === "ready" ? rows : []}
+        isLoading={state === "loading"}
+        isError={state === "error"}
+        selectedThreadId={selected}
+        onSelect={setSelected}
+      />
     </CatalogSurface>
-  </CatalogQueryProvider>
-);
+  );
+}
+
+export const Empty: Story = () => <Example state="empty" />;
+export const Loading: Story = () => <Example state="loading" />;
+export const ErrorState: Story = () => <Example state="error" />;
+export const Agents: Story = () => <Example state="ready" />;

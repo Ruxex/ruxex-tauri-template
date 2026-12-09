@@ -39,7 +39,12 @@ vi.mock("@pierre/diffs/react", () => ({
   }) => (
     <div data-testid="code-view">
       {items.map((item) => (
-        <div data-collapsed={item.collapsed} data-testid={`diff-item-${item.id}`} key={item.id}>
+        <div
+          data-collapsed={item.collapsed}
+          data-version={item.version}
+          data-testid={`diff-item-${item.id}`}
+          key={item.id}
+        >
           {renderCustomHeader(item)}
         </div>
       ))}
@@ -141,6 +146,35 @@ describe("GitDiffReviewPane", () => {
     expect(screen.queryByRole("button", { name: "Expand image.png" })).toBeNull();
   });
 
+  it("does not change a binary file's render version when it is selected", () => {
+    const files: GitDiffFile[] = [
+      { path: "image.png", status: "modified", added: 0, deleted: 0, binary: true, patch: null },
+    ];
+    useGitDiffDetails.mockReturnValue({
+      data: files,
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <GitDiffReviewPane target={{ threadId: "thread-1", workspace: "/workspace" }} isOpen />
+      </QueryClientProvider>,
+    );
+    const initialVersion = screen.getByTestId("diff-item-image.png").dataset.version;
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <GitDiffReviewPane
+          target={{ threadId: "thread-1", workspace: "/workspace", selectedPath: "image.png" }}
+          isOpen
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId("diff-item-image.png").dataset.version).toBe(initialVersion);
+  });
+
   it("refreshes details and invalidates the summary and cached file patches", async () => {
     const files: GitDiffFile[] = [
       {
@@ -169,5 +203,42 @@ describe("GitDiffReviewPane", () => {
         queryClient.getQueryState(["platform", "git-diff-file-patch", "/workspace", "source.ts"])?.isInvalidated,
       ).toBe(true);
     });
+  });
+
+  it("allows an isolated diff view to refresh and expand without accessing native APIs", async () => {
+    const { GitDiffReviewPaneView } = await import("./GitDiffReviewPaneView");
+    const onRefresh = vi.fn();
+    const onToggle = vi.fn();
+    const file: GitDiffFile = {
+      path: "source.ts",
+      status: "modified",
+      added: 1,
+      deleted: 1,
+      binary: false,
+      patch: null,
+    };
+    render(
+      <GitDiffReviewPaneView
+        data={[file]}
+        isLoading={false}
+        isError={false}
+        isOpen
+        isRefreshing={false}
+        items={[{ id: file.path, type: "file", file: { name: file.path, contents: "" }, collapsed: true, version: 0 }]}
+        patchStatusByPath={new Map()}
+        diffOptions={{
+          diffStyle: "unified",
+          theme: { light: "github-light", dark: "github-dark" },
+          themeType: "light",
+        }}
+        onRefresh={onRefresh}
+        onToggle={onToggle}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh diff" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand source.ts" }));
+    expect(onRefresh).toHaveBeenCalledOnce();
+    expect(onToggle).toHaveBeenCalledWith("source.ts");
+    expect(getGitDiffFilePatch).not.toHaveBeenCalled();
   });
 });
