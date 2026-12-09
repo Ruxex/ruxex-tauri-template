@@ -3,7 +3,7 @@ import { parsePatchFiles } from "@pierre/diffs";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
-import { getUiThemePresetMode, useUiPreferences } from "@/app/ui-preferences";
+import { getUiThemeMode, useUiPreferences } from "@/app/ui-preferences";
 import {
   gitDiffFilePatchQueryKey,
   gitDiffFilePatchQueryOptions,
@@ -66,12 +66,8 @@ export function GitDiffReviewPane({ target, isOpen }: { target: GitDiffReviewTar
   }, [expandedFiles, filePatchQueries]);
   const isRefreshing = query.isFetching || filePatchQueries.some((patchQuery) => patchQuery.isFetching);
   const themeType = useMemo(() => {
-    const mode = getUiThemePresetMode(preferences.theme.preset ?? "system");
-    if (mode !== "system") return mode;
-    return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }, [preferences.theme.preset]);
+    return getUiThemeMode(preferences.theme);
+  }, [preferences.theme]);
   const diffOptions = useMemo(
     () => ({
       diffStyle: "unified" as const,

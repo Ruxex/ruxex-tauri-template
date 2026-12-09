@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>テーマプレビュー</title>
+    <style>
+      :root { font-family: system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem; background: #0b1220; color: #e2e8f0; }
+      main { width: min(100%, 52rem); margin: auto; }
+      h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+      label { display: grid; gap: .5rem; margin-bottom: 1rem; }
+      input, button { font: inherit; }
+      input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+      #status { min-height: 1.5rem; color: #94a3b8; }
+      .sample { margin-top: 1.5rem; overflow: hidden; border: 1px solid var(--color-base-300); border-radius: 1rem; background: var(--color-base-100); color: var(--color-base-content); }
+      .top { padding: 1rem; border-bottom: 1px solid var(--color-base-300); color: var(--color-secondary); }
+      .chat { display: grid; gap: 1rem; padding: 1.5rem; background: var(--color-base-200); }
+      .message { width: fit-content; padding: .8rem 1rem; border-radius: 1rem; background: var(--color-base-100); }
+      .outgoing { margin-left: auto; background: var(--color-primary); color: var(--color-primary-content); }
+      .send { padding: .65rem 1rem; border: 0; border-radius: .7rem; background: var(--color-primary); color: var(--color-primary-content); }
+      .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; margin-top: 1rem; }
+      .swatch { display: flex; align-items: center; gap: .6rem; padding: .6rem; border: 1px solid var(--color-base-300); border-radius: .6rem; background: var(--color-base-100); color: var(--color-base-content); font: .75rem ui-monospace, monospace; overflow-wrap: anywhere; }
+      .chip { width: 1.5rem; aspect-ratio: 1; flex: none; border-radius: .35rem; background: var(--swatch); }
+      [hidden] { display: none !important; }
+      @media (max-width: 36rem) { body { padding: 1rem; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">テーマプレビュー</h1>
+      <label>テーマJSONを選択<input id="file" type="file" accept="application/json,.json"></label>
+      <p id="status" role="status">JSONを選ぶと配色を表示します。このページはローカルで動作します。</p>
+      <section id="preview" hidden>
+        <div class="sample">
+          <div class="top">Ruxex</div>
+          <div class="chat"><div class="message">サンプルメッセージ</div><div class="message outgoing">Primary</div></div>
+          <div class="top"><button class="send" type="button">送信</button></div>
+        </div>
+        <div id="palette" class="palette"></div>
+      </section>
+    </main>
+    <script>
+      const keys = ["base-100", "base-200", "base-300", "base-content", "primary", "primary-content", "secondary", "secondary-content", "accent", "accent-content", "neutral", "neutral-content", "info", "info-content", "success", "success-content", "warning", "warning-content", "error", "error-content"];
+      const input = document.getElementById("file");
+      const status = document.getElementById("status");
+      const preview = document.getElementById("preview");
+      const palette = document.getElementById("palette");
+      input.addEventListener("change", async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+          const theme = JSON.parse(await file.text());
+          if (theme.version !== 1 || typeof theme.name !== "string" || !theme.name.trim() || !["light", "dark"].includes(theme.mode) || !theme.colors || keys.some((key) => typeof theme.colors[key] !== "string" || !CSS.supports("color", theme.colors[key]))) throw new Error("invalid theme");
+          for (const key of keys) document.documentElement.style.setProperty(`--color-${key}`, theme.colors[key]);
+          document.documentElement.style.colorScheme = theme.mode;
+          document.getElementById("title").textContent = theme.name;
+          palette.replaceChildren(...keys.map((key) => {
+            const item = document.createElement("div");
+            item.className = "swatch";
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.style.setProperty("--swatch", theme.colors[key]);
+            const value = document.createElement("span");
+            value.textContent = `--color-${key}  ${theme.colors[key]}`;
+            item.append(chip, value);
+            return item;
+          }));
+          preview.hidden = false;
+          status.textContent = "テーマの配色を表示しています。";
+        } catch {
+          preview.hidden = true;
+          status.textContent = "テーマJSONが無効です。Ruxexからダウンロードしたファイルを選んでください。";
+        }
+      });
+    </script>
+  </body>
+</html>

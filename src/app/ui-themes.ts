@@ -55,6 +55,7 @@ export const UI_THEME_PRESET_IDS = [
   "one-dark",
 ] as const;
 export type UiThemePresetId = (typeof UI_THEME_PRESET_IDS)[number];
+export type UiThemeSelectionId = UiThemePresetId | "custom";
 export type UiThemePreset = {
   id: UiThemePresetId;
   label: string;
@@ -458,7 +459,10 @@ export function getUiThemePresetPreview(
   preset: UiThemePreset,
   mode: "light" | "dark" = "light",
 ): UiThemePresetPreview {
-  const colors = getUiThemePresetColors(preset, mode);
+  return getUiThemePresetPreviewFromColors(getUiThemePresetColors(preset, mode));
+}
+
+export function getUiThemePresetPreviewFromColors(colors: UiThemeColors): UiThemePresetPreview {
   return {
     background: colors["base-200"] ?? "#f4f4f5",
     surface: colors["base-100"] ?? "#ffffff",
@@ -475,22 +479,103 @@ export function getUiThemePresetPreview(
 
 export type UiTheme = {
   accentColor: UiAccentColor;
-  preset?: UiThemePresetId;
+  preset?: UiThemeSelectionId;
   colors?: UiThemeColors;
+  custom?: UiCustomTheme;
 };
 
-export function applyUiTheme(theme: UiTheme, mode: "light" | "dark"): void {
-  const preset = UI_THEME_PRESETS.find((preset) => preset.id === theme.preset) ?? UI_THEME_PRESETS[0];
-  const presetColors = getUiThemePresetColors(preset, mode);
-  const colors = { ...presetColors, ...(theme.colors ?? {}) };
+export type UiCustomTheme = {
+  name: string;
+  mode: "light" | "dark";
+  colors: Record<UiThemeColorKey, string>;
+};
 
+export type UiThemeFile = {
+  version: 1;
+  name: string;
+  mode: "light" | "dark";
+  colors: Record<UiThemeColorKey, string>;
+};
+
+function getAccessibleThemeColors(colors: UiThemeColors): UiThemeColors {
+  const resolved = { ...colors };
   for (const [backgroundKey, contentKey] of CONTENT_COLOR_PAIRS) {
-    const hasCustomContent = theme.colors?.[contentKey]?.trim();
-    if (!hasCustomContent && theme.colors?.[backgroundKey]?.trim()) {
-      const contentColor = getAccessibleContentColor(colors[backgroundKey] ?? "");
-      if (contentColor) colors[contentKey] = contentColor;
+    if (!resolved[contentKey]?.trim() && resolved[backgroundKey]?.trim()) {
+      const contentColor = getAccessibleContentColor(resolved[backgroundKey] ?? "");
+      if (contentColor) resolved[contentKey] = contentColor;
     }
   }
+  return resolved;
+}
+
+export function getUiThemeColors(
+  presetId: UiThemePresetId,
+  mode: "light" | "dark",
+  overrides: UiThemeColors = {},
+): UiThemeColors {
+  const preset = UI_THEME_PRESETS.find((option) => option.id === presetId) ?? UI_THEME_PRESETS[0];
+  return getAccessibleThemeColors({ ...getUiThemePresetColors(preset, mode), ...overrides });
+}
+
+export function getUiThemeColorsForTheme(theme: UiTheme, mode: "light" | "dark"): UiThemeColors {
+  if (theme.preset === "custom" && theme.custom) return theme.custom.colors;
+  const preset = theme.preset === "custom" ? "system" : (theme.preset ?? "system");
+  return getUiThemeColors(preset, mode, theme.colors);
+}
+
+export function createUiThemeFile(theme: UiTheme, mode: "light" | "dark"): UiThemeFile {
+  const preset = UI_THEME_PRESETS.find((option) => option.id === theme.preset);
+  const colors = getUiThemeColorsForTheme(theme, mode);
+  return {
+    version: 1,
+    name: theme.preset === "custom" ? theme.custom?.name || "Custom theme" : (preset?.label ?? "System"),
+    mode,
+    colors: Object.fromEntries(UI_THEME_COLOR_KEYS.map((key) => [key, colors[key] ?? "#000000"])) as Record<
+      UiThemeColorKey,
+      string
+    >,
+  };
+}
+
+export function parseUiThemeFile(raw: string): UiCustomTheme | null {
+  if (raw.length > 256_000) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const record = value as Record<string, unknown>;
+    if (
+      record.version !== 1 ||
+      typeof record.name !== "string" ||
+      !record.name.trim() ||
+      (record.mode !== "light" && record.mode !== "dark")
+    )
+      return null;
+    if (!record.colors || typeof record.colors !== "object" || Array.isArray(record.colors)) return null;
+    const source = record.colors as Record<string, unknown>;
+    const colors = {} as Record<UiThemeColorKey, string>;
+    for (const key of UI_THEME_COLOR_KEYS) {
+      const color = source[key];
+      if (typeof color !== "string" || !color.trim() || !isSupportedCssColor(color)) return null;
+      colors[key] = color.trim();
+    }
+    return { name: record.name.trim().slice(0, 60), mode: record.mode, colors };
+  } catch {
+    return null;
+  }
+}
+
+function isSupportedCssColor(value: string): boolean {
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+    return CSS.supports("color", value);
+  }
+  if (typeof document === "undefined") return /^#[\da-f]{3,8}$/i.test(value);
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  return probe.style.color !== "";
+}
+
+export function applyUiTheme(theme: UiTheme, mode: "light" | "dark"): void {
+  const colors = getUiThemeColorsForTheme(theme, mode);
 
   for (const key of UI_THEME_COLOR_KEYS) {
     const value = colors[key]?.trim();

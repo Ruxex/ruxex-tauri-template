@@ -4,10 +4,11 @@ import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_UI_FONT_SIZE,
   DEFAULT_UI_ZOOM,
+  getUiThemeMode,
   useUiPreferences,
 } from "@/app/ui-preferences";
 import {
-  ThemeColorsCard,
+  ThemeFileCard,
   TypographyCard,
   UiPreferencesCard,
   WorkbenchBackgroundCard,
@@ -21,22 +22,14 @@ export function AppearancePage() {
     <div className="space-y-6">
       <h2 className="text-3xl font-semibold tracking-tight">{t("settings:appearance")}</h2>
       <UiPreferencesCard
+        customTheme={preferences.theme.custom}
         onThemePresetChange={(preset) => update({ theme: { ...preferences.theme, preset, colors: {} } })}
         preset={preferences.theme.preset ?? "system"}
       />
-      <ThemeColorsCard
-        colors={preferences.theme.colors ?? {}}
-        onReset={() => update({ theme: { ...preferences.theme, colors: {} } })}
-        onColorChange={(key, value) => {
-          const colors = { ...(preferences.theme.colors ?? {}) };
-          if (value.trim()) {
-            colors[key] = value;
-          } else {
-            delete colors[key];
-          }
-          update({ theme: { ...preferences.theme, colors } });
-        }}
-        preset={preferences.theme.preset ?? "system"}
+      <ThemeFileCard
+        mode={getUiThemeMode(preferences.theme)}
+        onImport={(custom) => update({ theme: { ...preferences.theme, preset: "custom", colors: {}, custom } })}
+        theme={preferences.theme}
       />
       <WorkbenchBackgroundCard
         imagePath={preferences.workbenchBackgroundImagePath}

@@ -10,6 +10,7 @@ import {
   UI_ACCENT_COLORS,
   UI_THEME_COLOR_KEYS,
   UI_THEME_PRESET_IDS,
+  type UiCustomTheme,
   type UiTheme,
   type UiThemeColors,
   type UiThemePresetId,
@@ -18,7 +19,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 13;
+const UI_PREFERENCES_VERSION = 14;
 
 export type UiLanguage = "system" | UiLocale;
 export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
@@ -135,6 +136,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 10 &&
         parsed.version !== 11 &&
         parsed.version !== 12 &&
+        parsed.version !== 13 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -147,7 +149,11 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
           ? parsed.theme
           : undefined;
     const storedTheme = isRecord(parsed.theme) ? parsed.theme : undefined;
-    const storedPreset = readOptionalEnum(storedTheme?.preset, UI_THEME_PRESET_IDS);
+    const customTheme = readStoredCustomTheme(storedTheme?.custom);
+    const storedPreset =
+      storedTheme?.preset === "custom" && customTheme
+        ? "custom"
+        : readOptionalEnum(storedTheme?.preset, UI_THEME_PRESET_IDS);
     const legacyPreset =
       legacyColorScheme === "dark"
         ? "ruxex-dark"
@@ -182,6 +188,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         accentColor: readEnum(storedTheme?.accentColor, UI_ACCENT_COLORS, DEFAULT_UI_PREFERENCES.theme.accentColor),
         preset: storedPreset ?? legacyPreset ?? DEFAULT_UI_PREFERENCES.theme.preset,
         colors: readThemeColors(storedTheme?.colors),
+        ...(customTheme ? { custom: customTheme } : {}),
       },
       chatFontSize: readFontSize(parsed.chatFontSize, DEFAULT_UI_PREFERENCES.chatFontSize),
       uiFontSize: readFontSize(parsed.uiFontSize, DEFAULT_UI_PREFERENCES.uiFontSize),
@@ -245,6 +252,18 @@ function readThemeColors(value: unknown): UiThemeColors {
   return colors;
 }
 
+function readStoredCustomTheme(value: unknown): UiCustomTheme | undefined {
+  if (!isRecord(value) || typeof value.name !== "string" || !value.name.trim()) return undefined;
+  if (value.mode !== "light" && value.mode !== "dark") return undefined;
+  const colors = readThemeColors(value.colors);
+  if (UI_THEME_COLOR_KEYS.some((key) => !colors[key])) return undefined;
+  return {
+    name: value.name.trim().slice(0, 60),
+    mode: value.mode,
+    colors: colors as Record<(typeof UI_THEME_COLOR_KEYS)[number], string>,
+  };
+}
+
 function readStoredPreferences(): UiPreferences {
   if (typeof window === "undefined") {
     return DEFAULT_UI_PREFERENCES;
@@ -265,6 +284,11 @@ function resolvedThemeMode(preset: UiThemePresetId): "light" | "dark" {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
+}
+
+export function getUiThemeMode(theme: UiTheme): "light" | "dark" {
+  if (theme.preset === "custom") return theme.custom?.mode ?? "light";
+  return resolvedThemeMode(theme.preset ?? "system");
 }
 
 function useStoredUiPreferences(): UiPreferencesContextValue {
@@ -360,14 +384,14 @@ function useStoredUiPreferences(): UiPreferencesContextValue {
   useEffect(() => {
     const preset = preferences.theme.preset ?? "system";
     const applyTheme = () => {
-      const mode = resolvedThemeMode(preset);
+      const mode = getUiThemeMode(preferences.theme);
       document.documentElement.dataset.theme = mode;
       document.documentElement.removeAttribute("data-accent");
       applyUiTheme(preferences.theme, mode);
     };
 
     applyTheme();
-    if (getUiThemePresetMode(preset) !== "system" || typeof window.matchMedia !== "function") {
+    if (preset === "custom" || getUiThemePresetMode(preset) !== "system" || typeof window.matchMedia !== "function") {
       return;
     }
 

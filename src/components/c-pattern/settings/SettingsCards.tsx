@@ -9,7 +9,7 @@ export { QuickPanelCard } from "./QuickPanelCard";
 export { SystemPromptCard } from "./SystemPromptCard";
 export { RuntimeSummary } from "./RuntimeSummary";
 export { SettingRow, SettingsPanel } from "../../a-element/settings/SettingsPanel";
-export { ThemeColorsCard } from "./ThemeColorsCard";
+export { ThemeFileCard } from "./ThemeFileCard";
 export { TerminalSessionCard } from "./TerminalSessionCard";
 export { TypographyCard } from "./TypographyCard";
 export { UiPreferencesCard } from "./UiPreferencesCard";
