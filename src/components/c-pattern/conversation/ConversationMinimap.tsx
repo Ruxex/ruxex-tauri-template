@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import type { ConversationViewItem } from "./conversation-model";
 
 const MAX_MARKER_GAP_PX = 28;
+const MIN_MARKER_GAP_PX = 14;
 const MAX_MARKER_SPAN_PX = 360;
+const MARKER_RAIL_PADDING_PX = 96;
 const MAX_HOVER_OFFSET_PX = 15;
 const HOVER_OFFSET_RADIUS = 3;
 const HOVER_TOOLTIP_GAP_PX = 12;
@@ -171,10 +173,10 @@ export function ConversationMinimap({ items, timelineRef }: ConversationMinimapP
         className="hidden h-full w-full overflow-hidden @min-[3rem]/minimap:block"
       >
         <div
-          className="pointer-events-auto flex h-full max-h-full w-full items-center overflow-y-auto"
+          className="pointer-events-auto flex h-full max-h-full w-full items-center overflow-x-hidden overflow-y-auto"
           data-testid="conversation-minimap-scroll"
         >
-          <div className="relative h-[min(60vh,520px)] w-4 shrink-0">
+          <div className="relative m-auto w-4 shrink-0" style={{ height: markerRailHeight(userItems.length) }}>
             <div
               aria-hidden="true"
               className="conversation-minimap-track absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 rounded-full"
@@ -271,11 +273,23 @@ function previewText(text: string): string {
 }
 
 function markerPosition(index: number, count: number): string {
-  const intervalCount = Math.max(count - 1, 1);
-  const gap = Math.min(MAX_MARKER_GAP_PX, MAX_MARKER_SPAN_PX / intervalCount);
+  const gap = markerGap(count);
   const centerIndex = (count - 1) / 2;
   const offset = (index - centerIndex) * gap;
   return `calc(50% + ${offset}px)`;
+}
+
+function markerRailHeight(count: number): string {
+  const markerSpan = (count - 1) * markerGap(count);
+  if (markerSpan <= MAX_MARKER_SPAN_PX) {
+    return "min(60vh, 520px)";
+  }
+  return `max(min(60vh, 520px), ${markerSpan + MARKER_RAIL_PADDING_PX}px)`;
+}
+
+function markerGap(count: number): number {
+  const intervalCount = Math.max(count - 1, 1);
+  return Math.max(MIN_MARKER_GAP_PX, Math.min(MAX_MARKER_GAP_PX, MAX_MARKER_SPAN_PX / intervalCount));
 }
 
 function markerOffsetForDistance(distance: number): number {
