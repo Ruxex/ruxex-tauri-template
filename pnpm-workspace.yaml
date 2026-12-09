@@ -12,4 +12,4 @@ allowBuilds:
   sharp: true
 
 minimumReleaseAgeExclude:
-  - '@ruxex/component-catalog@0.2.1'
+  - '@ruxex/component-catalog@0.2.1 || 0.2.2'

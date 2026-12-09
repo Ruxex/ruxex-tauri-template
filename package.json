@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "@ruxex/component-catalog": "0.2.1",
+    "@ruxex/component-catalog": "0.2.2",
     "@tailwindcss/vite": "^4.1.14",
     "@tauri-apps/cli": "2.10.1",
     "@testing-library/react": "^16.3.3",

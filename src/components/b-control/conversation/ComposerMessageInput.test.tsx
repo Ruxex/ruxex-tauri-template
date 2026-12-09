@@ -49,6 +49,7 @@ describe("ComposerMessageInput", () => {
       expect(editor.getAttribute("contenteditable")).toBe("true");
       expect(editor.textContent).toContain("Plan");
     });
+    expect(screen.getByRole("textbox").closest(".milkdown-composer")?.className).toContain("min-w-[min(100%,24rem)]");
     expect(screen.queryByRole("region", { name: "Markdown preview" })).toBeNull();
   });
 

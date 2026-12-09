@@ -12,9 +12,10 @@ type DialogShellProps = {
   open: boolean;
   title: ReactNode;
   titleId?: string;
+  wide?: boolean;
 };
 
-export function DialogShell({ children, closeLabel, icon, onClose, open, title, titleId }: DialogShellProps) {
+export function DialogShell({ children, closeLabel, icon, onClose, open, title, titleId, wide = false }: DialogShellProps) {
   const { t } = useTranslation("common");
   const resolvedCloseLabel = closeLabel ?? t("common:closeDialog");
   const generatedTitleId = useId();
@@ -35,7 +36,13 @@ export function DialogShell({ children, closeLabel, icon, onClose, open, title, 
         onClose();
       }}
     >
-      <div className="modal-box w-full max-w-2xl overflow-visible px-5 py-7">
+      <div
+        className={`modal-box ${
+          wide
+            ? "max-h-[96dvh] w-[98vw] max-w-none overflow-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-5"
+            : "w-full max-w-2xl overflow-visible px-5 py-7"
+        }`}
+      >
         <DialogHeader
           closeLabel={resolvedCloseLabel}
           icon={icon}

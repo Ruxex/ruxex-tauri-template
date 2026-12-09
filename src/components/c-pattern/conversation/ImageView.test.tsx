@@ -27,7 +27,14 @@ describe("ImageView", () => {
   it("opens a thumbnail in an enlarged preview", async () => {
     render(<ImageView url="data:image/png;base64,AA==" />);
     fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
-    expect(screen.getByRole("dialog", { name: "Image preview" })).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Image preview" });
+    expect(dialog).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Image preview" }).querySelector("span")?.className).toContain("sr-only");
+    const modalBox = dialog.querySelector(".modal-box");
+    expect(modalBox?.className).toContain("w-[98vw]");
+    expect(modalBox?.className).toContain("max-h-[96dvh]");
+    expect(dialog.querySelector("img")?.className).toContain("w-full");
+    expect(dialog.querySelector("img")?.className).toContain("max-h-[calc(96dvh-10rem)]");
   });
 
   it("shows a readable error when the native image boundary rejects", async () => {
@@ -71,7 +78,9 @@ describe("ImageGallery", () => {
     expect(thumbnails).toHaveLength(2);
     fireEvent.click(thumbnails[0]);
     expect(screen.getByText("1 / 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const nextButtons = screen.getAllByRole("button", { name: "Next" });
+    expect(nextButtons).toHaveLength(2);
+    fireEvent.click(nextButtons[0]);
     expect(screen.getByText("2 / 2")).toBeTruthy();
   });
 });

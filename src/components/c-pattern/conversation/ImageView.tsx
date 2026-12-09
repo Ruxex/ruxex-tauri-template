@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
 import { useImageSource } from "@/app/useImageSource";
 import { DialogShell } from "@/components/b-control/common/DialogShell";
@@ -18,7 +19,11 @@ function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boo
   return (
     <img
       alt={t("screenshotFromTheAppServer")}
-      className={thumbnail ? "h-24 w-32 object-contain" : "mx-auto max-h-[70vh] max-w-full object-contain"}
+      className={
+        thumbnail
+          ? "h-24 w-32 object-contain"
+          : "mx-auto block h-auto max-h-[calc(96dvh-10rem)] w-full max-w-full object-contain"
+      }
       src={source}
     />
   );
@@ -43,8 +48,39 @@ export function ImageGallery({ images }: { images: ImageSource[] }) {
           </button>
         ))}
       </div>
-      <DialogShell open={current !== undefined} onClose={() => setSelected(null)} title={t("imagePreview")}>
-        {current && <Image {...current} />}
+      <DialogShell
+        open={current !== undefined}
+        onClose={() => setSelected(null)}
+        title={<span className="sr-only">{t("imagePreview")}</span>}
+        wide
+      >
+        {current && (
+          <div className="group relative flex min-h-0 items-center justify-center">
+            <Image {...current} />
+            {selected !== null && images.length > 1 && (
+              <>
+                <button
+                  aria-label={t("previous")}
+                  className="btn btn-circle btn-sm absolute left-2 top-1/2 -translate-y-1/2 opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 sm:left-4 sm:btn-md"
+                  disabled={selected === 0}
+                  onClick={() => setSelected(selected - 1)}
+                  type="button"
+                >
+                  <ChevronLeftIcon aria-hidden="true" className="size-5" />
+                </button>
+                <button
+                  aria-label={t("next")}
+                  className="btn btn-circle btn-sm absolute right-2 top-1/2 -translate-y-1/2 opacity-0 shadow-md group-hover:opacity-100 group-focus-within:opacity-100 sm:right-4 sm:btn-md"
+                  disabled={selected === images.length - 1}
+                  onClick={() => setSelected(selected + 1)}
+                  type="button"
+                >
+                  <ChevronRightIcon aria-hidden="true" className="size-5" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {selected !== null && images.length > 1 && (
           <div className="mt-3 flex items-center justify-center gap-3">
             <button

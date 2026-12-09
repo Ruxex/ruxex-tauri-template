@@ -197,7 +197,7 @@ function MilkdownEditor({
   }, [onKeyDown]);
 
   return (
-    <div ref={containerRef} className="milkdown-composer">
+    <div ref={containerRef} className="milkdown-composer min-w-[min(100%,24rem)]">
       <Milkdown />
     </div>
   );
