@@ -3,16 +3,22 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const useThreadQueue = vi.hoisted(() => vi.fn());
-vi.mock("@/app-server/hooks", () => ({ useThreadQueue }));
+const useUpdateThreadQueue = vi.hoisted(() => vi.fn());
+const useDeleteThreadQueueItem = vi.hoisted(() => vi.fn());
+vi.mock("@/app-server/hooks", () => ({ useThreadQueue, useUpdateThreadQueue, useDeleteThreadQueueItem }));
 import { QueuedMessages } from "./QueuedMessages";
 
 describe("QueuedMessages", () => {
   afterEach(() => {
     cleanup();
     useThreadQueue.mockReset();
+    useUpdateThreadQueue.mockReset();
+    useDeleteThreadQueueItem.mockReset();
   });
   it("does not render an empty queue", () => {
     useThreadQueue.mockReturnValue({ data: { data: [] } });
+    useUpdateThreadQueue.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
+    useDeleteThreadQueueItem.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
     render(<QueuedMessages threadId="thread-1" />);
     expect(screen.queryByRole("region", { name: "Queued messages" })).toBeNull();
   });
@@ -25,6 +31,8 @@ describe("QueuedMessages", () => {
         ],
       },
     });
+    useUpdateThreadQueue.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
+    useDeleteThreadQueueItem.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
     render(<QueuedMessages threadId="thread-1" />);
     expect(screen.getByText("Check mobile")).toBeTruthy();
     expect(screen.getByText("Image attachment")).toBeTruthy();

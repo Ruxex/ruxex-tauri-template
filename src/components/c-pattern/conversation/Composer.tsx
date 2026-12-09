@@ -23,7 +23,13 @@ import { SubmissionModeMenu } from "../../b-control/conversation/SubmissionModeM
 import { ComposerSettings } from "../../b-control/conversation/ComposerSettings";
 import { ComposerTextInput } from "./ComposerTextInput";
 import { planCollaborationMode } from "./collaboration-model";
-import type { SubmissionMode } from "../../b-control/conversation/composer-model";
+import {
+  readPreferredActiveSubmissionMode,
+  savePreferredActiveSubmissionMode,
+  SUBMISSION_MODE_PREFERENCE_KEY,
+  type ActiveSubmissionMode,
+  type SubmissionMode,
+} from "../../b-control/conversation/composer-model";
 import {
   buildComposerSubmission,
   isComposerSubmitShortcut,
@@ -81,7 +87,7 @@ function ComposerView({
   const account = useAccount();
   const loginRequired = account.data?.authStatus === "unauthenticated";
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState<SubmissionMode>("send");
+  const [mode, setMode] = useState<ActiveSubmissionMode>(readPreferredActiveSubmissionMode);
   const [goalMode, setGoalMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<Pick<v2.SkillMetadata, "name" | "path" | "interface"> | null>(
@@ -134,6 +140,13 @@ function ComposerView({
     pendingUserInputRequests.length > 0 && (!canAnswerFromComposer || Boolean(inputRequestBlockReason));
   const composerDisabled = isPending || composerInputBlocked || loginRequired || !appServerConnected;
   const showSlashCommands = slashCommandInput !== null && !goalMode;
+  const submissionMode = activeTurnId ? mode : "send";
+
+  function handleSubmissionModeChange(nextMode: SubmissionMode) {
+    if (nextMode === "send") return;
+    setMode(nextMode);
+    savePreferredActiveSubmissionMode(nextMode);
+  }
 
   const setSlashContext = useCallback(
     (input: SlashCommandToken | null, removeToken: (() => void) | null) => {
@@ -173,13 +186,26 @@ function ComposerView({
     }
   }, [initialMessage]);
 
+  useEffect(() => {
+    const syncPreferredMode = (event: StorageEvent) => {
+      if (
+        event.storageArea !== window.localStorage ||
+        (event.key !== SUBMISSION_MODE_PREFERENCE_KEY && event.key !== null)
+      )
+        return;
+      setMode(readPreferredActiveSubmissionMode());
+    };
+    window.addEventListener("storage", syncPreferredMode);
+    return () => window.removeEventListener("storage", syncPreferredMode);
+  }, []);
+
   const SubmitIcon = isPending
     ? ArrowPathIcon
     : pendingUserInputRequests.length > 0
       ? PaperAirplaneIcon
-      : mode === "queue"
+      : submissionMode === "queue"
         ? QueueListIcon
-        : mode === "steer"
+        : submissionMode === "steer"
           ? ArrowUturnRightIcon
           : PaperAirplaneIcon;
 
@@ -312,7 +338,7 @@ function ComposerView({
         const submission = buildComposerSubmission({
           threadId,
           input,
-          mode,
+          mode: submissionMode,
           activeTurnId,
           model,
           effort,
@@ -342,7 +368,7 @@ function ComposerView({
       const submission = buildComposerSubmission({
         threadId,
         input,
-        mode,
+        mode: submissionMode,
         activeTurnId,
         model,
         effort,
@@ -489,9 +515,9 @@ function ComposerView({
                       : t("answerRequestAbove")
                     : isPending
                       ? t("working")
-                      : mode === "queue"
+                      : submissionMode === "queue"
                         ? t("queue")
-                        : mode === "steer"
+                        : submissionMode === "steer"
                           ? t("steer")
                           : t("send")
                 }
@@ -506,7 +532,7 @@ function ComposerView({
                   activeTurnId={activeTurnId}
                   disabled={composerDisabled}
                   mode={mode}
-                  onModeChange={setMode}
+                  onModeChange={handleSubmissionModeChange}
                 />
               )}
             </div>

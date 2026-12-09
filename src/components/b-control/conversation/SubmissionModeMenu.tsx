@@ -17,7 +17,7 @@ function closeDropdown(event: SyntheticEvent<HTMLElement>) {
 export function SubmissionModeMenu({ activeTurnId, disabled, mode, onModeChange }: SubmissionModeMenuProps) {
   const { t } = useTranslation("conversation");
   const modes = availableSubmissionModes(activeTurnId);
-  const options: SubmissionMode[] = ["send", "steer", "queue"];
+  const options: SubmissionMode[] = activeTurnId ? ["steer", "queue"] : ["send"];
   const detailsRef = useCloseDropdownOnOutsidePointerDown();
 
   return (
@@ -37,7 +37,9 @@ export function SubmissionModeMenu({ activeTurnId, disabled, mode, onModeChange 
         {options.map((option) => (
           <li key={option}>
             <button
-              aria-label={option === "send" ? t("send") : option === "steer" ? t("steerActiveTurn") : t("queueNextMessage")}
+              aria-label={
+                option === "send" ? t("send") : option === "steer" ? t("steerActiveTurn") : t("queueNextMessage")
+              }
               aria-current={mode === option ? "true" : undefined}
               disabled={disabled || !modes.includes(option)}
               onClick={(event) => {

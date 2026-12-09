@@ -4,6 +4,20 @@ import type { CollaborationMode } from "@/protocol/generated/CollaborationMode";
 
 export type SubmissionMode = "send" | "steer" | "queue";
 export type PermissionMode = "ask" | "read-only" | "full-access";
+export const SUBMISSION_MODE_PREFERENCE_KEY = "ruxex.chat-submission-mode";
+
+export type ActiveSubmissionMode = Exclude<SubmissionMode, "send">;
+
+export function readPreferredActiveSubmissionMode(): ActiveSubmissionMode {
+  if (typeof window === "undefined") return "queue";
+  const mode = window.localStorage.getItem(SUBMISSION_MODE_PREFERENCE_KEY);
+  return mode === "steer" || mode === "queue" ? mode : "queue";
+}
+
+export function savePreferredActiveSubmissionMode(mode: ActiveSubmissionMode): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(SUBMISSION_MODE_PREFERENCE_KEY, mode);
+}
 
 export type ComposerSubmissionPlan =
   | {
@@ -99,7 +113,7 @@ export function permissionModeSettings(mode: PermissionMode) {
 }
 
 export function availableSubmissionModes(activeTurnId: string | null): SubmissionMode[] {
-  return activeTurnId ? ["send", "steer", "queue"] : ["send"];
+  return activeTurnId ? ["steer", "queue"] : ["send"];
 }
 
 export function submissionModeLabel(mode: SubmissionMode): string {
