@@ -514,11 +514,15 @@ dialog::backdrop {
   }
 
   .chat-workspace[data-has-minimap="true"] {
-    grid-template-columns: minmax(3rem, 1fr) minmax(0, 53rem) minmax(16rem, 1fr);
+    grid-template-columns: minmax(3rem, 3fr) minmax(0, 53rem) minmax(16rem, 7fr);
   }
 }
 
 @container chat (min-width: 96rem) {
+  .chat-workspace[data-has-minimap="true"] {
+    grid-template-columns: minmax(3rem, 1fr) minmax(0, 53rem) minmax(16rem, 1fr);
+  }
+
   .chat-workspace:not([data-has-minimap="true"]) {
     grid-template-columns: minmax(0, 53rem) minmax(0, 1fr);
   }
