@@ -31,26 +31,33 @@ export function useComposerFileDrop(
     let disposed = false;
     let unlisten: (() => void) | undefined;
 
-    void getCurrentWebview()
-      .onDragDropEvent((event: FileDropEvent) => {
-        const { payload } = event;
-        if (payload.type === "leave") {
-          hasFileDrag.current = false;
-          setIsDragOver(false);
-          return;
-        }
-        const inside = isInsideComposer(composerRef.current, payload.position);
-        if (payload.type === "drop") {
-          hasFileDrag.current = false;
-          setIsDragOver(false);
-          if (inside && payload.paths.length > 0) onFilesDropped(payload.paths);
-          return;
-        }
-        if (payload.type === "enter") {
-          hasFileDrag.current = payload.paths.length > 0;
-        }
-        setIsDragOver(hasFileDrag.current && inside);
-      })
+    const handleDropEvent = (event: FileDropEvent) => {
+      const { payload } = event;
+      if (payload.type === "leave") {
+        hasFileDrag.current = false;
+        setIsDragOver(false);
+        return;
+      }
+      const inside = isInsideComposer(composerRef.current, payload.position);
+      if (payload.type === "drop") {
+        hasFileDrag.current = false;
+        setIsDragOver(false);
+        if (inside && payload.paths.length > 0) onFilesDropped(payload.paths);
+        return;
+      }
+      if (payload.type === "enter") {
+        hasFileDrag.current = payload.paths.length > 0;
+      }
+      setIsDragOver(hasFileDrag.current && inside);
+    };
+
+    let listening: Promise<() => void>;
+    try {
+      listening = getCurrentWebview().onDragDropEvent(handleDropEvent);
+    } catch {
+      return;
+    }
+    void listening
       .then((stopListening) => {
         if (disposed) stopListening();
         else unlisten = stopListening;
