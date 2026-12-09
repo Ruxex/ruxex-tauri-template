@@ -86,9 +86,19 @@ vi.mock("@/components/c-pattern/conversation/useComposerSelection", () => ({
 }));
 
 vi.mock("@/components/b-control/conversation/ComposerOptions", () => ({
-  ComposerOptions: ({ goalMode, onGoalModeChange, onAttach }: { goalMode: boolean; onGoalModeChange: () => void; onAttach: () => void }) => (
+  ComposerOptions: ({
+    goalMode,
+    onGoalModeChange,
+    onAttach,
+  }: {
+    goalMode: boolean;
+    onGoalModeChange: () => void;
+    onAttach: () => void;
+  }) => (
     <>
-      <button aria-label="Attach file" onClick={onAttach} type="button">Attach file</button>
+      <button aria-label="Attach file" onClick={onAttach} type="button">
+        Attach file
+      </button>
       <button aria-label="Goal mode" onClick={onGoalModeChange} type="button">
         {goalMode ? "Goal mode active" : "Goal mode"}
       </button>
@@ -199,9 +209,31 @@ describe("NewChatComposer", () => {
 
     await waitFor(() => expect(sendMessageMutation).toHaveBeenCalled());
     expect(storeChatAttachment).toHaveBeenCalledWith("/home/user/.ruxex/workspaces/chat-1", "/tmp/notes.txt");
-    expect(sendMessageMutation).toHaveBeenCalledWith(expect.objectContaining({
-      input: [{ type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] }],
-    }));
+    expect(sendMessageMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: [
+          { type: "text", text: "Attached File: .ruxex/attachments/unique-notes.txt\nReview this", text_elements: [] },
+        ],
+      }),
+    );
+  });
+
+  it("keeps attachments and explains why they cannot be used to set a new goal", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer />);
+    fireEvent.click(screen.getByRole("button", { name: "Attach file" }));
+    await screen.findByRole("group", { name: "Selected attachment: notes.txt" });
+    fireEvent.click(screen.getByRole("button", { name: "Goal mode" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Review this" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Remove attachments to set a goal.")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Selected attachment: notes.txt" })).toBeTruthy();
+    expect(createThreadMutation).not.toHaveBeenCalled();
+    expect(setGoalMutation).not.toHaveBeenCalled();
+    expect(storeChatAttachment).not.toHaveBeenCalled();
   });
 
   it("includes projects beyond the first API page in the project selector", async () => {

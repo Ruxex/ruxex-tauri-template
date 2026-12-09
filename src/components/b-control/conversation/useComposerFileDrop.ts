@@ -27,9 +27,24 @@ export function useComposerFileDrop(
   const hasFileDrag = useRef(false);
 
   useEffect(() => {
-    if (!isTauri()) return;
     let disposed = false;
     let unlisten: (() => void) | undefined;
+    const preventBrowserFileOpen = (event: DragEvent) => {
+      if (Array.from(event.dataTransfer?.types ?? []).includes("Files")) event.preventDefault();
+    };
+    window.addEventListener("dragover", preventBrowserFileOpen, true);
+    window.addEventListener("drop", preventBrowserFileOpen, true);
+
+    const cleanup = () => {
+      disposed = true;
+      hasFileDrag.current = false;
+      unlisten?.();
+      window.removeEventListener("dragover", preventBrowserFileOpen, true);
+      window.removeEventListener("drop", preventBrowserFileOpen, true);
+      setIsDragOver(false);
+    };
+
+    if (!isTauri()) return cleanup;
 
     const handleDropEvent = (event: FileDropEvent) => {
       const { payload } = event;
@@ -55,7 +70,7 @@ export function useComposerFileDrop(
     try {
       listening = getCurrentWebview().onDragDropEvent(handleDropEvent);
     } catch {
-      return;
+      return cleanup;
     }
     void listening
       .then((stopListening) => {
@@ -66,12 +81,7 @@ export function useComposerFileDrop(
         // The native file-drop API is unavailable outside the Tauri desktop runtime.
       });
 
-    return () => {
-      disposed = true;
-      hasFileDrag.current = false;
-      unlisten?.();
-      setIsDragOver(false);
-    };
+    return cleanup;
   }, [composerRef, onFilesDropped]);
 
   return isDragOver;

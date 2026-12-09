@@ -171,6 +171,7 @@ describe("Composer", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    useComposerFileDrop.mockReset().mockReturnValue(false);
     localStorage.removeItem(COMPOSER_SELECTION_KEY);
     chooseChatAttachmentPaths.mockReset();
     storeChatAttachment.mockReset();
@@ -713,6 +714,25 @@ describe("Composer", () => {
       threadId: "thread-1",
       input: [{ type: "text", text: "Queue this", text_elements: [] }],
     });
+  });
+
+  it("keeps attachments and explains why they cannot be used to set a goal", async () => {
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/notes.txt"]);
+    const { Composer } = await import("./Composer");
+
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    fireEvent.click(screen.getByLabelText("Composer options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Attach file" }));
+    await screen.findByRole("group", { name: "Selected attachment: notes.txt" });
+    fireEvent.click(screen.getByLabelText("Composer options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Goal mode" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Review this" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Remove attachments to set a goal.")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Selected attachment: notes.txt" })).toBeTruthy();
+    expect(goalMutation).not.toHaveBeenCalled();
+    expect(storeChatAttachment).not.toHaveBeenCalled();
   });
 
   it("allows a file-only message", async () => {

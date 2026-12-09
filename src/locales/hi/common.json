@@ -23,5 +23,6 @@
   "removeAttachment": "{{name}} संलग्न फ़ाइल हटाएँ",
   "attachmentReadFailed": "संलग्न फ़ाइल पढ़ी नहीं जा सकी।",
   "attachmentWorkspaceUnavailable": "फ़ाइलें संलग्न करने के लिए कार्यस्थान आवश्यक है।",
-  "dropFilesHere": "फ़ाइलें यहाँ छोड़ें"
+  "dropFilesHere": "फ़ाइलें यहाँ छोड़ें",
+  "removeAttachmentsToSetGoal": "लक्ष्य तय करने के लिए संलग्न फ़ाइलें हटाएँ।"
 }

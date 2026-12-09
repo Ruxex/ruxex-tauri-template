@@ -23,5 +23,6 @@
   "removeAttachment": "{{name}} ekini kaldır",
   "attachmentReadFailed": "Ek okunamadı.",
   "attachmentWorkspaceUnavailable": "Dosya eklemek için bir çalışma alanı gerekir.",
-  "dropFilesHere": "Dosyaları buraya bırakın"
+  "dropFilesHere": "Dosyaları buraya bırakın",
+  "removeAttachmentsToSetGoal": "Hedef belirlemek için ekleri kaldırın."
 }

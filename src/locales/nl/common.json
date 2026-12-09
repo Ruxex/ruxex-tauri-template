@@ -23,5 +23,6 @@
   "removeAttachment": "Bijlage {{name}} verwijderen",
   "attachmentReadFailed": "Kan de bijlage niet lezen.",
   "attachmentWorkspaceUnavailable": "Er is een werkruimte nodig om bestanden bij te voegen.",
-  "dropFilesHere": "Zet bestanden hier neer"
+  "dropFilesHere": "Zet bestanden hier neer",
+  "removeAttachmentsToSetGoal": "Verwijder bijlagen om een doel in te stellen."
 }

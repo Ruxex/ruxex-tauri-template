@@ -5,7 +5,8 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const subscribeToDrop = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
+const isTauriRuntime = vi.hoisted(() => vi.fn(() => true));
+vi.mock("@tauri-apps/api/core", () => ({ isTauri: isTauriRuntime }));
 vi.mock("@tauri-apps/api/webview", () => ({
   getCurrentWebview: () => ({ onDragDropEvent: subscribeToDrop }),
 }));
@@ -15,6 +16,7 @@ import { useComposerFileDrop } from "./useComposerFileDrop";
 afterEach(() => {
   cleanup();
   subscribeToDrop.mockReset();
+  isTauriRuntime.mockReset().mockReturnValue(true);
 });
 
 describe("useComposerFileDrop", () => {
@@ -117,5 +119,25 @@ describe("useComposerFileDrop", () => {
     expect(result.current).toBe(true);
     act(() => emit?.({ payload: { type: "leave" } }));
     expect(result.current).toBe(false);
+  });
+
+  it("prevents the browser from opening dropped files when native Tauri handling is unavailable", async () => {
+    isTauriRuntime.mockReturnValue(false);
+    const composer = createRef<HTMLDivElement>();
+    const onDrop = vi.fn();
+    renderHook(() => useComposerFileDrop(composer, onDrop));
+    await act(async () => Promise.resolve());
+
+    const dragOver = new Event("dragover", { cancelable: true });
+    Object.defineProperty(dragOver, "dataTransfer", { value: { types: ["Files"] } });
+    const drop = new Event("drop", { cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"] } });
+    window.dispatchEvent(dragOver);
+    window.dispatchEvent(drop);
+
+    expect(dragOver.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(subscribeToDrop).not.toHaveBeenCalled();
+    expect(onDrop).not.toHaveBeenCalled();
   });
 });

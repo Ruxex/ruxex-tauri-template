@@ -23,5 +23,6 @@
   "removeAttachment": "첨부 파일 {{name}} 제거",
   "attachmentReadFailed": "첨부 파일을 읽을 수 없습니다.",
   "attachmentWorkspaceUnavailable": "파일을 첨부하려면 작업 공간이 필요합니다.",
-  "dropFilesHere": "여기에 파일 놓기"
+  "dropFilesHere": "여기에 파일 놓기",
+  "removeAttachmentsToSetGoal": "목표를 설정하려면 첨부 파일을 제거하세요."
 }

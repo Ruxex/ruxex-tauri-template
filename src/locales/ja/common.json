@@ -23,5 +23,6 @@
   "removeAttachment": "添付ファイル {{name}} を削除",
   "attachmentReadFailed": "添付ファイルを読み込めませんでした。",
   "attachmentWorkspaceUnavailable": "ファイルを添付するにはワークスペースが必要です。",
-  "dropFilesHere": "ここにファイルをドロップ"
+  "dropFilesHere": "ここにファイルをドロップ",
+  "removeAttachmentsToSetGoal": "ゴールを設定するには添付ファイルを削除してください。"
 }

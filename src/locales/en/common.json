@@ -23,5 +23,6 @@
   "removeAttachment": "Remove attachment {{name}}",
   "attachmentReadFailed": "Could not read the attachment.",
   "attachmentWorkspaceUnavailable": "A workspace is required to attach files.",
-  "dropFilesHere": "Drop files here"
+  "dropFilesHere": "Drop files here",
+  "removeAttachmentsToSetGoal": "Remove attachments to set a goal."
 }

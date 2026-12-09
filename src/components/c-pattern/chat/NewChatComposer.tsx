@@ -119,6 +119,7 @@ function NewChatComposerContent({
   const [goalMode, setGoalMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
   const [workspaceError, setWorkspaceError] = useState<unknown>(null);
+  const [attachmentSubmissionError, setAttachmentSubmissionError] = useState<string | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<Pick<v2.SkillMetadata, "name" | "path" | "interface"> | null>(
     null,
   );
@@ -167,6 +168,11 @@ function NewChatComposerContent({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (goalMode && attachments.length > 0) {
+      setAttachmentSubmissionError(tCommon("removeAttachmentsToSetGoal"));
+      return;
+    }
+    setAttachmentSubmissionError(null);
     const text = message.trim();
     if (
       (!text && attachments.length === 0) ||
@@ -305,7 +311,13 @@ function NewChatComposerContent({
   const isPending = createThread.isPending || sendMessage.isPending || setGoal.isPending;
   const composerDisabled = isPending || loginRequired || goblin.isLoading;
   const isProjectLoading = Boolean(selectedProjectId && project.isLoading);
-  const error = workspaceError ?? attachmentError ?? createThread.error ?? sendMessage.error ?? setGoal.error;
+  const error =
+    workspaceError ??
+    attachmentSubmissionError ??
+    attachmentError ??
+    createThread.error ??
+    sendMessage.error ??
+    setGoal.error;
   const canSubmit = Boolean(message.trim() || attachments.length > 0) && !(goalMode && !message.trim());
 
   return (

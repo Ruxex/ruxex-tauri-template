@@ -23,5 +23,6 @@
   "removeAttachment": "Удалить файл {{name}}",
   "attachmentReadFailed": "Не удалось прочитать вложение.",
   "attachmentWorkspaceUnavailable": "Для прикрепления файлов требуется рабочая папка.",
-  "dropFilesHere": "Перетащите файлы сюда"
+  "dropFilesHere": "Перетащите файлы сюда",
+  "removeAttachmentsToSetGoal": "Удалите вложения, чтобы задать цель."
 }

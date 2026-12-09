@@ -23,5 +23,6 @@
   "removeAttachment": "Rimuovi allegato {{name}}",
   "attachmentReadFailed": "Impossibile leggere l’allegato.",
   "attachmentWorkspaceUnavailable": "È necessario uno spazio di lavoro per allegare file.",
-  "dropFilesHere": "Rilascia i file qui"
+  "dropFilesHere": "Rilascia i file qui",
+  "removeAttachmentsToSetGoal": "Rimuovi gli allegati per impostare un obiettivo."
 }

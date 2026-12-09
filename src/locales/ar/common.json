@@ -23,5 +23,6 @@
   "removeAttachment": "إزالة الملف المرفق {{name}}",
   "attachmentReadFailed": "تعذرت قراءة المرفق.",
   "attachmentWorkspaceUnavailable": "يلزم وجود مساحة عمل لإرفاق الملفات.",
-  "dropFilesHere": "أفلت الملفات هنا"
+  "dropFilesHere": "أفلت الملفات هنا",
+  "removeAttachmentsToSetGoal": "أزل المرفقات لتعيين هدف."
 }

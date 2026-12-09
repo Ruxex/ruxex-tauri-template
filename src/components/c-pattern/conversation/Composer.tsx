@@ -86,6 +86,7 @@ function ComposerView({
     null,
   );
   const [inputRequestError, setInputRequestError] = useState<string | null>(null);
+  const [attachmentSubmissionError, setAttachmentSubmissionError] = useState<string | null>(null);
   const editorRef = useRef<HTMLElement>(null);
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
   const removeSlashTokenRef = useRef<(() => void) | null>(null);
@@ -268,6 +269,11 @@ function ComposerView({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (goalMode && attachments.length > 0) {
+      setAttachmentSubmissionError(tCommon("removeAttachmentsToSetGoal"));
+      return;
+    }
+    setAttachmentSubmissionError(null);
     const text = message.trim();
     if ((!text && attachments.length === 0) || composerDisabled || (goalMode && !text)) {
       return;
@@ -525,9 +531,9 @@ function ComposerView({
             {tCommon("dropFilesHere")}
           </div>
         )}
-        {(attachmentError || actions.error || inputRequestError) && (
+        {(attachmentSubmissionError || attachmentError || actions.error || inputRequestError) && (
           <p className="mt-2 text-sm text-error">
-            {attachmentError || inputRequestError || formatErrorMessage(actions.error)}
+            {attachmentSubmissionError || attachmentError || inputRequestError || formatErrorMessage(actions.error)}
           </p>
         )}
       </form>

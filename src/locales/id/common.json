@@ -23,5 +23,6 @@
   "removeAttachment": "Hapus lampiran {{name}}",
   "attachmentReadFailed": "Lampiran tidak dapat dibaca.",
   "attachmentWorkspaceUnavailable": "Ruang kerja diperlukan untuk melampirkan file.",
-  "dropFilesHere": "Letakkan file di sini"
+  "dropFilesHere": "Letakkan file di sini",
+  "removeAttachmentsToSetGoal": "Hapus lampiran untuk menetapkan tujuan."
 }
