@@ -19,19 +19,19 @@ import {
   useProjectThreads,
   useUpdateProject,
 } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { ChatTable } from "@/components/composite/chats/ChatTable";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
-import { ProjectIcon } from "@/components/composite/projects/ProjectIcon";
-import { ProjectMetadataFields } from "@/components/composite/projects/ProjectMetadataFields";
+import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { ChatTable } from "@/components/c-pattern/chats/ChatTable";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
+import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
+import { ProjectMetadataFields } from "@/components/c-pattern/projects/ProjectMetadataFields";
 import {
   DEFAULT_PROJECT_METADATA,
   type ProjectMetadata,
   parseProjectMetadata,
   projectColorClassName,
   projectMetadataToRecord,
-} from "@/components/composite/projects/project-metadata";
+} from "@/components/a-element/projects/project-metadata";
 import type { v2 } from "@/protocol";
 
 type ProjectChatSortKey = NonNullable<v2.ThreadListParams["sortKey"]>;

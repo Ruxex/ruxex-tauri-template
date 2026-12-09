@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 import { formatErrorMessage } from "@/app/error-message";
-import { DialogFooter, DialogHeader } from "@/components/base/common/DialogParts";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
+import { DialogFooter, DialogHeader } from "@/components/b-control/common/DialogParts";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 import type { ScheduleRecord } from "@/platform/schedules";
 
 export type ScheduleAction = {

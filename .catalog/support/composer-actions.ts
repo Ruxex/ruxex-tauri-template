@@ -1,4 +1,4 @@
-import type { ComposerActions } from "@/components/feature/conversation/useComposerActions";
+import type { ComposerActions } from "@/components/c-pattern/conversation/useComposerActions";
 
 export const catalogComposerActions: ComposerActions = {
   isPending: false,

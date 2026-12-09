@@ -14,7 +14,7 @@ const { listen } = vi.hoisted(() => ({ listen: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri }));
 vi.mock("@tauri-apps/api/event", () => ({ listen }));
-vi.mock("@/components/feature/conversation/ComposerMessageInput", () => ({
+vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
   ComposerMessageInput: ({
     disabled,
     onChange,

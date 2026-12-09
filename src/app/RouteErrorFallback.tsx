@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useRouteError } from "react-router-dom";
 
-import { ErrorFallback } from "@/components/feature/errors/ErrorFallback";
+import { ErrorFallback } from "@/components/c-pattern/errors/ErrorFallback";
 
 export function RouteErrorFallback({ fullScreen = false }: { fullScreen?: boolean }) {
   const error = useRouteError();

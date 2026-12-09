@@ -1,4 +1,4 @@
-import type { GitDiffReviewTarget } from "@/components/composite/git-diff/GitDiffReviewPane";
+import type { GitDiffReviewTarget } from "@/components/c-pattern/git-diff/GitDiffReviewPane";
 
 export type AppOutletContext = {
   openThreadDiff: (target: GitDiffReviewTarget) => void;

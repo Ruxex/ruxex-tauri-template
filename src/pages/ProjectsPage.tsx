@@ -6,11 +6,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useProjectList } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
-import { NewProjectDialog } from "@/components/composite/projects/NewProjectDialog";
-import { ProjectIcon } from "@/components/composite/projects/ProjectIcon";
-import { parseProjectMetadata, projectColorClassName } from "@/components/composite/projects/project-metadata";
+import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
+import { NewProjectDialog } from "@/components/c-pattern/projects/NewProjectDialog";
+import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
+import { parseProjectMetadata, projectColorClassName } from "@/components/a-element/projects/project-metadata";
 import type { v2 } from "@/protocol";
 
 type ProjectSortKey = NonNullable<v2.ProjectListParams["sortKey"]>;

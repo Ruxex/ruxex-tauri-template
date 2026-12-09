@@ -5,12 +5,12 @@ import { useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useInstallPlugin, usePluginList, usePluginRead, useUninstallPlugin } from "@/app-server/hooks";
-import { SkillIcon } from "@/components/base/common/SkillIcon";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
-import { MarketplaceAssetImage } from "@/components/composite/plugins/MarketplaceAssetImage";
-import { PluginInformationItem } from "@/components/composite/plugins/PluginInformationItem";
-import { getPluginActionPolicy } from "@/components/composite/plugins/plugin-policy";
+import { SkillIcon } from "@/components/c-pattern/skills/SkillIcon";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
+import { MarketplaceAssetImage } from "@/components/c-pattern/plugins/MarketplaceAssetImage";
+import { PluginInformationItem } from "@/components/c-pattern/plugins/PluginInformationItem";
+import { getPluginActionPolicy } from "@/components/c-pattern/plugins/plugin-policy";
 import type { v2 } from "@/protocol";
 
 function isHttpUrl(value: string | null | undefined): value is string {

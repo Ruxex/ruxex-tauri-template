@@ -4,10 +4,10 @@ import { Link, NavLink } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useInstallPlugin, usePluginList, useUninstallPlugin, useUpgradeMarketplace } from "@/app-server/hooks";
-import { EmptyState } from "@/components/base/common/AsyncState";
-import { StateBadge } from "@/components/base/common/StateBadge";
-import { MarketplaceAssetImage } from "@/components/composite/plugins/MarketplaceAssetImage";
-import { getPluginActionPolicy } from "@/components/composite/plugins/plugin-policy";
+import { EmptyState } from "@/components/a-element/common/AsyncState";
+import { StateBadge } from "@/components/a-element/common/StateBadge";
+import { MarketplaceAssetImage } from "@/components/c-pattern/plugins/MarketplaceAssetImage";
+import { getPluginActionPolicy } from "@/components/c-pattern/plugins/plugin-policy";
 import { groupPluginsByCategory, pluginDetailsPath } from "@/pages/capabilities-model";
 
 export function PluginMarketplacePanel({ active }: { active: boolean }) {

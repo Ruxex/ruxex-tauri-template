@@ -8,9 +8,9 @@ import {
   useDeleteThread,
   useUnarchiveThread,
 } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { ThreadCard } from "@/components/base/common/ThreadCard";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
+import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 
 export function ArchivePage() {
   const { t } = useTranslation("chats");

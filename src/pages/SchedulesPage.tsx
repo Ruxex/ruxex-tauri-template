@@ -5,7 +5,7 @@ import { type FormEvent, useReducer, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useSchedules } from "@/app-server/hooks";
 import { isDesktopRuntime } from "@/app-server/runtime";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import type { ScheduleRecord } from "@/platform/schedules";
 import { type ScheduleAction, ScheduleActionDialog } from "@/pages/schedules/ScheduleActionDialog";
 import { EmptyScheduleList, ScheduleCard } from "@/pages/schedules/ScheduleCard";

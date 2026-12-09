@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ProjectColor, ProjectIcon } from "@/components/composite/projects/project-metadata";
+import type { ProjectColor, ProjectIcon } from "@/components/a-element/projects/project-metadata";
 
 export type ScheduleCadence =
   | { kind: "once"; at: string }

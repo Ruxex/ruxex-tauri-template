@@ -6,9 +6,9 @@ import {
   type McpServerJsonImportEntry,
   parseMcpServerDictionaryJson,
 } from "@/app-server/mcp-config";
-import { DialogFooter, DialogHeader } from "@/components/base/common/DialogParts";
-import { handleTabListKeyDown } from "@/components/base/common/tab-keyboard";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
+import { DialogFooter, DialogHeader } from "@/components/b-control/common/DialogParts";
+import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 import {
   formStateToDraft,
   type McpServerFormState,

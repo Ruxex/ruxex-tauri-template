@@ -1,5 +1,5 @@
 import { useAppServerDaemon, useAppServerEvents, useAppServerStatus } from "@/app-server/hooks";
-import { AppServerCard } from "@/components/feature/settings/SettingsCards";
+import { AppServerCard } from "@/components/c-pattern/settings/SettingsCards";
 
 export function AppServerPage() {
   const daemon = useAppServerDaemon();

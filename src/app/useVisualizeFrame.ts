@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { readVisualizationFile } from "@/platform/native";
-import type { VisualizeReference } from "@/components/composite/visualize/visualize-reference";
+import type { VisualizeReference } from "@/components/c-pattern/visualize/visualize-reference";
 
 const MAX_HTML_BYTES = 1024 * 1024;
 export function useVisualizeFrame(reference: VisualizeReference, loadHtml?: (path: string) => Promise<string>) {

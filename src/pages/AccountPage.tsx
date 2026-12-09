@@ -4,9 +4,9 @@ import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/ou
 import { type ReactNode, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAccount, useLogin, useLogout } from "@/app-server/hooks";
-import { PasswordInput } from "@/components/base/common/PasswordInput";
-import { StateBadge } from "@/components/base/common/StateBadge";
-import { SettingRow, SettingsPanel } from "@/components/feature/settings/SettingsCards";
+import { PasswordInput } from "@/components/a-element/common/PasswordInput";
+import { StateBadge } from "@/components/a-element/common/StateBadge";
+import { SettingRow, SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
 
 export function AccountPage() {
   const { t } = useTranslation("settings");

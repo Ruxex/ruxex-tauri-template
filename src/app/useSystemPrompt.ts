@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { readSystemPrompt, updateSystemPrompt } from "@/platform/native";
-import { DEFAULT_SYSTEM_PROMPT } from "@/components/feature/settings/system-prompt-default";
+import { DEFAULT_SYSTEM_PROMPT } from "@/components/c-pattern/settings/system-prompt-default";
 
 export function useSystemPrompt() {
   const [prompt, setPrompt] = useState(DEFAULT_SYSTEM_PROMPT);

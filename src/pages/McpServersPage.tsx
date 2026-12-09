@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAllMcpServerStatus, useGlobalMcpConfig } from "@/app-server/hooks";
 import type { McpServerDraft, McpServerEntry, McpServerJsonImportEntry } from "@/app-server/mcp-config";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { McpServerDialog } from "@/pages/mcp-servers/McpServerDialog";
 import { McpServerList } from "@/pages/mcp-servers/McpServerList";
 import { createMcpServerForm, type McpServerFormState } from "@/pages/mcp-servers/mcp-server-form";

@@ -1,8 +1,8 @@
 import { createHashRouter, Navigate } from "react-router-dom";
 import { AppOutletContextBridge } from "@/app/AppOutletContextBridge";
 import { RouteErrorFallback } from "@/app/RouteErrorFallback";
-import { QuickPanelPage } from "@/components/composite/quick-panel/QuickPanelPage";
-import { AppLayout } from "@/components/feature/layout/AppLayout";
+import { QuickPanelPage } from "@/components/d-screen/quick-panel/QuickPanelPage";
+import { AppLayout } from "@/components/d-screen/layout/AppLayout";
 import { AccountPage } from "@/pages/AccountPage";
 import { AppearancePage } from "@/pages/AppearancePage";
 import { AppServerPage } from "@/pages/AppServerPage";

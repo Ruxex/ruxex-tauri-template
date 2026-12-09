@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
-import { PageContainer } from "@/components/feature/layout/PageContainer";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { PluginMarketplacePanel } from "@/pages/capabilities/PluginMarketplacePanel";
 import { SkillsCapabilitiesPanel } from "@/pages/capabilities/SkillsCapabilitiesPanel";
 

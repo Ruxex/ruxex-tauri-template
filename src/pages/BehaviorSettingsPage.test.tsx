@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/feature/settings/SettingsCards", () => ({
+vi.mock("@/components/c-pattern/settings/SettingsCards", () => ({
   GoblinModeCard: () => <section aria-label="Goblin Mode panel" />,
   SystemPromptCard: () => <section aria-label="System prompt panel" />,
 }));

@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { currentUiLocale } from "@/app/i18n";
 import { CalendarDaysIcon, PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { EmptyState } from "@/components/base/common/AsyncState";
-import { ProjectIcon } from "@/components/composite/projects/ProjectIcon";
-import { projectColorClassName } from "@/components/composite/projects/project-metadata";
+import { EmptyState } from "@/components/a-element/common/AsyncState";
+import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
+import { projectColorClassName } from "@/components/a-element/projects/project-metadata";
 import type { ScheduleRecord } from "@/platform/schedules";
 import { formatDateTime, formatRelativeDateTime, scheduleCadenceLabel } from "./schedule-format";
 

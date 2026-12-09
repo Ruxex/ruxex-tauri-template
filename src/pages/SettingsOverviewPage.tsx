@@ -8,7 +8,7 @@ import {
   NotificationsCard,
   QuickPanelCard,
   TerminalSessionCard,
-} from "@/components/feature/settings/SettingsCards";
+} from "@/components/c-pattern/settings/SettingsCards";
 import { readQuickPanelShortcut, updateQuickPanelShortcut } from "@/platform/native";
 
 function shortcutKeyFromEvent(event: ReactKeyboardEvent<HTMLInputElement>): string | null {

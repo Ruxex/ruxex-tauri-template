@@ -11,7 +11,7 @@ import {
   TypographyCard,
   UiPreferencesCard,
   WorkbenchBackgroundCard,
-} from "@/components/feature/settings/SettingsCards";
+} from "@/components/c-pattern/settings/SettingsCards";
 
 export function AppearancePage() {
   const { t } = useTranslation("settings");

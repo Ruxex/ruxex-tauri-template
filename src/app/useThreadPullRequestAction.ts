@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAppServerStatus } from "@/app-server/queries";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 import { githubApi } from "@/platform/github";
 import { openBrowserWindow } from "@/platform/native";
 

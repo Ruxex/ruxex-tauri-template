@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { GoblinModeCard, SystemPromptCard } from "@/components/feature/settings/SettingsCards";
+import { GoblinModeCard, SystemPromptCard } from "@/components/c-pattern/settings/SettingsCards";
 
 export function BehaviorSettingsPage() {
   const { t } = useTranslation("navigation");

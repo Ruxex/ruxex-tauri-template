@@ -7,7 +7,7 @@ import {
   useModelProviderCapabilities,
   usePermissionProfiles,
 } from "@/app-server/hooks";
-import { CapabilitiesCard, ProviderAccountCard, RuntimeSummary } from "@/components/feature/settings/SettingsCards";
+import { CapabilitiesCard, ProviderAccountCard, RuntimeSummary } from "@/components/c-pattern/settings/SettingsCards";
 
 export function ModelPage() {
   const { t } = useTranslation("capabilities");

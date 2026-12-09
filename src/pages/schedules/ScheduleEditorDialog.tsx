@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { CalendarDaysIcon, PlusIcon } from "@heroicons/react/24/outline";
 import type { Dispatch, FormEvent } from "react";
 
-import { DialogFooter, DialogHeader } from "@/components/base/common/DialogParts";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
-import { ProjectMetadataFields } from "@/components/composite/projects/ProjectMetadataFields";
+import { DialogFooter, DialogHeader } from "@/components/b-control/common/DialogParts";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { ProjectMetadataFields } from "@/components/c-pattern/projects/ProjectMetadataFields";
 import type { ScheduleFormAction, ScheduleFormState } from "./schedule-form";
 import { cadenceLabel, systemTimeZoneLabel, TIME_OPTIONS, WEEKDAYS, weekdayName } from "./schedule-format";
 

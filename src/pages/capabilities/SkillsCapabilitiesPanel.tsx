@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { formatErrorMessage } from "@/app/error-message";
 import { useGoblinSettings } from "@/app/goblin-mode";
 import { useSetSkillsExtraRoots, useSkillsList, useWriteSkillConfig } from "@/app-server/hooks";
-import { SkillIcon } from "@/components/base/common/SkillIcon";
+import { SkillIcon } from "@/components/c-pattern/skills/SkillIcon";
 import { filterHiddenSkills, getDesktopUiPolicy } from "@/platform/skill-policy";
 import type { v2 } from "@/protocol";
 import { skillDescription, skillGroupLabel } from "@/pages/capabilities-model";

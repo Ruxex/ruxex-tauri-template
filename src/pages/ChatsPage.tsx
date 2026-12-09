@@ -6,10 +6,10 @@ import { useSearchParams } from "react-router-dom";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAllProjectList, useAllThreadList, useAllThreadSearch } from "@/app-server/hooks";
 import type { ThreadSearchOptions } from "@/app-server/hooks/useThreadQueries";
-import { EmptyState, ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { handleTabListKeyDown } from "@/components/base/common/tab-keyboard";
-import { ChatTable } from "@/components/composite/chats/ChatTable";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
+import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
+import { ChatTable } from "@/components/c-pattern/chats/ChatTable";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
 
 type ChatSortKey = NonNullable<ThreadSearchOptions["sortKey"]>;
 type ChatScope = "unassigned" | "projects";

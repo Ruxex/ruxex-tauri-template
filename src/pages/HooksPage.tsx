@@ -5,8 +5,8 @@ import { useAppServerStatus } from "@/app-server/queries";
 import { formatNumber } from "@/app/locale-format";
 import { formatErrorMessage } from "@/app/error-message";
 import { useHooksList } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { SettingsPanel } from "@/components/feature/settings/SettingsCards";
+import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
 import type { v2 } from "@/protocol";
 
 const EVENT_LABELS: Record<v2.HookEventName, string> = {

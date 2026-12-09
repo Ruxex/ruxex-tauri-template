@@ -4,9 +4,9 @@ import { useMemo } from "react";
 
 import type { McpServerEntry } from "@/app-server/mcp-config";
 import type { v2 } from "@/protocol";
-import { McpOAuthLoginAction } from "@/components/composite/mcp/McpOAuthLoginAction";
-import { StateBadge } from "@/components/base/common/StateBadge";
-import { mcpConnectionStatusLabel } from "@/components/composite/mcp/mcp-status-labels";
+import { McpOAuthLoginAction } from "@/components/c-pattern/mcp/McpOAuthLoginAction";
+import { StateBadge } from "@/components/a-element/common/StateBadge";
+import { mcpConnectionStatusLabel } from "@/components/c-pattern/mcp/mcp-status-labels";
 
 export function McpServerList({
   entries,

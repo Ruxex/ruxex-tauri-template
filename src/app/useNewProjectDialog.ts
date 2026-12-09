@@ -9,7 +9,7 @@ import {
   DEFAULT_PROJECT_METADATA,
   type ProjectMetadata,
   projectMetadataToRecord,
-} from "@/components/composite/projects/project-metadata";
+} from "@/components/a-element/projects/project-metadata";
 
 function newIdempotencyKey() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;

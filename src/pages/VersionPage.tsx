@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import packageJson from "../../package.json";
 
 import { useAppServerDaemon, useAppServerStatus } from "@/app-server/hooks";
-import { SettingRow, SettingsPanel } from "@/components/feature/settings/SettingsCards";
+import { SettingRow, SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
 
 function displayVersion(version: string | null | undefined): string {
   return version || i18n.t("settings:unavailable");

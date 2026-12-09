@@ -9,9 +9,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatErrorMessage } from "@/app/error-message";
 import { useProject, useProjectThreads } from "@/app-server/hooks";
 import { useAppServerStatus } from "@/app-server/queries";
-import { ErrorState, LoadingState } from "@/components/base/common/AsyncState";
-import { useNativeModalDialog } from "@/components/base/common/useNativeModalDialog";
-import { PageContainer } from "@/components/feature/layout/PageContainer";
+import { ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { openBrowserWindow } from "@/platform/native";
 import {
   GITHUB_LIST_PAGE_SIZE,

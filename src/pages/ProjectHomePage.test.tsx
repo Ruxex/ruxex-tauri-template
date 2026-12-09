@@ -28,7 +28,7 @@ vi.mock("@/app-server/hooks", () => ({
   useAppServerEvents,
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open }));
-vi.mock("@/components/base/common/ThreadCard", () => ({
+vi.mock("@/components/c-pattern/chats/ThreadCard", () => ({
   ThreadCard: ({
     thread,
     onArchive,

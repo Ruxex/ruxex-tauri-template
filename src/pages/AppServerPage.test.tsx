@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppServerStatus } from "@/app-server/api";
 import type { AppServerDaemonOutput } from "@/app-server/daemon-api";
-import { SettingsSidebar } from "@/components/feature/sidebar/SettingsSidebar";
+import { SettingsSidebar } from "@/components/c-pattern/sidebar/SettingsSidebar";
 import { AppServerPage } from "./AppServerPage";
 
 const useAppServerDaemon = vi.hoisted(() => vi.fn());

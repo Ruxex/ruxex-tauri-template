@@ -40,7 +40,7 @@ vi.mock("@/app/goblin-mode", () => ({
     setEnabled: vi.fn(),
   }),
 }));
-vi.mock("@/components/feature/conversation/ComposerMessageInput", () => ({
+vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
   ComposerMessageInput: ({
     disabled,
     onChange,

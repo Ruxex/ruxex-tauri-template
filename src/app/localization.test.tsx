@@ -9,7 +9,7 @@ import { ChatsPage } from "@/pages/ChatsPage";
 import { HomePage } from "@/pages/HomePage";
 import { ProjectsPage } from "@/pages/ProjectsPage";
 import { SettingsOverviewPage } from "@/pages/SettingsOverviewPage";
-import { QuickPanelPage } from "@/components/composite/quick-panel/QuickPanelPage";
+import { QuickPanelPage } from "@/components/d-screen/quick-panel/QuickPanelPage";
 import { i18n } from "./i18n";
 import { UiPreferencesProvider } from "./ui-preferences";
 

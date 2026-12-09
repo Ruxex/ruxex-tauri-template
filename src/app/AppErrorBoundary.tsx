@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-import { ErrorFallback } from "@/components/feature/errors/ErrorFallback";
+import { ErrorFallback } from "@/components/c-pattern/errors/ErrorFallback";
 
 type AppErrorBoundaryProps = {
   children: ReactNode;

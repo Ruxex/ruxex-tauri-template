@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { NewProjectDialogView } from "@/components/composite/projects/NewProjectDialogView";
-import { DEFAULT_PROJECT_METADATA, type ProjectMetadata } from "@/components/composite/projects/project-metadata";
+import { NewProjectDialogView } from "@/components/c-pattern/projects/NewProjectDialogView";
+import { DEFAULT_PROJECT_METADATA, type ProjectMetadata } from "@/components/a-element/projects/project-metadata";
 
 export function CatalogProjectDialog({ onClose, onCreated, onCreate, initialName = "", initialRoot = "", initiallyInvalid = false }: {
   onClose: () => void; onCreated?: (id: string) => void; onCreate?: (project: { id: string; name: string; root: string; metadata: ProjectMetadata }) => void; initialName?: string; initialRoot?: string; initiallyInvalid?: boolean;

@@ -20,7 +20,7 @@ vi.mock("@/app-server/hooks", () => ({
   useDeleteThread,
   useUnarchiveThread,
 }));
-vi.mock("@/components/base/common/ThreadCard", () => ({
+vi.mock("@/components/c-pattern/chats/ThreadCard", () => ({
   ThreadCard: ({
     thread,
     actions,

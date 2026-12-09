@@ -4,8 +4,8 @@ import { type FormEvent, useMemo, useState } from "react";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useConfig, usePluginList, useUpgradeMarketplace } from "@/app-server/hooks";
-import { SettingsPanel } from "@/components/feature/settings/SettingsCards";
-import { FormFieldRow } from "@/components/base/common/FormFieldRow";
+import { SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
+import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";
 import { useMarketplaceSettingsActions } from "./useMarketplaceSettingsActions";
 
 export function MarketplaceSettingsPage() {

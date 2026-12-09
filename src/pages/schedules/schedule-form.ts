@@ -1,6 +1,6 @@
 import { i18n } from "@/app/i18n";
 import type { ScheduleCadence, ScheduleInput, ScheduleRecord } from "@/platform/schedules";
-import { DEFAULT_PROJECT_METADATA, type ProjectMetadata } from "@/components/composite/projects/project-metadata";
+import { DEFAULT_PROJECT_METADATA, type ProjectMetadata } from "@/components/a-element/projects/project-metadata";
 
 export type ScheduleFormState = {
   name: string;
