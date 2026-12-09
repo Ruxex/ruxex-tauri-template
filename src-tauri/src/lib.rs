@@ -10,6 +10,8 @@ mod artifact_preview;
 mod branding;
 #[cfg(feature = "runtime")]
 mod branding_commands;
+#[cfg(feature = "runtime")]
+mod chat_attachments;
 mod chat_workspace;
 #[cfg(feature = "runtime")]
 mod desktop;
@@ -158,6 +160,7 @@ pub fn run_with_config(config: DesktopConfig) {
             app_server::ensure_app_server,
             app_server::configure_app_server,
             app_server::create_chat_workspace,
+            chat_attachments::store_chat_attachment,
             app_server::app_server_daemon_control,
             artifact_preview::preview_artifact,
             artifact_preview::open_artifact,

@@ -10,7 +10,9 @@ use ruxex::ProductIdentity;
 use ruxex::desktop::ProviderRuntimeFactory;
 
 use crate::branding::Branding;
-use crate::provider_prompt_policy::{ProviderInstructionDelivery, ProviderPromptPolicy, StaticProviderPromptPolicy};
+use crate::provider_prompt_policy::{
+    ProviderInstructionDelivery, ProviderPromptPolicy, StaticProviderPromptPolicy,
+};
 use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 
 /// Runtime composition root for the Tauri template.
@@ -21,6 +23,7 @@ use crate::skill_policy::{DesktopUiPolicy, SkillPolicy};
 #[derive(Clone)]
 pub struct DesktopConfig {
     pub branding: Branding,
+    pub workspace_metadata_dir_name: String,
     pub provider_factory: ProviderRuntimeFactory,
     pub provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
     pub skill_policy: SkillPolicy,
@@ -30,6 +33,7 @@ pub struct DesktopConfig {
 /// Builder for the Tauri template's runtime composition root.
 pub struct DesktopConfigBuilder {
     branding: Branding,
+    workspace_metadata_dir_name: String,
     provider_factory: ProviderRuntimeFactory,
     provider_prompt_policy: Arc<dyn ProviderPromptPolicy>,
     skill_policy: SkillPolicy,
@@ -44,6 +48,7 @@ impl DesktopConfig {
     ) -> DesktopConfigBuilder {
         DesktopConfigBuilder {
             branding: Branding::ruxex(),
+            workspace_metadata_dir_name: ".ruxex".to_string(),
             provider_factory,
             provider_prompt_policy,
             skill_policy: SkillPolicy::default(),
@@ -53,7 +58,9 @@ impl DesktopConfig {
 
     /// Create a runtime configuration from an application identity and
     /// provider-owned runtime factory.
-    #[deprecated(note = "use DesktopConfig::builder(provider_factory, provider_prompt_policy).build()")]
+    #[deprecated(
+        note = "use DesktopConfig::builder(provider_factory, provider_prompt_policy).build()"
+    )]
     pub fn new(
         branding: Branding,
         provider_factory: ProviderRuntimeFactory,
@@ -130,6 +137,12 @@ impl DesktopConfigBuilder {
         self
     }
 
+    /// Set the name of the product-owned directory created inside a workspace.
+    pub fn workspace_metadata_dir_name(mut self, value: impl Into<String>) -> Self {
+        self.workspace_metadata_dir_name = value.into();
+        self
+    }
+
     /// Disable and hide a Skill owned by the product composition root.
     pub fn disable_skill(mut self, name: impl Into<String>) -> Self {
         self.skill_policy = self.skill_policy.disable(name);
@@ -150,6 +163,7 @@ impl DesktopConfigBuilder {
     pub fn build(self) -> DesktopConfig {
         DesktopConfig {
             branding: self.branding,
+            workspace_metadata_dir_name: self.workspace_metadata_dir_name,
             provider_factory: self.provider_factory,
             provider_prompt_policy: self.provider_prompt_policy,
             skill_policy: self.skill_policy,
@@ -304,8 +318,8 @@ mod tests {
             defaults.provider_factory.clone(),
             defaults.provider_prompt_policy.clone(),
         )
-            .system_prompt_profile(Arc::new(TestSystemPromptProfile))
-            .build();
+        .system_prompt_profile(Arc::new(TestSystemPromptProfile))
+        .build();
 
         assert_eq!(
             config
@@ -409,8 +423,8 @@ mod tests {
             defaults.provider_factory.clone(),
             defaults.provider_prompt_policy.clone(),
         )
-            .disable_skill("imagegen")
-            .build();
+        .disable_skill("imagegen")
+        .build();
 
         assert_eq!(
             config.skill_policy.ui_policy().hidden_skills,
@@ -425,13 +439,13 @@ mod tests {
             defaults.provider_factory.clone(),
             defaults.provider_prompt_policy.clone(),
         )
-            .app_name("Acme")
-            .assistant_name("Acme Assistant")
-            .window_title("Acme Desktop")
-            .product_slug("acme-desktop")
-            .home_dir_name(".acme_desktop")
-            .home_marker_file("acme-home.json")
-            .build();
+        .app_name("Acme")
+        .assistant_name("Acme Assistant")
+        .window_title("Acme Desktop")
+        .product_slug("acme-desktop")
+        .home_dir_name(".acme_desktop")
+        .home_marker_file("acme-home.json")
+        .build();
 
         let home = config
             .product_identity()
@@ -445,5 +459,20 @@ mod tests {
         assert_eq!(config.branding.app_name, "Acme");
         assert_eq!(config.branding.assistant_name, "Acme Assistant");
         assert_eq!(config.branding.home_marker_file, "acme-home.json");
+    }
+
+    #[test]
+    fn workspace_metadata_directory_is_configurable_and_defaults_to_ruxex() {
+        let defaults = test_default_config();
+        assert_eq!(defaults.workspace_metadata_dir_name, ".ruxex");
+
+        let configured = DesktopConfig::builder(
+            defaults.provider_factory.clone(),
+            defaults.provider_prompt_policy.clone(),
+        )
+        .workspace_metadata_dir_name(".acme")
+        .build();
+
+        assert_eq!(configured.workspace_metadata_dir_name, ".acme");
     }
 }
