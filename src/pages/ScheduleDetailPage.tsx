@@ -1,28 +1,36 @@
-import { useTranslation } from "react-i18next";
-import { PencilIcon, PlayIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  ExclamationTriangleIcon,
+  LockClosedIcon,
+  PencilIcon,
+  PlayIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { type FormEvent, useReducer, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { currentUiLocale } from "@/app/i18n";
 import { useArchiveThread, useSchedules, useThread } from "@/app-server/hooks";
-import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
 import { projectColorClassName } from "@/components/a-element/projects/project-metadata";
-import type { ScheduleRun } from "@/platform/schedules";
+import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
 import { type ScheduleAction, ScheduleActionDialog } from "@/pages/schedules/ScheduleActionDialog";
 import { ScheduleEditorDialog } from "@/pages/schedules/ScheduleEditorDialog";
 import {
   createScheduleFormState,
+  type ScheduleFormState,
   scheduleFormReducer,
   scheduleInputFromForm,
-  type ScheduleFormState,
 } from "@/pages/schedules/schedule-form";
 import { browserTimeZone, formatDateTime, scheduleCadenceLabel } from "@/pages/schedules/schedule-format";
+import type { ScheduleRun } from "@/platform/schedules";
 
 export function ScheduleDetailPage() {
   const { t } = useTranslation("schedules");
+  const { t: tConversation } = useTranslation("conversation");
   const locale = currentUiLocale();
   const { scheduleId } = useParams<{ scheduleId: string }>();
   const navigate = useNavigate();
@@ -40,6 +48,25 @@ export function ScheduleDetailPage() {
     return <p className="alert alert-error">{t("automationNotFound")}</p>;
   }
   const currentSchedule = schedule;
+  const permissionMode = currentSchedule.permissionMode ?? "ask";
+  const permissionModeDetails = {
+    ask: {
+      label: "askForApproval",
+      description: "askBeforeActionsThatNeedApproval",
+      Icon: ShieldCheckIcon,
+    },
+    "read-only": {
+      label: "readonly",
+      description: "canInspectFilesButCannotChangeThemOrAccessTheNetwork",
+      Icon: LockClosedIcon,
+    },
+    "full-access": {
+      label: "fullAccess",
+      description: "canChangeFilesAndUseToolsWithoutApproval",
+      Icon: ExclamationTriangleIcon,
+    },
+  }[permissionMode];
+  const PermissionIcon = permissionModeDetails.Icon;
 
   function openEditor() {
     dispatch({ type: "reset", schedule: currentSchedule });
@@ -169,14 +196,23 @@ export function ScheduleDetailPage() {
       <section className="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <h2 className="text-sm font-medium text-base-content/60">{t("schedule")}</h2>
-            <p className="mt-1 font-semibold">{scheduleCadenceLabel(currentSchedule.cadence)}</p>
+            <p className="font-semibold">{scheduleCadenceLabel(currentSchedule.cadence)}</p>
           </div>
           <div>
-            <h2 className="text-sm font-medium text-base-content/60">{t("nextRun")}</h2>
-            <time className="mt-1 block font-semibold" dateTime={currentSchedule.nextRunAt}>
+            <time className="block font-semibold" dateTime={currentSchedule.nextRunAt}>
               {formatDateTime(currentSchedule.nextRunAt, locale)}
             </time>
+          </div>
+          <div>
+            <p
+              className={`flex items-center gap-2 font-semibold ${permissionMode === "full-access" ? "text-warning" : ""}`}
+            >
+              <PermissionIcon aria-hidden="true" className="size-4 shrink-0" />
+              {tConversation(permissionModeDetails.label)}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-base-content/65">
+              {tConversation(permissionModeDetails.description)}
+            </p>
           </div>
         </div>
         <div className="mt-5 border-t border-base-300 pt-5">

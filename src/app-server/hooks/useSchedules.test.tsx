@@ -55,6 +55,7 @@ describe("useSchedules", () => {
         icon: "calendar",
         color: "blue",
         threadId: null,
+        permissionMode: "ask",
         cadence: {
           kind: "daily",
           hour: 2,

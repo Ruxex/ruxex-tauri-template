@@ -12,6 +12,7 @@ const schedules: ScheduleRecord[] = [
     icon: "calendar",
     color: "blue",
     threadId: "thread-catalog",
+    permissionMode: "ask",
     cadence: { kind: "weekly", weekdays: [1], hour: 9, minute: 0, timeZone: "UTC" },
     enabled: true,
     nextRunAt: "2026-11-23T09:00:00Z",

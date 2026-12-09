@@ -151,7 +151,7 @@ mod tests {
     };
     use crate::app_server::AppServerState;
     use crate::desktop::{TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride};
-    use ruxex_scheduler::ScheduleCadence;
+    use ruxex_scheduler::{ScheduleCadence, SchedulePermissionMode};
     use std::time::{SystemTime, UNIX_EPOCH};
     use tauri::Manager;
 
@@ -179,6 +179,7 @@ mod tests {
                 time_zone: Some("UTC".to_string()),
             },
             enabled: true,
+            permission_mode: SchedulePermissionMode::Ask,
         }
     }
 

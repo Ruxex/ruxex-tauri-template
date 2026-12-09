@@ -22,6 +22,7 @@ describe("schedule native bridge", () => {
       icon: "calendar" as const,
       color: "blue" as const,
       threadId: null,
+      permissionMode: "ask" as const,
       cadence: {
         kind: "daily",
         hour: 2,

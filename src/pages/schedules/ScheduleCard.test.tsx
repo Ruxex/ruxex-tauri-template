@@ -18,6 +18,7 @@ it("updates schedule timestamps in place without changing cadence or source valu
     icon: "calendar",
     color: "blue",
     threadId: null,
+    permissionMode: "ask",
     cadence: {
       kind: "daily",
       hour: 9,

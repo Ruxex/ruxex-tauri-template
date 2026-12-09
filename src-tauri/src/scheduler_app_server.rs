@@ -9,7 +9,7 @@ use ruxex::desktop::protocol::ClientRequest;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use ruxex_scheduler::{ScheduleDispatcher, ScheduleRecord};
+use ruxex_scheduler::{ScheduleDispatcher, SchedulePermissionMode, ScheduleRecord};
 
 use crate::system_prompt::system_prompt_for_new_thread;
 
@@ -106,7 +106,10 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
                 .map_err(|error| error.message)?;
             let response = send_request(
                 self.handle,
-                build_thread_request_with_base_instructions(None, base_instructions.as_deref())?,
+                build_thread_start_request_with_permissions(
+                    base_instructions.as_deref(),
+                    schedule.permission_mode,
+                )?,
             )
             .await?;
             let thread_id = response
@@ -124,6 +127,25 @@ impl ScheduleDispatcher for AppServerDispatcher<'_> {
             Ok(Some(thread_id))
         }
     }
+}
+
+pub fn build_thread_start_request_with_permissions(
+    base_instructions: Option<&str>,
+    permission_mode: SchedulePermissionMode,
+) -> Result<ClientRequest, String> {
+    let (approval_policy, sandbox) = match permission_mode {
+        SchedulePermissionMode::Ask => ("on-request", "workspace-write"),
+        SchedulePermissionMode::ReadOnly => ("on-request", "read-only"),
+        SchedulePermissionMode::FullAccess => ("never", "danger-full-access"),
+    };
+    let mut params = serde_json::json!({
+        "approvalPolicy": approval_policy,
+        "sandbox": sandbox,
+    });
+    if let Some(base_instructions) = base_instructions {
+        params["baseInstructions"] = Value::String(base_instructions.to_string());
+    }
+    schedule_request("thread/start", params)
 }
 
 pub fn build_thread_request_with_base_instructions(
@@ -221,8 +243,8 @@ mod tests {
     };
     use chrono::Utc;
     use ruxex_scheduler::{
-        ScheduleCadence, ScheduleDispatcher, ScheduleFile, ScheduleRecord, SchedulerState, load,
-        save,
+        ScheduleCadence, ScheduleDispatcher, ScheduleFile, SchedulePermissionMode, ScheduleRecord,
+        SchedulerState, load, save,
     };
 
     struct FakeDispatcher {
@@ -277,6 +299,7 @@ mod tests {
                 minute: 0,
                 time_zone: Some("UTC".to_string()),
             },
+            permission_mode: SchedulePermissionMode::Ask,
             next_run_at: next_run_at.to_string(),
             enabled: true,
             last_run: None,

@@ -33,6 +33,7 @@ it("localizes next-run and history dates while preserving machine-readable times
     icon: "calendar",
     color: "blue",
     threadId: null,
+    permissionMode: "ask",
     cadence: {
       kind: "daily",
       hour: 9,

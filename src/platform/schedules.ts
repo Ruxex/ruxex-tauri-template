@@ -12,6 +12,8 @@ export type ScheduleCadence =
       timeZone: string | null;
     };
 
+export type SchedulePermissionMode = "ask" | "read-only" | "full-access";
+
 export type ScheduleInput = {
   name: string;
   prompt: string;
@@ -20,6 +22,7 @@ export type ScheduleInput = {
   threadId: string | null;
   cadence: ScheduleCadence;
   enabled: boolean;
+  permissionMode: SchedulePermissionMode;
 };
 
 export type ScheduleRun = {

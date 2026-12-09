@@ -54,6 +54,19 @@ impl SchedulerState {
 const SCHEDULES_FILE: &str = "schedules.json";
 const CURRENT_SCHEMA_VERSION: u8 = 2;
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum SchedulePermissionMode {
+    #[default]
+    Ask,
+    ReadOnly,
+    FullAccess,
+}
+
+fn default_permission_mode() -> SchedulePermissionMode {
+    SchedulePermissionMode::Ask
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ScheduleCadence {
@@ -148,6 +161,8 @@ pub struct ScheduleInput {
     pub cadence: ScheduleCadence,
     #[serde(default = "enabled_by_default")]
     pub enabled: bool,
+    #[serde(default = "default_permission_mode")]
+    pub permission_mode: SchedulePermissionMode,
 }
 
 fn enabled_by_default() -> bool {
@@ -173,6 +188,8 @@ pub struct ScheduleRecord {
     pub color: String,
     pub thread_id: Option<String>,
     pub cadence: ScheduleCadence,
+    #[serde(default = "default_permission_mode")]
+    pub permission_mode: SchedulePermissionMode,
     pub next_run_at: String,
     pub enabled: bool,
     pub last_run: Option<ScheduleRun>,
@@ -512,6 +529,7 @@ pub fn new_record(
         color: input.color,
         thread_id: input.thread_id,
         cadence: input.cadence,
+        permission_mode: input.permission_mode,
         next_run_at: next.to_rfc3339(),
         enabled: input.enabled,
         last_run: None,
@@ -536,6 +554,7 @@ pub fn updated_record(
         color: input.color,
         thread_id: input.thread_id,
         cadence: input.cadence,
+        permission_mode: input.permission_mode,
         next_run_at: next.to_rfc3339(),
         enabled: input.enabled,
         last_run: previous.last_run.clone(),
@@ -670,8 +689,8 @@ where
 #[cfg(test)]
 mod tests {
     use super::{
-        ScheduleCadence, ScheduleDispatcher, ScheduleFile, ScheduleInput, SchedulerState,
-        apply_run_result, load, new_record, next_run_after, save,
+        ScheduleCadence, ScheduleDispatcher, ScheduleFile, ScheduleInput, SchedulePermissionMode,
+        SchedulerState, apply_run_result, load, new_record, next_run_after, save,
     };
     use chrono::{DateTime, Utc};
     use std::fs;
@@ -691,6 +710,7 @@ mod tests {
             thread_id: None,
             cadence,
             enabled: true,
+            permission_mode: SchedulePermissionMode::Ask,
         }
     }
 

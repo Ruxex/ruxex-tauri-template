@@ -10,6 +10,7 @@ const record = (overrides: Partial<ScheduleRecord> = {}): ScheduleRecord => ({
   icon: "calendar",
   color: "blue",
   threadId: "thread-1",
+  permissionMode: "ask",
   cadence: {
     kind: "daily",
     hour: 2,
@@ -28,6 +29,7 @@ describe("schedule form model", () => {
       name: "",
       prompt: "",
       metadata: { icon: "folder", color: "blue" },
+      permissionMode: "ask",
       cadenceKind: "daily",
       runAtTime: "09:00",
       weekdays: ["1"],
@@ -102,6 +104,7 @@ describe("schedule form model", () => {
         icon: "folder",
         color: "blue",
         threadId: null,
+        permissionMode: "ask",
         cadence: {
           kind: "daily",
           hour: 7,

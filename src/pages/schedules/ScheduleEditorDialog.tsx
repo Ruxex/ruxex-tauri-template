@@ -1,9 +1,16 @@
-import { useTranslation } from "react-i18next";
-import { CalendarDaysIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  CalendarDaysIcon,
+  ExclamationTriangleIcon,
+  LockClosedIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+} from "@heroicons/react/24/outline";
 import type { Dispatch, FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import { DialogFooter, DialogHeader } from "@/components/b-control/common/DialogParts";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { PermissionMenu } from "@/components/b-control/conversation/PermissionMenu";
 import { ProjectMetadataFields } from "@/components/c-pattern/projects/ProjectMetadataFields";
 import type { ScheduleFormAction, ScheduleFormState } from "./schedule-form";
 import { cadenceLabel, systemTimeZoneLabel, TIME_OPTIONS, WEEKDAYS, weekdayName } from "./schedule-format";
@@ -26,7 +33,14 @@ export function ScheduleEditorDialog({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const { t } = useTranslation("schedules");
+  const { t: tConversation } = useTranslation("conversation");
   const dialogRef = useNativeModalDialog();
+  const permissionPreview = {
+    ask: { label: "askForApproval", Icon: ShieldCheckIcon },
+    "read-only": { label: "readonly", Icon: LockClosedIcon },
+    "full-access": { label: "fullAccess", Icon: ExclamationTriangleIcon },
+  }[form.permissionMode];
+  const PermissionPreviewIcon = permissionPreview.Icon;
   return (
     <dialog
       aria-labelledby="schedule-dialog-title"
@@ -69,6 +83,12 @@ export function ScheduleEditorDialog({
             entityLabel={t("automation")}
             value={form.metadata}
             onChange={(metadata) => dispatch({ type: "metadataChanged", value: metadata })}
+          />
+          <PermissionMenu
+            disabled={isPending}
+            mode={form.permissionMode}
+            onModeChange={(value) => dispatch({ type: "permissionModeChanged", value })}
+            placement="dialog"
           />
           <div className="grid grid-cols-2 items-start gap-3">
             <label className="form-control">
@@ -152,7 +172,7 @@ export function ScheduleEditorDialog({
               </fieldset>
             )}
           </div>
-          <div aria-live="polite" className="rounded-lg bg-base-200/60 px-3 py-3">
+          <div aria-live="polite" className="rounded-lg border border-base-300 bg-base-100 px-3 py-3">
             <div className="flex items-center gap-2">
               <CalendarDaysIcon aria-hidden="true" className="size-5 text-primary" />
               <p className="text-base font-semibold">{cadenceLabel(form)}</p>
@@ -160,6 +180,15 @@ export function ScheduleEditorDialog({
             <p className="mt-1 pl-7 text-xs text-base-content/60">
               {t("systemTimezoneValue", { timezone: systemTimeZoneLabel() })}
             </p>
+            <div className="mt-2 flex items-center gap-2 border-t border-base-300 pt-2">
+              <PermissionPreviewIcon
+                aria-hidden="true"
+                className={`size-4 shrink-0 ${form.permissionMode === "full-access" ? "text-warning" : "text-base-content/60"}`}
+              />
+              <p className={`text-sm font-semibold ${form.permissionMode === "full-access" ? "text-warning" : ""}`}>
+                {tConversation(permissionPreview.label)}
+              </p>
+            </div>
           </div>
           {error && (
             <p className="text-sm text-error" role="alert">
