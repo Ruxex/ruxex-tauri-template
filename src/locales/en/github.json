@@ -40,7 +40,7 @@
   "startingAgent": "Starting Agent…",
   "planIssues": "Plan Issues with Agent",
   "planningPrompt": "Help me clarify this project's requirements and break them into GitHub Issue drafts. Ask questions if needed; wait for my review before creating Issues.",
-  "preparePullRequest": "Prepare a pull request",
+  "preparePullRequest": "Create PR",
   "reviewPullRequest": "Review pull request",
   "pullRequestReviewDescription": "Review the branch and edit the title and description before pushing and creating a PR.",
   "closeDialog": "Close dialog",

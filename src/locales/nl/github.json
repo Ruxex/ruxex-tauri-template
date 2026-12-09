@@ -40,7 +40,7 @@
   "startingAgent": "Startagent…",
   "planIssues": "Planproblemen met agent",
   "planningPrompt": "Help me de vereisten van dit project te verduidelijken en ze op te splitsen in GitHub Issue-concepten. Stel indien nodig vragen; wacht op mijn beoordeling voordat u problemen aanmaakt.",
-  "preparePullRequest": "Bereid een pull-verzoek voor",
+  "preparePullRequest": "PR maken",
   "reviewPullRequest": "Pull-verzoek beoordelen",
   "pullRequestReviewDescription": "Controleer de branche en bewerk de titel en beschrijving voordat u een PR pusht en aanmaakt.",
   "closeDialog": "Dialoogvenster sluiten",

@@ -40,7 +40,7 @@
   "startingAgent": "에이전트 시작 중…",
   "planIssues": "계획 문제",
   "planningPrompt": "이 프로젝트의 요구 사항을 명확히 하고 이를 GitHub 이슈 초안으로 나누는 데 도움을 주세요. 필요한 경우 질문하십시오. 이슈를 생성하기 전에 내 검토를 기다리십시오.",
-  "preparePullRequest": "풀 요청 준비",
+  "preparePullRequest": "PR 만들기",
   "reviewPullRequest": "풀 요청 검토",
   "pullRequestReviewDescription": "PR을 푸시하고 생성하기 전에 브랜치를 검토하고 제목과 설명을 편집하세요.",
   "closeDialog": "대화상자 닫기",

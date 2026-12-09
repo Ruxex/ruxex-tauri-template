@@ -40,7 +40,7 @@
   "startingAgent": "啟動代理程式...",
   "planIssues": "與代理 的規劃問題",
   "planningPrompt": "幫助我澄清該專案的需求並將其分解為 GitHub 問題草稿。如果需要的話提出問題；在創建問題之前等待我的審核。",
-  "preparePullRequest": "準備拉取請求",
+  "preparePullRequest": "建立 PR",
   "reviewPullRequest": "審核拉取請求",
   "pullRequestReviewDescription": "在推送和建立 PR 之前查看分支並編輯標題和描述。",
   "closeDialog": "關閉對話方塊",

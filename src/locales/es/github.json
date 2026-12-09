@@ -40,7 +40,7 @@
   "startingAgent": "Agente inicial… Problemas del plan",
   "planIssues": "con el agente",
   "planningPrompt": "Ayúdame a aclarar los requisitos de este proyecto y dividirlos en borradores de problemas GitHub. Haga preguntas si es necesario; Espere mi revisión antes de crear problemas.",
-  "preparePullRequest": "Preparar una solicitud de extracción",
+  "preparePullRequest": "Crear PR",
   "reviewPullRequest": "Revisar la solicitud de extracción",
   "pullRequestReviewDescription": "Revise la rama y edite el título y la descripción antes de enviar y crear un PR.",
   "closeDialog": "Cerrar cuadro de diálogo",

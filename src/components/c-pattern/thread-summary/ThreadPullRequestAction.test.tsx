@@ -41,7 +41,7 @@ describe("ThreadPullRequestAction", () => {
 
   it("requires review and rejects invalid issue numbers before creating a pull request", async () => {
     renderAction();
-    const button = await screen.findByRole("button", { name: "Prepare a pull request" });
+    const button = await screen.findByRole("button", { name: "Create PR" });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     const title = await screen.findByRole("textbox", { name: "PR title" });
@@ -70,7 +70,7 @@ describe("ThreadPullRequestAction", () => {
   it("blocks creation when there are uncommitted changes", async () => {
     api.preparePullRequest.mockResolvedValue({ ...preparation, hasUncommittedChanges: true });
     renderAction();
-    const button = await screen.findByRole("button", { name: "Prepare a pull request" });
+    const button = await screen.findByRole("button", { name: "Create PR" });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     expect(await screen.findByRole("alert")).toBeTruthy();

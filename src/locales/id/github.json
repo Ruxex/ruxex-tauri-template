@@ -40,7 +40,7 @@
   "startingAgent": "… Masalah Paket",
   "planIssues": "dengan Agen",
   "planningPrompt": "Bantu saya memperjelas persyaratan proyek ini dan memecahnya menjadi draf Masalah GitHub. Ajukan pertanyaan jika diperlukan; tunggu ulasan saya sebelum membuat Masalah.",
-  "preparePullRequest": "Siapkan permintaan tarik",
+  "preparePullRequest": "Buat PR",
   "reviewPullRequest": "Tinjau permintaan tarik",
   "pullRequestReviewDescription": "Tinjau cabang dan edit judul dan deskripsi sebelum mendorong dan membuat PR.",
   "closeDialog": "Tutup dialog",

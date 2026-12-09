@@ -77,6 +77,9 @@ vi.mock("../../c-pattern/conversation/Composer", () => ({
     <div data-testid="composer" data-draft={props.initialMessage ?? ""} />
   ),
 }));
+vi.mock("../../c-pattern/conversation/useComposerActions", () => ({
+  useComposerActions: () => ({ interrupt: vi.fn() }),
+}));
 describe("ConversationWorkspace", () => {
   afterEach(cleanup);
 

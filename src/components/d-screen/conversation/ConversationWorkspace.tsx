@@ -20,6 +20,7 @@ import { buildSubagentRows } from "@/components/c-pattern/thread-summary/subagen
 import { ThreadSummaryPanel } from "@/components/c-pattern/thread-summary/ThreadSummaryPanel";
 import { useGitDiffSummary } from "@/platform/git-diff";
 import { Composer } from "../../c-pattern/conversation/Composer";
+import { useComposerActions } from "../../c-pattern/conversation/useComposerActions";
 import { ConversationMinimap } from "../../c-pattern/conversation/ConversationMinimap";
 import { ConversationWorkspaceState, ConversationWorkspaceView } from "./ConversationWorkspaceView";
 import { CurrentGoal } from "../../c-pattern/conversation/CurrentGoal";
@@ -59,6 +60,7 @@ export function ConversationWorkspace({
     }
   }, []);
   const conversation = useThreadConversation(threadId);
+  const composerActions = useComposerActions(threadId);
   const tokenUsageQuery = useThreadTokenUsage(threadId);
   const gitDiffQuery = useGitDiffSummary(conversation.data?.thread.cwd ?? null);
   const workspacePath = conversation.data?.thread.cwd ?? null;
@@ -145,6 +147,33 @@ export function ConversationWorkspace({
   const turns = conversation.data?.turns.data;
   const latestTurn = turns?.at(-1);
   const workingTurnId = liveThread?.activeTurnId ?? null;
+  const escapeInterruptTurnId = useRef<string | null>(null);
+  const handleWorkspaceKeyDown = useCallback(
+    (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        !events.connected ||
+        !workingTurnId ||
+        (event.target instanceof Element && event.target.closest("dialog[open], [role='dialog'][aria-modal='true']"))
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      if (event.repeat || escapeInterruptTurnId.current === workingTurnId) return;
+
+      escapeInterruptTurnId.current = workingTurnId;
+      void composerActions.interrupt(workingTurnId).catch(() => {
+        escapeInterruptTurnId.current = null;
+      });
+    },
+    [composerActions.interrupt, events.connected, workingTurnId],
+  );
+  useEffect(() => {
+    document.addEventListener("keydown", handleWorkspaceKeyDown);
+    return () => document.removeEventListener("keydown", handleWorkspaceKeyDown);
+  }, [handleWorkspaceKeyDown]);
   const workingStartedAt = liveThread?.activeTurnId
     ? (turns?.find((turn) => turn.id === liveThread.activeTurnId)?.startedAt ?? null)
     : null;
@@ -303,6 +332,7 @@ export function ConversationWorkspace({
         <Composer
           threadId={threadId}
           cwd={workspacePath}
+          actions={composerActions}
           appServerConnected={events.connected ?? false}
           activeTurnId={liveThread?.activeTurnId ?? null}
           model={conversation.data.thread.model}

@@ -29,7 +29,17 @@ const MAX_RIGHT_PANE_WIDTH = 1536;
 const LEFT_PANE_COLLAPSED_SIZE = 56;
 type PanelResizeHandler = NonNullable<ComponentProps<typeof ResizablePanel>["onResize"]>;
 
-const NON_TEXT_INPUT_TYPES = new Set(["button", "checkbox", "color", "hidden", "image", "radio", "range", "reset", "submit"]);
+const NON_TEXT_INPUT_TYPES = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
 
 function isTextEditingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -310,7 +320,10 @@ export function AppLayout({
     if (preferences.sidebarCollapsed) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      const target = event.target;
+      const isInsideDialog =
+        target instanceof Element && Boolean(target.closest("dialog[open], [role='dialog'][aria-modal='true']"));
+      if (event.key === "Escape" && !event.defaultPrevented && !isInsideDialog) {
         update({ sidebarCollapsed: true });
       }
     }

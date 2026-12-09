@@ -40,7 +40,7 @@
   "startingAgent": "... مشكلات خطة",
   "planIssues": "مع الوكيل",
   "planningPrompt": "ساعدني في توضيح متطلبات هذا المشروع وتقسيمها إلى مسودات إصدار GitHub. اطرح الأسئلة إذا لزم الأمر؛ انتظر مراجعتي قبل إنشاء المشكلات.",
-  "preparePullRequest": "قم بإعداد طلب سحب",
+  "preparePullRequest": "إنشاء PR",
   "reviewPullRequest": "مراجعة طلب السحب",
   "pullRequestReviewDescription": "قم بمراجعة الفرع وتحرير العنوان والوصف قبل دفع وإنشاء العلاقات العامة.",
   "closeDialog": "إغلاق مربع الحوار",

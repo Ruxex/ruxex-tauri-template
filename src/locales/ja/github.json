@@ -40,7 +40,7 @@
   "startingAgent": "Agentを開始中…",
   "planIssues": "AgentとIssueを整理",
   "planningPrompt": "このプロジェクトの要件整理とGitHub Issue案への分解を手伝ってください。不明点は質問し、Issue作成は私の確認後にしてください。",
-  "preparePullRequest": "プルリクエストを準備",
+  "preparePullRequest": "Create PR",
   "reviewPullRequest": "プルリクエストを確認",
   "pullRequestReviewDescription": "ブランチを確認し、PushとPR作成の前にタイトルと説明を編集します。",
   "closeDialog": "ダイアログを閉じる",

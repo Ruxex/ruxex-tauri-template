@@ -40,7 +40,7 @@
   "startingAgent": "Startmittel…",
   "planIssues": "Planprobleme mit Agent",
   "planningPrompt": "Helfen Sie mir, die Anforderungen dieses Projekts zu klären und sie in GitHub Problementwürfe aufzuteilen. Stellen Sie bei Bedarf Fragen. Warten Sie auf meine Bewertung, bevor Sie Probleme erstellen.",
-  "preparePullRequest": "Bereiten Sie eine Pull-Anfrage vor",
+  "preparePullRequest": "PR erstellen",
   "reviewPullRequest": "Überprüfen Sie die Pull-Anfrage",
   "pullRequestReviewDescription": "Überprüfen Sie den Zweig und bearbeiten Sie den Titel und die Beschreibung, bevor Sie ihn pushen und eine PR erstellen.",
   "closeDialog": "Dialog schließen",

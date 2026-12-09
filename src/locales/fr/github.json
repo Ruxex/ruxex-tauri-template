@@ -40,7 +40,7 @@
   "startingAgent": "Agent de démarrage… Problèmes liés au plan",
   "planIssues": "avec l'agent",
   "planningPrompt": "Aidez-moi à clarifier les exigences de ce projet et à les diviser en brouillons de problème GitHub. Posez des questions si nécessaire ; attendez mon avis avant de créer des problèmes.",
-  "preparePullRequest": "Préparer une pull request",
+  "preparePullRequest": "Créer une PR",
   "reviewPullRequest": "Examiner la demande d'extraction",
   "pullRequestReviewDescription": "Vérifiez la branche et modifiez le titre et la description avant de pousser et de créer un PR.",
   "closeDialog": "Fermer la boîte de dialogue",
