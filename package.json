@@ -54,6 +54,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@ruxex/component-catalog": "0.2.1",
     "@tailwindcss/vite": "^4.1.14",
     "@tauri-apps/cli": "2.10.1",
     "@testing-library/react": "^16.3.3",
@@ -82,7 +83,6 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "8.71.1",
     "vite": "^7.1.7",
-    "vitest": "^5.0.3",
-    "@ruxex/component-catalog": "git+https://github.com/Ruxex/ruxex-catalog.git#4f187eaf125a5bdf9dfb235a979d95a59e49734a"
+    "vitest": "^5.0.3"
   }
 }

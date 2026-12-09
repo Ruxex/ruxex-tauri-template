@@ -23,9 +23,8 @@ as the snapshot matching the pinned Ruxex v0.4.10 revision.
 
 ## Component catalog
 
-Until the catalog package is published, the desktop installs a pinned revision
-from the public catalog repository. Run `pnpm install`, then `pnpm catalog`.
-Once the package is published, replace the Git dependency with its npm version.
+The desktop installs `@ruxex/component-catalog` from npm. Run `pnpm install`,
+then `make catalog` to start the component catalog.
 
 ## Inject branding, provider, and home name
 

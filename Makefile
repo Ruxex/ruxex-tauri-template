@@ -12,12 +12,13 @@ ifneq ($(strip $(UI_FIXTURES_GH_DIR)),)
 ui-fixtures ui-fixtures-standard ui-fixtures-load: export PATH := $(abspath $(UI_FIXTURES_GH_DIR)):$(PATH)
 endif
 
-.PHONY: help install install-coverage-tools dev mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-cli rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
+.PHONY: help install install-coverage-tools dev catalog mock-app-server test test-simple test-full test-coverage ts-coverage rust-coverage coverage typecheck lint check check-tests frontend-test package-test artifact-runtime-test rust-test rust-test-no-runtime rust-test-docx-render-integration rust-test-artifacts-cli rust-check-artifact-common rust-check-artifact-engine rust-check-artifact-docx rust-check-artifact-xlsx rust-check-artifact-pptx rust-build-artifact-engine rust-build-artifact-cli rust-build-artifact-runtime rust-test-artifact-common rust-test-artifact-engine rust-test-artifact-docx rust-test-artifact-xlsx rust-test-artifact-pptx mcp-fixture-build mcp-fixture-test mcp-python-fixture mcp-python-fixture-config build release fmt-check format-check verify run tauri-dev local-cloudflare e2e-build e2e-plugin-build e2e e2e-headless e2e-diagnostics e2e-diagnostics-headless ui-fixtures ui-fixtures-standard ui-fixtures-load ui-fixtures-i18n prepare-dummy-home dummy-home-events dummy-home-pages prepare-marketplace-home
 
 help:
 	@printf '%s\n' '利用可能なターゲット:'
 	@printf '%s\n' '  make install            依存関係と対象環境用成果物ランタイムを準備'
 	@printf '%s\n' '  make dev                Vite開発サーバーを起動'
+	@printf '%s\n' '  make catalog            コンポーネントカタログを起動'
 	@printf '%s\n' '  make mock-app-server    モックApp Server付きでViteを起動'
 	@printf '%s\n' '  make test               make test-simpleの互換エイリアス'
 	@printf '%s\n' '  make test-simple        フロントエンド検査とruxexなしRust単体テスト'
@@ -77,6 +78,9 @@ install:
 
 dev:
 	pnpm dev
+
+catalog:
+	pnpm catalog
 
 mock-app-server:
 	VITE_MOCK_APP_SERVER=1 pnpm dev
