@@ -20,8 +20,8 @@ pub(crate) async fn system_prompt_read() -> CommandResult<String> {
 }
 
 fn system_prompt_read_sync() -> CommandResult<String> {
-    let home = ruxex_home()
-        .map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
+    let home =
+        ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
     read_system_prompt(&home)
 }
 

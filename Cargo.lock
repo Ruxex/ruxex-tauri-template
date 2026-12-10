@@ -10948,6 +10948,7 @@ dependencies = [
  "portable-pty",
  "rand 0.9.5",
  "rmcp",
+ "rolling-file",
  "rust_xlsxwriter",
  "ruxex",
  "ruxex-artifact-engine",
@@ -10965,11 +10966,13 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
- "tauri-plugin-tracing",
  "tauri-plugin-wdio",
  "tauri-runtime",
  "tokio",
  "tower",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
  "url",
  "webkit2gtk",
  "zip 7.4.0",
@@ -14685,27 +14688,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tauri-plugin-tracing"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54ee9100b1fa5b8c43b95f6007eb4d157b41771fadfc4d51a327951bd8ef5860"
-dependencies = [
- "memchr",
- "rolling-file",
- "serde",
- "serde_repr",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tracing",
- "tracing-appender",
- "tracing-core",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "tauri-plugin-wdio"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -15640,7 +15622,6 @@ dependencies = [
  "sharded-slab",
  "smallvec",
  "thread_local",
- "time",
  "tracing",
  "tracing-core",
  "tracing-log",

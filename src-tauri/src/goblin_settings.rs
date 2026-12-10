@@ -32,12 +32,14 @@ impl<'de> Deserialize<'de> for GoblinDefaultSkillMode {
             ForceOff,
         }
 
-        Ok(match StoredGoblinDefaultSkillMode::deserialize(deserializer)? {
-            StoredGoblinDefaultSkillMode::ForceOn => Self::ForceOn,
-            StoredGoblinDefaultSkillMode::Inherit | StoredGoblinDefaultSkillMode::ForceOff => {
-                Self::ForceOff
-            }
-        })
+        Ok(
+            match StoredGoblinDefaultSkillMode::deserialize(deserializer)? {
+                StoredGoblinDefaultSkillMode::ForceOn => Self::ForceOn,
+                StoredGoblinDefaultSkillMode::Inherit | StoredGoblinDefaultSkillMode::ForceOff => {
+                    Self::ForceOff
+                }
+            },
+        )
     }
 }
 
@@ -353,21 +355,19 @@ fn read_settings(home: &Path) -> GoblinSettings {
             Ok(Some(settings)) => settings,
             Ok(None) => GoblinSettings::default(),
             Err(error) => {
-                eprintln!("failed to read Goblin settings backup: {error}");
+                tracing::warn!(%error, "failed to read Goblin settings backup");
                 GoblinSettings::default()
             }
         },
         Err(primary_error) => match read_settings_file(&backup_path) {
             Ok(Some(settings)) => {
                 preserve_corrupt_settings(&settings_path);
-                eprintln!("Goblin settings were recovered from a backup: {primary_error}");
+                tracing::warn!(%primary_error, "Goblin settings were recovered from a backup");
                 settings
             }
             Ok(None) | Err(_) => {
                 preserve_corrupt_settings(&settings_path);
-                eprintln!(
-                    "Goblin settings could not be read; starting with Goblin Mode off: {primary_error}"
-                );
+                tracing::error!(%primary_error, "Goblin settings could not be read; starting with Goblin Mode off");
                 GoblinSettings::default()
             }
         },
@@ -394,10 +394,7 @@ fn preserve_corrupt_settings(path: &Path) {
         .unwrap_or_default();
     let corrupt_path = path.with_extension(format!("json.corrupt-{timestamp}"));
     if let Err(error) = fs::rename(path, &corrupt_path) {
-        eprintln!(
-            "failed to preserve corrupt Goblin settings at {}: {error}",
-            path.display()
-        );
+        tracing::error!(path = %path.display(), %error, "failed to preserve corrupt Goblin settings");
     }
 }
 
@@ -450,10 +447,9 @@ mod tests {
 
     #[test]
     fn legacy_inherit_skill_modes_migrate_to_force_off() {
-        let settings: GoblinSettings = serde_json::from_str(
-            r#"{"defaultSkillModes":{"new-runtime-skill":"inherit"}}"#,
-        )
-        .expect("legacy Goblin settings should still load");
+        let settings: GoblinSettings =
+            serde_json::from_str(r#"{"defaultSkillModes":{"new-runtime-skill":"inherit"}}"#)
+                .expect("legacy Goblin settings should still load");
 
         assert_eq!(
             settings.default_skill_modes.get("new-runtime-skill"),

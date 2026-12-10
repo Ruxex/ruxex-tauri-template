@@ -521,7 +521,8 @@ fn install_or_update_development_artifact_tools_at(
     }
 
     let engine_source = target_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
-    let engine_cache = development_tools_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
+    let engine_cache =
+        development_tools_dir.join(format!("ruxex-artifacts-engine{executable_suffix}"));
     if engine_source.is_file() {
         let path_dir = skills_dir.join("ruxex-path");
         reject_symlink(&path_dir)?;
@@ -877,8 +878,8 @@ mod tests {
     use super::{
         TEST_RUXEX_HOME_LOCK, TestRuxexHomeOverride, hash_artifact_runtime_tree,
         install_or_update_development_artifact_tools_at, install_vendored_artifact_runtime,
-        product_identity, read_image_file_sync,
-        ruxex_home_from_user_home, select_vendored_skills_source, sync_vendored_skills,
+        product_identity, read_image_file_sync, ruxex_home_from_user_home,
+        select_vendored_skills_source, sync_vendored_skills,
     };
     use crate::desktop_config::DesktopConfig;
     use crate::marketplace_assets::{

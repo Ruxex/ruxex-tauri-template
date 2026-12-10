@@ -1,13 +1,17 @@
-use std::fs::{self, OpenOptions};
 use std::future::Future;
-use std::io::{self, Write};
-use std::path::Path;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use ruxex::desktop::client::AppServerRequestHandle;
 use ruxex::desktop::protocol::ClientRequest;
 use serde::Serialize;
 use serde_json::{Value, json};
+
+#[cfg(test)]
+use std::fs::{self, OpenOptions};
+#[cfg(test)]
+use std::io::{self, Write};
+#[cfg(test)]
+use std::path::Path;
 
 use ruxex_scheduler::{ScheduleDispatcher, SchedulePermissionMode, ScheduleRecord};
 
@@ -21,10 +25,12 @@ pub enum AppServerLogDirection {
     FromAppServer,
 }
 
+#[cfg(test)]
 pub fn format_app_server_log(direction: AppServerLogDirection, payload: &Value) -> String {
     format_app_server_log_line(direction, payload, true)
 }
 
+#[cfg(test)]
 fn format_app_server_log_line(
     direction: AppServerLogDirection,
     payload: &Value,
@@ -47,6 +53,7 @@ fn format_app_server_log_line(
     }
 }
 
+#[cfg(test)]
 fn write_app_server_log<T: Serialize>(
     path: &Path,
     direction: AppServerLogDirection,
@@ -73,12 +80,7 @@ pub fn log_app_server_io<T: Serialize>(direction: AppServerLogDirection, payload
                 "loggingError": format!("failed to serialize log payload: {error}"),
             })
         });
-        println!("{}", format_app_server_log(direction, &payload));
-        let log_directory = Path::new("logs");
-        if fs::create_dir_all(log_directory).is_ok() {
-            let path = log_directory.join("app-server-jrpc.log");
-            let _ = write_app_server_log(&path, direction, &payload);
-        }
+        tracing::debug!(?direction, payload = %payload, "App Server JSON-RPC message");
     }
 
     #[cfg(not(debug_assertions))]

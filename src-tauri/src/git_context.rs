@@ -199,7 +199,10 @@ mod tests {
             );
             fs::write(path.join("README.md"), "initial line\nsecond line\n").unwrap();
             git(&path, &["add", "README.md"]);
-            git(&path, &["commit", "--no-gpg-sign", "--quiet", "-m", "initial"]);
+            git(
+                &path,
+                &["commit", "--no-gpg-sign", "--quiet", "-m", "initial"],
+            );
             Self(path)
         }
     }

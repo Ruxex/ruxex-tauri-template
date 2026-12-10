@@ -68,7 +68,10 @@ tauri-plugin-dialog = "2.2.2"
 tauri-plugin-global-shortcut = "2.3.2"
 tauri-plugin-notification = "2.7.0"
 tauri-plugin-opener = "2.5.0"
-tauri-plugin-tracing = "0.3.4"
+rolling-file = "0.2.0"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["fmt"] }
 tokio = { version = "1", features = [
     "io-std",
     "io-util",

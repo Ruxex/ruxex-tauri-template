@@ -34,10 +34,7 @@ fn main() {
     ] {
         let manifest = manifest_dir.join(relative_manifest);
         println!("cargo:rerun-if-changed={}", manifest.display());
-        println!(
-            "cargo:rustc-env={env_name}={}",
-            package_version(&manifest)
-        );
+        println!("cargo:rustc-env={env_name}={}", package_version(&manifest));
     }
     tauri_build::build();
 }

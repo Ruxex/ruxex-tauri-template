@@ -6,18 +6,21 @@ fn main() {
         .iter()
         .any(|arg| arg == "--unregister-browser-native-host")
     {
+        let config = ruxex_desktop_lib::default_config();
+        if let Err(error) = ruxex_desktop_lib::initialize_desktop_logging(&config) {
+            tracing::error!(%error, "failed to initialize desktop logging");
+        }
         if let Err(error) = ruxex_desktop_lib::unregister_legacy_browser_extension_host() {
-            eprintln!("failed to unregister legacy Chrome BrowserUse host: {error}");
+            tracing::error!(%error, "failed to unregister legacy Chrome BrowserUse host");
             std::process::exit(1);
         }
         return;
     }
     if std::env::args_os().any(|arg| arg == ruxex::desktop::daemon::HOST_APP_SERVER_DAEMON_MODE_ARG)
     {
-        if let Err(error) = ruxex_desktop_lib::run_host_app_server_daemon_with_config(
-            ruxex_desktop_lib::default_config(),
-        ) {
-            eprintln!("provider host failed: {error:#}");
+        let config = ruxex_desktop_lib::default_config();
+        if let Err(error) = ruxex_desktop_lib::run_host_app_server_daemon_with_config(config) {
+            tracing::error!(%error, "provider host failed");
             std::process::exit(1);
         }
         return;

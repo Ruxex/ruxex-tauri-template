@@ -34,6 +34,8 @@ mod github_links;
 mod goblin_settings;
 mod legacy_browser_extension_cleanup;
 #[cfg(feature = "runtime")]
+mod logging;
+#[cfg(feature = "runtime")]
 mod marketplace_assets;
 mod platform;
 #[cfg(feature = "runtime")]
@@ -72,8 +74,8 @@ pub fn run() {
 
 #[cfg(feature = "runtime")]
 pub fn run_with_config(config: DesktopConfig) {
-    if let Err(error) = legacy_browser_extension_cleanup::unregister() {
-        eprintln!("failed to remove legacy Chrome BrowserUse host registration: {error}");
+    if let Err(error) = initialize_desktop_logging(&config) {
+        tracing::error!(%error, "failed to initialize desktop logging");
     }
     let runtime = desktop_config::DesktopRuntimeState::new(config.clone())
         .expect("desktop runtime configuration is valid");
@@ -91,16 +93,6 @@ pub fn run_with_config(config: DesktopConfig) {
 
     let arg0_path_guard = ruxex::arg0::arg0_dispatch();
     let builder = tauri::Builder::default()
-        .plugin(
-            tauri_plugin_tracing::Builder::new()
-                .with_max_level(tauri_plugin_tracing::LevelFilter::INFO)
-                .with_file_logging()
-                .with_rotation(tauri_plugin_tracing::Rotation::Daily)
-                .with_rotation_strategy(tauri_plugin_tracing::RotationStrategy::KeepSome(7))
-                .with_max_file_size(tauri_plugin_tracing::MaxFileSize::mb(10))
-                .with_default_subscriber()
-                .build(),
-        )
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
@@ -110,7 +102,7 @@ pub fn run_with_config(config: DesktopConfig) {
 
                     if event.state() == ShortcutState::Pressed {
                         if let Err(error) = quick_panel::show(app) {
-                            eprintln!("failed to show quick panel: {error}");
+                            tracing::error!(%error, "failed to show quick panel");
                         }
                     }
                 })
@@ -130,6 +122,9 @@ pub fn run_with_config(config: DesktopConfig) {
         .manage(github_links::GitHubLinkState::default())
         .manage(terminal::TerminalState::default())
         .setup(|app| {
+            if let Err(error) = legacy_browser_extension_cleanup::unregister() {
+                tracing::warn!(%error, "failed to remove legacy Chrome BrowserUse host registration");
+            }
             if let Some(window) = app.get_webview_window("main") {
                 window
                     .set_title(
@@ -143,7 +138,7 @@ pub fn run_with_config(config: DesktopConfig) {
             #[cfg(desktop)]
             {
                 if let Err(error) = quick_panel::register_startup(app.handle()) {
-                    eprintln!("failed to register quick panel shortcut: {error}");
+                    tracing::warn!(%error, "failed to register quick panel shortcut");
                 }
             }
             let app_handle = app.handle().clone();
@@ -233,4 +228,22 @@ pub fn run_with_config(config: DesktopConfig) {
         ])
         .run(tauri::generate_context!())
         .expect("error while running the desktop application");
+}
+
+#[cfg(feature = "runtime")]
+pub fn initialize_desktop_logging(config: &DesktopConfig) -> Result<(), String> {
+    let home = config.resolve_home().map_err(|error| {
+        logging::initialize_stderr_fallback(logging::desktop_filter());
+        error
+    })?;
+    logging::initialize(&home, "desktop", logging::desktop_filter())
+}
+
+#[cfg(feature = "runtime")]
+pub fn initialize_app_server_logging(config: &DesktopConfig) -> Result<(), String> {
+    let home = config.resolve_home().map_err(|error| {
+        logging::initialize_stderr_fallback(logging::app_server_filter());
+        error
+    })?;
+    logging::initialize(&home, "app-server", logging::app_server_filter())
 }
