@@ -25,6 +25,9 @@ import { ComposerOptions } from "@/components/b-control/conversation/ComposerOpt
 import { PermissionMenu } from "@/components/b-control/conversation/PermissionMenu";
 import { ComposerSettings } from "@/components/b-control/conversation/ComposerSettings";
 import { ComposerTextInput } from "@/components/c-pattern/conversation/ComposerTextInput";
+import { FileMentionPalette, type FileMentionPaletteHandle } from "@/components/c-pattern/conversation/FileMentionPalette";
+import { useFileMentionSearch } from "@/components/c-pattern/conversation/useFileMentionSearch";
+import type { ComposerInputContext } from "@/components/b-control/conversation/ComposerMessageInput";
 import { planCollaborationMode } from "@/components/c-pattern/conversation/collaboration-model";
 import { isComposerSubmitShortcut } from "@/components/b-control/conversation/composer-model";
 import { SelectedComposerSkill } from "@/components/c-pattern/conversation/SelectedComposerSkill";
@@ -130,6 +133,8 @@ function NewChatComposerContent({
   const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
   const editorRef = useRef<HTMLElement>(null);
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
+  const fileMentionPaletteRef = useRef<FileMentionPaletteHandle>(null);
+  const [fileMentionContext, setFileMentionContext] = useState<Extract<ComposerInputContext, { kind: "file" }> | null>(null);
   const project = useProject(selectedProjectId);
   const { createThread, sendMessage, setGoal } = actions;
   const { effort, model, setEffort, setModel } = useComposerSelection(models.data?.data ?? []);
@@ -139,6 +144,9 @@ function NewChatComposerContent({
   const planModeRequest = planCollaborationMode(collaborationModes.data?.data ?? [], model, effort);
   const slashCommandInput = getSlashCommandInput(message);
   const showSlashCommands = slashCommandInput !== null && !goalMode && !slashCommandsDismissed;
+  const fileSearchRoot = selectedProjectId && !project.isLoading ? (project.data?.project.roots[0]?.path ?? null) : null;
+  const showFileMentions = Boolean(fileMentionContext?.token.query) && Boolean(fileSearchRoot) && !goalMode;
+  const fileSearch = useFileMentionSearch(fileSearchRoot, fileMentionContext?.token.query ?? null);
 
   const handleActiveOptionChange = useCallback((id: string | null) => {
     if (id) editorRef.current?.setAttribute("aria-activedescendant", id);
@@ -148,7 +156,7 @@ function NewChatComposerContent({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    if (!showSlashCommands) {
+    if (!showSlashCommands && !showFileMentions) {
       editor.removeAttribute("role");
       editor.removeAttribute("aria-haspopup");
       editor.removeAttribute("aria-autocomplete");
@@ -161,8 +169,18 @@ function NewChatComposerContent({
     editor.setAttribute("aria-haspopup", "listbox");
     editor.setAttribute("aria-autocomplete", "list");
     editor.setAttribute("aria-expanded", "true");
-    editor.setAttribute("aria-controls", "slash-command-palette");
-  }, [showSlashCommands]);
+    editor.setAttribute("aria-controls", showFileMentions ? "file-mention-palette" : "slash-command-palette");
+  }, [showFileMentions, showSlashCommands]);
+
+  const handleInputContext = useCallback((input: ComposerInputContext | null) => {
+    setFileMentionContext(input?.kind === "file" ? input : null);
+  }, []);
+
+  const handleFileMentionSelect = useCallback((file: { path: string }) => {
+    fileMentionContext?.insertMention(file.path);
+    setFileMentionContext(null);
+    editorRef.current?.focus();
+  }, [fileMentionContext]);
 
   const { attachments, attachmentError, addFiles, chooseFiles, removeFile, resetAttachments, prepareInputs } =
     useChatAttachments();
@@ -280,6 +298,10 @@ function NewChatComposerContent({
   }
 
   function handleMessageKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (showFileMentions) {
+      fileMentionPaletteRef.current?.handleKeyDown(event);
+      if (event.defaultPrevented) return;
+    }
     if (showSlashCommands) {
       slashPaletteRef.current?.handleKeyDown(event);
       if (event.defaultPrevented) return;
@@ -358,6 +380,22 @@ function NewChatComposerContent({
             value={selectedProjectId}
           />
         </div>
+        {showFileMentions && (
+          <FileMentionPalette
+            disabled={composerDisabled}
+            error={fileSearch.error}
+            files={fileSearch.files}
+            id="file-mention-palette"
+            isLoading={fileSearch.isLoading}
+            onActiveOptionChange={handleActiveOptionChange}
+            onDismiss={() => {
+              setFileMentionContext(null);
+              editorRef.current?.focus();
+            }}
+            onSelect={handleFileMentionSelect}
+            ref={fileMentionPaletteRef}
+          />
+        )}
         {showSlashCommands && (
           <SlashCommandPalette
             commands={["goal"]}
@@ -392,6 +430,7 @@ function NewChatComposerContent({
             onEditorReady={(element) => {
               editorRef.current = element;
             }}
+            onInputContext={handleInputContext}
             onKeyDown={handleMessageKeyDown}
             onRemoveAttachment={removeFile}
             placeholder={branding ? t("askNamedAssistant", { name: branding.assistantName }) : t("askAssistant")}
