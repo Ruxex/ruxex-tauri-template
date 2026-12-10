@@ -3,6 +3,7 @@
   "close": "إغلاق",
   "newSchedule": "الجدول الزمني الجديد تتوفر جداول",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "في وقت تشغيل Tauri لسطح المكتب.",
+  "scheduleExecutionNotice": "لن تُنفَّذ الجداول أثناء وضع الكمبيوتر في السكون أو عند عدم تشغيل التطبيق.",
   "loadingSchedules": "جارٍ تحميل الجداول...",
   "unableToLoadSchedules": "غير قادر على تحميل الجداول: {{details}} لم يتم العثور على أتمتة",
   "automationNotFound": ".",

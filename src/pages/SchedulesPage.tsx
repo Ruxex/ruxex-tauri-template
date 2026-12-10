@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import type { ScheduleRecord } from "@/platform/schedules";
 import { type ScheduleAction, ScheduleActionDialog } from "@/pages/schedules/ScheduleActionDialog";
 import { EmptyScheduleList, ScheduleCard } from "@/pages/schedules/ScheduleCard";
+import { ScheduleExecutionNotice } from "@/pages/schedules/ScheduleExecutionNotice";
 import { ScheduleEditorDialog } from "@/pages/schedules/ScheduleEditorDialog";
 import {
   createScheduleFormState,
@@ -128,6 +129,8 @@ export function SchedulesPage() {
           {isScheduleModalOpen ? t("close") : t("newSchedule")}
         </button>
       </header>
+
+      <ScheduleExecutionNotice />
 
       {!isDesktopRuntime && (
         <p className="alert alert-info text-sm">{t("schedulesAreAvailableInTheTauriDesktopRuntime")}</p>

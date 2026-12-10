@@ -3,6 +3,7 @@
   "close": "Sluit",
   "newSchedule": "Nieuw schema",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "-schema's zijn beschikbaar in de Tauri desktop-runtime.",
+  "scheduleExecutionNotice": "Schema’s worden niet uitgevoerd wanneer de computer in de slaapstand staat of de app niet actief is.",
   "loadingSchedules": "Schema's laden...",
   "unableToLoadSchedules": "Kan schema's niet laden: {{details}}",
   "automationNotFound": "Automatisering niet gevonden.",

@@ -3,6 +3,7 @@
   "close": "Close",
   "newSchedule": "New schedule",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "Schedules are available in the Tauri desktop runtime.",
+  "scheduleExecutionNotice": "Schedules won't run while your computer is asleep or the app isn't running.",
   "loadingSchedules": "Loading schedules…",
   "unableToLoadSchedules": "Unable to load schedules: {{details}}",
   "automationNotFound": "Automation not found.",

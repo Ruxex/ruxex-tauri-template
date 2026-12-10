@@ -3,6 +3,7 @@
   "close": "Fermer",
   "newSchedule": "Nouvel horaire Les planifications",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "sont disponibles dans le runtime du bureau Tauri.",
+  "scheduleExecutionNotice": "Les tâches planifiées ne s’exécuteront pas si l’ordinateur est en veille ou si l’application n’est pas ouverte.",
   "loadingSchedules": "Chargement des plannings…",
   "unableToLoadSchedules": "Impossible de charger les plannings : {{details}}",
   "automationNotFound": "Automatisation introuvable.",

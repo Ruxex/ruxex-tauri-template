@@ -3,6 +3,7 @@
   "close": "Kapat",
   "newSchedule": "Yeni program",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "Programları Tauri masaüstü çalışma zamanında mevcuttur.",
+  "scheduleExecutionNotice": "Bilgisayar uyku modundayken veya uygulama çalışmıyorken programlar yürütülmez.",
   "loadingSchedules": "Programlar yükleniyor…",
   "unableToLoadSchedules": "Programlar yüklenemiyor: {{details}}",
   "automationNotFound": "Otomasyonu bulunamadı.",

@@ -3,6 +3,7 @@
   "close": "Chiudi",
   "newSchedule": "Nuovo programma",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "Le pianificazioni sono disponibili nel runtime desktop Tauri.",
+  "scheduleExecutionNotice": "Le pianificazioni non verranno eseguite se il computer è in sospensione o l’app non è in esecuzione.",
   "loadingSchedules": "Caricamento programmi…",
   "unableToLoadSchedules": "Impossibile caricare le pianificazioni: {{details}}",
   "automationNotFound": "Automazione non trovata.",

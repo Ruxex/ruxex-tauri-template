@@ -3,6 +3,7 @@
   "close": "Tutup",
   "newSchedule": "Jadwal baru Jadwal",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "tersedia di runtime desktop Tauri.",
+  "scheduleExecutionNotice": "Jadwal tidak akan berjalan saat komputer dalam mode tidur atau aplikasi tidak berjalan.",
   "loadingSchedules": "Memuat jadwal…",
   "unableToLoadSchedules": "Tidak dapat memuat jadwal: {{details}} Otomatisasi",
   "automationNotFound": "tidak ditemukan.",

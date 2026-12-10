@@ -3,6 +3,7 @@
   "close": "Закрыть",
   "newSchedule": "Новое расписание Расписания",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "доступны в среде выполнения рабочего стола Tauri.",
+  "scheduleExecutionNotice": "Расписания не будут выполняться, пока компьютер находится в спящем режиме или приложение не запущено.",
   "loadingSchedules": "Загрузка расписаний…",
   "unableToLoadSchedules": "Невозможно загрузить расписания: {{details}}",
   "automationNotFound": "Автоматизация не найдена.",

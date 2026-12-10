@@ -3,6 +3,7 @@
   "close": "닫기",
   "newSchedule": "새로운 일정",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "일정은 Tauri 데스크톱 런타임에서 사용할 수 있습니다.",
+  "scheduleExecutionNotice": "컴퓨터가 절전 모드이거나 앱이 실행 중이 아닐 때는 일정이 실행되지 않습니다.",
   "loadingSchedules": "일정 로드 중…",
   "unableToLoadSchedules": "일정을 로드할 수 없습니다: {{details}}",
   "automationNotFound": "자동화를 찾을 수 없습니다.",
