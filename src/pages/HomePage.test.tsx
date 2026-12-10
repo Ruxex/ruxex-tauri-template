@@ -19,6 +19,7 @@ const createChatWorkspace = vi.hoisted(() => vi.fn());
 const goblinSettings = vi.hoisted(() => ({ enabled: false }));
 
 vi.mock("@/app-server/hooks", () => ({
+  useAppServerConnected: () => true,
   useAccount: () => ({ data: { authStatus: "authenticated" } }),
   useCreateThread,
   useModelList,

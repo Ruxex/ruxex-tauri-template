@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PermissionMenu } from "./PermissionMenu";
 
@@ -27,13 +27,13 @@ describe("PermissionMenu", () => {
     expect(summary.querySelector("svg")?.getAttribute("class")).toContain("text-warning");
   });
 
-  it("closes an open menu when clicking outside it", () => {
+  it("closes an open menu when clicking outside it", async () => {
     render(<PermissionMenu disabled={false} mode="ask" onModeChange={vi.fn()} />);
 
     const summary = screen.getByLabelText("Permission mode");
     fireEvent.click(summary);
-    expect(summary.closest("details")?.open).toBe(true);
+    await waitFor(() => expect(summary.closest("details")?.open).toBe(true));
     fireEvent.pointerDown(document.body);
-    expect(summary.closest("details")?.open).toBe(false);
+    await waitFor(() => expect(summary.closest("details")?.open).toBe(false));
   });
 });

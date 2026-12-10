@@ -27,6 +27,7 @@ vi.mock("@/platform/git-diff", () => ({
 }));
 vi.mock("@/app/ui-preferences", () => ({
   getUiThemePresetMode: () => "light",
+  getUiThemeMode: () => "light",
   useUiPreferences: () => ({ preferences: { theme: { preset: "light" } } }),
 }));
 vi.mock("@pierre/diffs/react", () => ({

@@ -7,13 +7,14 @@ import { SubmissionModeMenu } from "./SubmissionModeMenu";
 describe("SubmissionModeMenu", () => {
   afterEach(cleanup);
 
-  it("disables steer and queue until a turn is active", () => {
+  it("offers only Send before a turn is active", () => {
     render(<SubmissionModeMenu activeTurnId={null} disabled={false} mode="send" onModeChange={vi.fn()} />);
 
     fireEvent.click(screen.getByLabelText("Submission mode menu"));
 
-    expect(screen.getByRole("menuitem", { name: /Steer/ })).toHaveProperty("disabled", true);
-    expect(screen.getByRole("menuitem", { name: /Queue/ })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("menuitem", { name: "Send" })).toHaveProperty("disabled", false);
+    expect(screen.queryByRole("menuitem", { name: /Steer/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Queue/ })).toBeNull();
   });
 
   it("offers the active turn modes and closes after selection", () => {
@@ -22,7 +23,7 @@ describe("SubmissionModeMenu", () => {
 
     expect(screen.getByLabelText("Submission mode menu").parentElement?.className.split(/\s+/)).toContain("dropdown-top");
     fireEvent.click(screen.getByLabelText("Submission mode menu"));
-    expect(screen.getByRole("menuitem", { name: "Send" })).toHaveProperty("disabled", false);
+    expect(screen.queryByRole("menuitem", { name: "Send" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: /Steer/ })).toHaveProperty("disabled", false);
     expect(screen.getByRole("menuitem", { name: /Queue/ })).toHaveProperty("disabled", false);
     fireEvent.click(screen.getByRole("menuitem", { name: /Queue/ }));

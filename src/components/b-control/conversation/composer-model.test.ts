@@ -27,7 +27,7 @@ describe("composer model", () => {
   });
 
   it("allows send, steer, and queue during an active turn", () => {
-    expect(availableSubmissionModes("turn-1")).toEqual(["send", "steer", "queue"]);
+    expect(availableSubmissionModes("turn-1")).toEqual(["steer", "queue"]);
   });
 
   it("uses explicit labels for every submission mode", () => {

@@ -12,6 +12,8 @@ const useRetainThreadState = vi.hoisted(() => vi.fn());
 const useThreadConversation = vi.hoisted(() => vi.fn());
 const useThreadGoal = vi.hoisted(() => vi.fn());
 const useThreadQueue = vi.hoisted(() => vi.fn());
+const useUpdateThreadQueue = vi.hoisted(() => vi.fn());
+const useDeleteThreadQueueItem = vi.hoisted(() => vi.fn());
 const useThreadTokenUsage = vi.hoisted(() => vi.fn());
 const useSubagentThreadList = vi.hoisted(() => vi.fn());
 const useAllThreadList = vi.hoisted(() => vi.fn());
@@ -56,6 +58,8 @@ vi.mock("@/app-server/hooks", () => ({
   useSetThreadGoal: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false }),
   useClearThreadGoal: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false }),
   useThreadQueue,
+  useUpdateThreadQueue,
+  useDeleteThreadQueueItem,
   useThreadTokenUsage,
   useSubagentThreadList,
   useAllThreadList,
@@ -134,6 +138,8 @@ describe("ConversationWorkspace", () => {
         nextCursor: null,
       },
     });
+    useUpdateThreadQueue.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
+    useDeleteThreadQueueItem.mockReturnValue({ mutateAsync: vi.fn(), isPending: false, error: null });
     useThreadGoal.mockReturnValue({ data: { goal: null } });
     useThreadTokenUsage.mockReturnValue({ data: undefined });
     useSubagentThreadList.mockReturnValue({
@@ -604,7 +610,7 @@ describe("ConversationWorkspace", () => {
 
     renderWorkspace(<ConversationWorkspace threadId="thread-1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit message" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit message" })[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "Edit message" }), {
       target: { value: "Corrected prompt" },
     });

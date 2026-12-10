@@ -5,9 +5,9 @@ import { availableSubmissionModes } from "@/components/b-control/conversation/co
 import { DEFAULT_UI_PREFERENCES, updateUiPreferences } from "@/app/ui-preferences";
 
 describe("settings and composer selectors", () => {
-  it("only exposes steer and queue while a turn is active", () => {
+  it("offers steering and queueing while a turn is active", () => {
     expect(availableSubmissionModes(null)).toEqual(["send"]);
-    expect(availableSubmissionModes("turn-1")).toEqual(["send", "steer", "queue"]);
+    expect(availableSubmissionModes("turn-1")).toEqual(["steer", "queue"]);
   });
 
   it("keeps approval scope tied to the server request", () => {

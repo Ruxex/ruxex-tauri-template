@@ -125,6 +125,7 @@ describe("SchedulesPage", () => {
         id: "schedule-1",
         input: {
           name: "Morning checks",
+          permissionMode: "ask",
           prompt: "run checks",
           icon: "calendar",
           color: "blue",
@@ -207,6 +208,7 @@ describe("SchedulesPage", () => {
     expect(schedule.create.mutate).toHaveBeenCalledWith(
       {
         name: "Remote checks",
+        permissionMode: "ask",
         prompt: "run remote checks",
         icon: "folder",
         color: "blue",

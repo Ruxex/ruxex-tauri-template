@@ -42,8 +42,11 @@ describe("AppearancePage", () => {
     expect(screen.getByRole("heading", { name: "Appearance" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Interface" })).toBeTruthy();
     expect(screen.queryByLabelText("Color mode")).toBeNull();
-    expect(screen.getByText("Advanced theme colors")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Typography" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Theme files" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download theme JSON" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download theme preview HTML" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose theme file" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Theme preset options" })).toBeTruthy();
     const selector = screen.getByTestId("theme-preset-selector");
     const selectorSummary = selector.querySelector("summary");
@@ -77,7 +80,7 @@ describe("AppearancePage", () => {
       },
     });
   });
-  it("updates theme, typography and advanced color accessible names in Japanese", async () => {
+  it("shows theme file and typography controls with Japanese accessible names", async () => {
     useUiPreferences.mockReturnValue({
       preferences: {
         theme: { preset: "system", colors: {} },
@@ -95,11 +98,9 @@ describe("AppearancePage", () => {
     expect(screen.getByRole("heading", { name: "外観" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "チャットの文字サイズ" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "UIのフォント" })).toBeTruthy();
-    const colors = screen.getByText("テーマカラーの詳細設定").closest("details");
-    const summary = colors?.querySelector("summary");
-    if (!summary) throw new Error("Theme colors summary is missing");
-    fireEvent.click(summary);
-    expect(screen.getByRole("textbox", { name: "プライマリーの色" })).toBeTruthy();
-    expect(screen.getByText("システムから継承")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "テーマJSONをダウンロード" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "テーマプレビューHTMLをダウンロード" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "テーマファイルを選択" })).toBeTruthy();
+    expect(screen.queryByText("テーマカラーの詳細設定")).toBeNull();
   });
 });
