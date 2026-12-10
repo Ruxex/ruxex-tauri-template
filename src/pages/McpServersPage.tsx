@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAllMcpServerStatus, useGlobalMcpConfig } from "@/app-server/hooks";
 import type { McpServerDraft, McpServerEntry, McpServerJsonImportEntry } from "@/app-server/mcp-config";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { McpServerDialog } from "@/pages/mcp-servers/McpServerDialog";
 import { McpServerList } from "@/pages/mcp-servers/McpServerList";
@@ -114,7 +115,7 @@ export function McpServersPage() {
       )}
 
       <div className="space-y-4">
-        {globalConfig.isLoading && <span className="loading loading-spinner" />}
+        {globalConfig.isLoading && <LoadingRegion />}
         {globalConfig.isError && (
           <p className="text-error" role="alert">
             {t("unableToLoadGlobalMcpServers", {

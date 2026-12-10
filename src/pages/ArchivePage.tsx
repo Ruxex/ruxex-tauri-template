@@ -8,7 +8,7 @@ import {
   useDeleteThread,
   useUnarchiveThread,
 } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 
@@ -88,7 +88,7 @@ export function ArchivePage() {
           </button>
         ) : null}
       </div>
-      {archived.isLoading && <LoadingState />}
+      {archived.isLoading && <LoadingRegion />}
       {archived.isError && (
         <ErrorState
           action={

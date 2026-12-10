@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAllProjectList, useAllThreadList, useAllThreadSearch } from "@/app-server/hooks";
 import type { ThreadSearchOptions } from "@/app-server/hooks/useThreadQueries";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
 import { ChatTable } from "@/components/c-pattern/chats/ChatTable";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
@@ -171,7 +171,7 @@ export function ChatsPage() {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: A tab panel needs to be reachable when it has no focusable content.
           tabIndex={0}
         >
-          {isLoading && <LoadingState size="sm" />}
+          {isLoading && <LoadingRegion size="sm" />}
           {isError && (
             <ErrorState
               action={

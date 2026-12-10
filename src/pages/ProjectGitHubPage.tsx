@@ -20,7 +20,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { formatErrorMessage } from "@/app/error-message";
 import { useProject, useProjectThreads } from "@/app-server/hooks";
 import { useAppServerStatus } from "@/app-server/queries";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion, LoadingState } from "@/components/a-element/common/AsyncState";
 import { DialogFooter } from "@/components/b-control/common/DialogParts";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 import { MarkdownContent } from "@/components/c-pattern/conversation/MarkdownContent";
@@ -204,7 +204,7 @@ export function ProjectGitHubPage() {
     });
   };
 
-  if (project.isLoading) return <LoadingState />;
+  if (project.isLoading) return <LoadingRegion spacing="roomy" />;
   if (project.isError || !project.data) return <ErrorState>{t("projectLoadError")}</ErrorState>;
 
   const stateMessage = activeDiscovery?.state ? t(`discovery.${activeDiscovery.state}`) : null;
@@ -306,7 +306,7 @@ export function ProjectGitHubPage() {
 
       {!roots.length && <p className="mt-5 rounded-box bg-base-200 p-4 text-sm">{t("noWorkspaces")}</p>}
       {activeWorkspace && discovery.isLoading && (
-        <div aria-label={t("checkingRepository")} className="mt-6" role="status">
+        <div aria-label={t("checkingRepository")} className="mt-6 flex w-full justify-center py-2" role="status">
           <LoadingState />
         </div>
       )}
@@ -420,7 +420,7 @@ export function ProjectGitHubPage() {
                   </label>
                 </div>
                 {issueList.isLoading && (
-                  <div aria-label={t("loadingIssues")} className="mt-4" role="status">
+                  <div aria-label={t("loadingIssues")} className="mt-4 flex w-full justify-center py-2" role="status">
                     <LoadingState />
                   </div>
                 )}
@@ -515,7 +515,7 @@ export function ProjectGitHubPage() {
           ) : (
             <section aria-label={t("pullRequests")} className="mt-5">
               {pullRequests.isLoading && (
-                <div aria-label={t("loadingPullRequests")} role="status">
+                <div aria-label={t("loadingPullRequests")} className="flex w-full justify-center py-2" role="status">
                   <LoadingState />
                 </div>
               )}
@@ -728,7 +728,7 @@ function PullRequestDetailPanel({
     return (
       <div
         aria-label={t("loadingPullRequests")}
-        className="rounded-box border border-base-300 bg-base-200 p-4"
+        className="flex w-full justify-center rounded-box border border-base-300 bg-base-200 p-4"
         role="status"
       >
         <LoadingState />
@@ -1151,7 +1151,11 @@ function IssueDetailPanel({
   const confirmDialogRef = useNativeModalDialog(isConfirmOpen);
   if (loading)
     return (
-      <div aria-label={t("loadingIssue")} className="rounded-box border border-base-300 bg-base-200 p-4" role="status">
+      <div
+        aria-label={t("loadingIssue")}
+        className="flex w-full justify-center rounded-box border border-base-300 bg-base-200 p-4"
+        role="status"
+      >
         <LoadingState />
       </div>
     );

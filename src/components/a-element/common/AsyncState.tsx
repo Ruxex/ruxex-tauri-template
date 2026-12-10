@@ -1,7 +1,30 @@
+import { useTranslation } from "react-i18next";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 export function LoadingState({ size = "lg" }: { size?: "sm" | "lg" }) {
   return <span className={`loading loading-spinner loading-${size}`} />;
+}
+
+export function LoadingRegion({
+  label,
+  size = "lg",
+  spacing = "normal",
+}: {
+  label?: string;
+  size?: "sm" | "lg";
+  spacing?: "normal" | "roomy";
+}) {
+  const { t } = useTranslation("common");
+
+  return (
+    <div
+      aria-label={label ?? t("states.loading")}
+      className={`flex w-full justify-center ${spacing === "roomy" ? "py-6" : "py-2"}`}
+      role="status"
+    >
+      <LoadingState size={size} />
+    </div>
+  );
 }
 
 export function ErrorState({

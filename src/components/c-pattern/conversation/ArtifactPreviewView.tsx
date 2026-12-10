@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { useArtifactPreview } from "@/app/useArtifactPreview";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { ArtifactViewer } from "./ArtifactViewer";
 
 export function ArtifactPreviewView({
@@ -20,7 +21,7 @@ export function ArtifactPreviewView({
   }
 
   if (!preview) {
-    return <span aria-label={t("loadingArtifactPreview")} className="loading loading-spinner my-4" role="status" />;
+    return <LoadingRegion label={t("loadingArtifactPreview")} />;
   }
 
   const diagnostics = preview.diagnostics ?? [];

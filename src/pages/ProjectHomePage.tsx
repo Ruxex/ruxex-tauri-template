@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { useArchiveThread, useProject, useProjectThreads } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { ChatTable } from "@/components/c-pattern/chats/ChatTable";
 import { ProjectHeader } from "@/pages/ProjectHeader";
@@ -45,7 +45,7 @@ export function ProjectHomePage() {
   const archiveThread = useArchiveThread();
 
   if (project.isLoading) {
-    return <LoadingState />;
+    return <LoadingRegion spacing="roomy" />;
   }
   if (project.isError || !project.data) {
     return (
@@ -101,7 +101,7 @@ export function ProjectHomePage() {
             </label>
           </div>
         </div>
-        {(threads.isLoading || isSearchPending) && <LoadingState size="sm" />}
+        {(threads.isLoading || isSearchPending) && <LoadingRegion size="sm" />}
         {!isSearchPending && threads.isError && (
           <ErrorState
             action={

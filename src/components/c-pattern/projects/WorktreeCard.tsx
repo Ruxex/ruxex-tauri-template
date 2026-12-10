@@ -3,6 +3,7 @@ import { CodeBracketIcon, FolderOpenIcon, PlusIcon, TrashIcon } from "@heroicons
 import { useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useWorktrees } from "@/app-server/hooks";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 
 export function WorktreeCard({ root }: { root: string }) {
   const { t } = useTranslation("projects");
@@ -61,7 +62,7 @@ export function WorktreeCard({ root }: { root: string }) {
           />
           <span className="label-text">{t("forceRemovalOfDirtyWorktrees")}</span>
         </label>
-        {worktrees.query.isLoading && <span className="loading loading-spinner" />}
+        {worktrees.query.isLoading && <LoadingRegion />}
         {worktrees.query.isError && (
           <p className="text-sm text-error">
             {t("worktreesError", {
