@@ -45,9 +45,10 @@ describe("useFileMentionSearch", () => {
   });
 
   it("does not search without a root or a non-empty query", async () => {
+    const initialProps: { root: string | null; query: string | null } = { root: null, query: "src" };
     const { rerender } = renderHook(
       ({ root, query }: { root: string | null; query: string | null }) => useFileMentionSearch(root, query),
-      { initialProps: { root: null, query: "src" } },
+      { initialProps },
     );
 
     await act(async () => vi.advanceTimersByTimeAsync(300));
