@@ -252,9 +252,7 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
                     const error = skillErrors[skill.path];
                     const description = skillDescription(skill);
                     const defaultMode = goblin.defaultSkillModes[skill.name] ?? "forceOff";
-                    const isPolicyForced =
-                      goblin.enabled &&
-                      isGoblinPolicySkill(skill, defaultRoots);
+                    const isPolicyForced = goblin.enabled && isGoblinPolicySkill(skill, defaultRoots);
                     return (
                       <li className="rounded-box border border-base-300 bg-base-100 px-4 py-3" key={skill.path}>
                         <div className="flex items-center justify-between gap-3">

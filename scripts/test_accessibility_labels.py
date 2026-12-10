@@ -42,6 +42,10 @@ def has_explicit_name(tag):
     return "aria-label=" in tag or "aria-labelledby=" in tag
 
 
+def is_intentionally_hidden_control(tag):
+    return 'aria-hidden="true"' in tag and "tabIndex={-1}" in tag
+
+
 def is_wrapped_by_label(source, index):
     return source.rfind("<label", 0, index) > source.rfind("</label>", 0, index)
 
@@ -88,6 +92,7 @@ class AccessibilityLabelTests(unittest.TestCase):
         unlabeled = [
             f"{path}:{line}: <{source[index:tag_end].split()[0][1:]}...>"
             for path, line, source, index, tag_end in production_control_tags()
+            if not is_intentionally_hidden_control(source[index:tag_end])
             if not has_explicit_name(source[index:tag_end])
             and (
                 source[index + 1 : index + 7] != "button"

@@ -172,72 +172,72 @@ export function ServerRequestCard({ pending, connected, onResolve, onReject, sou
         </div>
         {!isUserInput && (
           <div className={permissionParams ? "card-actions flex-col items-stretch gap-2" : "card-actions justify-end"}>
-          {actionable && !isUserInput && request.method.includes("requestApproval") && (
-            <>
-              <button
-                aria-label={t("approveOnce")}
-                className={`btn btn-success btn-sm gap-1 ${permissionParams ? "w-full justify-start" : ""}`}
-                type="button"
-                onClick={() => void resolve("accept")}
-              >
-                <CheckIcon aria-hidden="true" className="size-4" />
-                {t("approveOnce")}
-              </button>
-              <button
-                aria-label={t("approveInThisChat")}
-                className={`btn btn-success btn-sm btn-outline gap-1 ${
-                  permissionParams ? "w-full justify-start" : ""
-                }`}
-                type="button"
-                onClick={() => void resolve("acceptForSession")}
-              >
-                <CheckIcon aria-hidden="true" className="size-4" />
-                {t("approveInThisChat")}
-              </button>
+            {actionable && !isUserInput && request.method.includes("requestApproval") && (
+              <>
+                <button
+                  aria-label={t("approveOnce")}
+                  className={`btn btn-success btn-sm gap-1 ${permissionParams ? "w-full justify-start" : ""}`}
+                  type="button"
+                  onClick={() => void resolve("accept")}
+                >
+                  <CheckIcon aria-hidden="true" className="size-4" />
+                  {t("approveOnce")}
+                </button>
+                <button
+                  aria-label={t("approveInThisChat")}
+                  className={`btn btn-success btn-sm btn-outline gap-1 ${
+                    permissionParams ? "w-full justify-start" : ""
+                  }`}
+                  type="button"
+                  onClick={() => void resolve("acceptForSession")}
+                >
+                  <CheckIcon aria-hidden="true" className="size-4" />
+                  {t("approveInThisChat")}
+                </button>
+                <button
+                  aria-label={t("reject")}
+                  className={`btn btn-error btn-sm btn-outline gap-1 ${permissionParams ? "w-full justify-start" : ""}`}
+                  type="button"
+                  onClick={() => void resolve("decline")}
+                >
+                  <XMarkIcon aria-hidden="true" className="size-4" />
+                  {t("reject")}
+                </button>
+              </>
+            )}
+            {actionable && isMcpToolApproval && (
+              <>
+                <button
+                  aria-label={t("allow")}
+                  className="btn btn-success btn-sm gap-1"
+                  type="button"
+                  onClick={() => void resolveMcp("accept")}
+                >
+                  <CheckIcon aria-hidden="true" className="size-4" />
+                  {t("allow")}
+                </button>
+                <button
+                  aria-label={t("cancel")}
+                  className="btn btn-error btn-sm btn-outline gap-1"
+                  type="button"
+                  onClick={() => void resolveMcp("cancel")}
+                >
+                  <XMarkIcon aria-hidden="true" className="size-4" />
+                  {t("cancel")}
+                </button>
+              </>
+            )}
+            {actionable && !isUserInput && !isMcpToolApproval && !request.method.includes("requestApproval") && (
               <button
                 aria-label={t("reject")}
-                className={`btn btn-error btn-sm btn-outline gap-1 ${permissionParams ? "w-full justify-start" : ""}`}
-                type="button"
-                onClick={() => void resolve("decline")}
-              >
-                <XMarkIcon aria-hidden="true" className="size-4" />
-                {t("reject")}
-              </button>
-            </>
-          )}
-          {actionable && isMcpToolApproval && (
-            <>
-              <button
-                aria-label={t("allow")}
-                className="btn btn-success btn-sm gap-1"
-                type="button"
-                onClick={() => void resolveMcp("accept")}
-              >
-                <CheckIcon aria-hidden="true" className="size-4" />
-                {t("allow")}
-              </button>
-              <button
-                aria-label={t("cancel")}
                 className="btn btn-error btn-sm btn-outline gap-1"
                 type="button"
-                onClick={() => void resolveMcp("cancel")}
+                onClick={() => void onReject("Unsupported server request")}
               >
-                <XMarkIcon aria-hidden="true" className="size-4" />
-                {t("cancel")}
+                <ExclamationTriangleIcon aria-hidden="true" className="size-4" />
+                {t("reject")}
               </button>
-            </>
-          )}
-          {actionable && !isUserInput && !isMcpToolApproval && !request.method.includes("requestApproval") && (
-            <button
-              aria-label={t("reject")}
-              className="btn btn-error btn-sm btn-outline gap-1"
-              type="button"
-              onClick={() => void onReject("Unsupported server request")}
-            >
-              <ExclamationTriangleIcon aria-hidden="true" className="size-4" />
-              {t("reject")}
-            </button>
-          )}
+            )}
           </div>
         )}
       </div>

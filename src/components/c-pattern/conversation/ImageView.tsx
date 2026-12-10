@@ -27,15 +27,16 @@ function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boo
     return () => window.removeEventListener("resize", updateViewportSize);
   }, [thumbnail]);
 
-  const previewSize = intrinsicSize && viewportSize
-    ? (() => {
-        const scale = Math.min(
-          (viewportSize.width * 0.9) / intrinsicSize.width,
-          (viewportSize.height * 0.9) / intrinsicSize.height,
-        );
-        return { width: intrinsicSize.width * scale, height: intrinsicSize.height * scale };
-      })()
-    : undefined;
+  const previewSize =
+    intrinsicSize && viewportSize
+      ? (() => {
+          const scale = Math.min(
+            (viewportSize.width * 0.9) / intrinsicSize.width,
+            (viewportSize.height * 0.9) / intrinsicSize.height,
+          );
+          return { width: intrinsicSize.width * scale, height: intrinsicSize.height * scale };
+        })()
+      : undefined;
 
   if (!path && (!url || !(url.startsWith("data:image/") || url.startsWith("https://")))) {
     return <span className="text-sm text-error">{t("thisImageSourceIsNotAllowed")}</span>;
@@ -93,12 +94,7 @@ export function ImageGallery({ images }: { images: ImageSource[] }) {
           </button>
         ))}
       </div>
-      <DialogShell
-        open={current !== undefined}
-        onClose={() => setSelected(null)}
-        title={t("imagePreview")}
-        bare
-      >
+      <DialogShell open={current !== undefined} onClose={() => setSelected(null)} title={t("imagePreview")} bare>
         {current && (
           <div className="group relative flex max-h-[90dvh] max-w-[90dvw] items-center justify-center">
             <Image {...current} key={selected} />

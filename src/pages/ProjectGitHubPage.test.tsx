@@ -474,5 +474,4 @@ describe("ProjectGitHubPage", () => {
       ),
     );
   });
-
 });

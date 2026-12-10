@@ -51,5 +51,4 @@ describe("ComposerOptions", () => {
     expect(onGoalModeChange).toHaveBeenCalledTimes(1);
     expect(onPlanModeChange).not.toHaveBeenCalled();
   });
-
 });

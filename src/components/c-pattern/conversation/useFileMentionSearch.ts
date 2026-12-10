@@ -21,10 +21,7 @@ function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
 }
 
-export function useFileMentionSearch(
-  root: string | null,
-  query: string | null,
-): FileMentionSearchState {
+export function useFileMentionSearch(root: string | null, query: string | null): FileMentionSearchState {
   const id = useId();
   const cancellationToken = useRef(`file-mention-${id}`);
   const generation = useRef(0);

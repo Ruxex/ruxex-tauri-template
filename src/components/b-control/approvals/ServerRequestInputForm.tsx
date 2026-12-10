@@ -80,7 +80,9 @@ export function ServerRequestInputForm({ disabled, onSubmit, questions }: Server
                     />
                     <span className="min-w-0">
                       <span className="block text-sm">{option.label}</span>
-                      {option.description && <span className="block text-xs text-base-content/65">{option.description}</span>}
+                      {option.description && (
+                        <span className="block text-xs text-base-content/65">{option.description}</span>
+                      )}
                     </span>
                   </label>
                 );
@@ -110,7 +112,9 @@ export function ServerRequestInputForm({ disabled, onSubmit, questions }: Server
                         className="textarea textarea-bordered textarea-sm mt-1 w-full"
                         disabled={disabled}
                         name={`note-${question.id}`}
-                        onChange={(event) => setNotes((current) => ({ ...current, [question.id]: event.target.value }))}
+                        onChange={(event) =>
+                          setNotes((current) => ({ ...current, [question.id]: event.target.value }))
+                        }
                         rows={2}
                         value={notes[question.id] ?? ""}
                       />

@@ -58,20 +58,16 @@ describe("useFileMentionSearch", () => {
   });
 
   it("uses the new root after the search workspace changes", async () => {
-    const { rerender } = renderHook(
-      ({ root }: { root: string }) => useFileMentionSearch(root, "readme"),
-      { initialProps: { root: "/workspace/first" } },
-    );
+    const { rerender } = renderHook(({ root }: { root: string }) => useFileMentionSearch(root, "readme"), {
+      initialProps: { root: "/workspace/first" },
+    });
 
     await act(async () => vi.advanceTimersByTimeAsync(120));
     rerender({ root: "/workspace/second" });
     await act(async () => vi.advanceTimersByTimeAsync(120));
 
     const searchCalls = requestAppServerMethod.mock.calls.filter(([, params]) => params.query !== "");
-    expect(searchCalls.map(([, params]) => params.roots)).toEqual([
-      ["/workspace/first"],
-      ["/workspace/second"],
-    ]);
+    expect(searchCalls.map(([, params]) => params.roots)).toEqual([["/workspace/first"], ["/workspace/second"]]);
   });
 
   it("does not let a slower prior query replace the latest results", async () => {

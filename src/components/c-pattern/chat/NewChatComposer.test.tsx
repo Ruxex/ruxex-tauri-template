@@ -473,9 +473,21 @@ describe("NewChatComposer", () => {
   });
 
   it("keeps slash suggestions as the only palette for a slash command containing a file token", async () => {
-    useProject.mockReturnValue({ data: { project: { roots: [{ path: "/workspace/project-alpha" }] } }, isLoading: false });
+    useProject.mockReturnValue({
+      data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
+      isLoading: false,
+    });
     useFileMentionSearch.mockReturnValue({
-      files: [{ root: "/workspace/project-alpha", path: "src/main.rs", match_type: "file", file_name: "main.rs", score: 100, indices: null }],
+      files: [
+        {
+          root: "/workspace/project-alpha",
+          path: "src/main.rs",
+          match_type: "file",
+          file_name: "main.rs",
+          score: 100,
+          indices: null,
+        },
+      ],
       isLoading: false,
       error: null,
     });

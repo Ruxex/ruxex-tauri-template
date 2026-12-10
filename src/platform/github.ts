@@ -113,6 +113,7 @@ export type GitHubIssueDraftValidation = {
   duplicates: { draftId: string; number: number; title: string; htmlUrl: string }[];
   creationOrder: string[];
 };
+export type GitHubCliPathInfo = { path: string; error: string | null };
 export type GitHubIssueBatchCreateResult = {
   repository: GitHubRepository;
   created: { draftId: string; number: number; title: string; state: string; htmlUrl: string }[];
@@ -121,6 +122,8 @@ export type GitHubIssueBatchCreateResult = {
 };
 
 export const githubApi = {
+  cliPath: () => invoke<GitHubCliPathInfo>("github_cli_path_read"),
+  reloadCliPath: () => invoke<GitHubCliPathInfo>("github_cli_path_reload"),
   discover: (workspace: string, remoteName?: string, remoteTarget?: GitHubRemoteTarget) =>
     invoke<GitHubDiscovery>("github_workspace_discover", {
       workspace,

@@ -2,6 +2,7 @@ export { SettingRow, SettingsPanel } from "../../a-element/settings/SettingsPane
 export { AppServerCard } from "./AppServerCard";
 export { CapabilitiesCard } from "./CapabilitiesCard";
 export { EditorCommandCard } from "./EditorCommandCard";
+export { GitHubCliPathCard } from "./GitHubCliPathCard";
 export { GoblinModeCard } from "./GoblinModeCard";
 export { LanguageCard } from "./LanguageCard";
 export { NotificationsCard } from "./NotificationsCard";

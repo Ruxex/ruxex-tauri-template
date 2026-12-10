@@ -69,10 +69,7 @@ export function useTimelineAutoScroll({
       const currentReplySpace = Number.parseFloat(replySpace.style.height) || 0;
       const maxScrollWithoutReplySpace =
         scrollContainer.scrollHeight - currentReplySpace - scrollContainer.clientHeight;
-      const remainingReplySpace = Math.max(
-        MIN_REPLY_SPACE_PX,
-        scrollContainer.scrollTop - maxScrollWithoutReplySpace,
-      );
+      const remainingReplySpace = Math.max(MIN_REPLY_SPACE_PX, scrollContainer.scrollTop - maxScrollWithoutReplySpace);
       replySpace.style.height = `${remainingReplySpace}px`;
     }
   }, [items, liveStatus, timelineRef]);
@@ -98,8 +95,7 @@ export function useTimelineAutoScroll({
 
     const replySpace = timeline.querySelector<HTMLElement>("[data-reply-space]");
     if (addedUserMessage) {
-      const hasScrollableContent =
-        scrollContainer.scrollHeight - scrollContainer.clientHeight > BOTTOM_TOLERANCE_PX;
+      const hasScrollableContent = scrollContainer.scrollHeight - scrollContainer.clientHeight > BOTTOM_TOLERANCE_PX;
       if (!hasScrollableContent) {
         wasAtBottomRef.current = true;
         onAtBottomChange?.(true);

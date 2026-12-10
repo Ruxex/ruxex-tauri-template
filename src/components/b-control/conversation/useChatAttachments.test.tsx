@@ -40,10 +40,7 @@ describe("useChatAttachments", () => {
   });
 
   it("retains separate files with the same basename", async () => {
-    chooseChatAttachmentPaths.mockResolvedValueOnce([
-      "/tmp/one/report.pdf",
-      "/tmp/two/report.pdf",
-    ]);
+    chooseChatAttachmentPaths.mockResolvedValueOnce(["/tmp/one/report.pdf", "/tmp/two/report.pdf"]);
     storeChatAttachment
       .mockResolvedValueOnce(".ruxex/attachments/one-report.pdf")
       .mockResolvedValueOnce(".ruxex/attachments/two-report.pdf");

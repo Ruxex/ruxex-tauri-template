@@ -143,10 +143,7 @@ describe("AppLayout", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route
-            path="/"
-            element={<AppLayout renderTerminalPane={renderTerminalPane} />}
-          >
+          <Route path="/" element={<AppLayout renderTerminalPane={renderTerminalPane} />}>
             <Route index element={<ThreadSummaryActions />} />
           </Route>
         </Routes>

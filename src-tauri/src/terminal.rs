@@ -309,7 +309,7 @@ fn home_directory() -> Option<PathBuf> {
     dirs::home_dir().filter(|path| path.is_dir())
 }
 
-fn resolve_default_shell() -> OsString {
+pub(crate) fn resolve_default_shell() -> OsString {
     #[cfg(windows)]
     {
         std::env::var_os("COMSPEC")

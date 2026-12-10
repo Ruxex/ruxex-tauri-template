@@ -21,7 +21,9 @@ describe("SubmissionModeMenu", () => {
     const onModeChange = vi.fn();
     render(<SubmissionModeMenu activeTurnId="turn-1" disabled={false} mode="send" onModeChange={onModeChange} />);
 
-    expect(screen.getByLabelText("Submission mode menu").parentElement?.className.split(/\s+/)).toContain("dropdown-top");
+    expect(screen.getByLabelText("Submission mode menu").parentElement?.className.split(/\s+/)).toContain(
+      "dropdown-top",
+    );
     fireEvent.click(screen.getByLabelText("Submission mode menu"));
     expect(screen.queryByRole("menuitem", { name: "Send" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: /Steer/ })).toHaveProperty("disabled", false);

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { LiveConversationItem } from "@/app-server/event-reducer";
-import { buildUserTextInput, canSteerTurn, mergeConversationItems, normalizeThreadItem } from "../../c-pattern/conversation/conversation-model";
+import {
+  buildUserTextInput,
+  canSteerTurn,
+  mergeConversationItems,
+  normalizeThreadItem,
+} from "../../c-pattern/conversation/conversation-model";
 
 describe("conversation workspace selectors", () => {
   function commandItem(id: string, command: string, output: string, status: "inProgress" | "completed") {

@@ -95,7 +95,9 @@ describe("ImageGallery", () => {
     expect(previousButton.className).toContain("w-16");
     expect(previousButton.className).not.toContain("h-full");
     expect(previousButton.parentElement).toBe(dialog.querySelector("img")?.parentElement);
-    expect(dialog.querySelector('.group button[aria-label="Close dialog"]')?.parentElement).toBe(previousButton.parentElement);
+    expect(dialog.querySelector('.group button[aria-label="Close dialog"]')?.parentElement).toBe(
+      previousButton.parentElement,
+    );
     expect(count.parentElement).toBe(previousButton.parentElement);
     const previewImage = dialog.querySelector("img");
     if (!previewImage) throw new Error("Image preview image not found");

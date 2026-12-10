@@ -16,7 +16,10 @@ export const Default: Story = () => (
             </div>
           )}
           renderTerminalPane={(tab) => (
-            <div className="h-full bg-[#1e1e1e] p-4 font-mono text-sm text-[#d4d4d4]" data-testid="catalog-terminal-pane">
+            <div
+              className="h-full bg-[#1e1e1e] p-4 font-mono text-sm text-[#d4d4d4]"
+              data-testid="catalog-terminal-pane"
+            >
               Terminal preview · {tab.cwd ?? "home"}
             </div>
           )}

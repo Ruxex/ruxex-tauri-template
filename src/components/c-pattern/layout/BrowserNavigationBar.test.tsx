@@ -100,7 +100,10 @@ describe("BrowserNavigationBar", () => {
       </MemoryRouter>,
     );
 
-    const openSidebarIcon = screen.getByRole("button", { name: "Open sidebar" }).querySelector("path")?.getAttribute("d");
+    const openSidebarIcon = screen
+      .getByRole("button", { name: "Open sidebar" })
+      .querySelector("path")
+      ?.getAttribute("d");
     const openRightPaneIcon = screen
       .getByRole("button", { name: "Open right pane" })
       .querySelector("path")
@@ -115,7 +118,10 @@ describe("BrowserNavigationBar", () => {
       </MemoryRouter>,
     );
 
-    const closeSidebarIcon = screen.getByRole("button", { name: "Close sidebar" }).querySelector("path")?.getAttribute("d");
+    const closeSidebarIcon = screen
+      .getByRole("button", { name: "Close sidebar" })
+      .querySelector("path")
+      ?.getAttribute("d");
     const closeRightPaneIcon = screen
       .getByRole("button", { name: "Close right pane" })
       .querySelector("path")

@@ -90,6 +90,7 @@ pub fn run_with_config(config: DesktopConfig) {
         std::env::set_var("RUXEX_HOME", runtime.home());
         std::env::set_var("RUXEX_SQLITE_HOME", runtime.home());
     }
+    github::initialize_github_cli_path();
 
     let arg0_path_guard = ruxex::arg0::arg0_dispatch();
     let builder = tauri::Builder::default()
@@ -201,6 +202,8 @@ pub fn run_with_config(config: DesktopConfig) {
             git_diff_commands::git_diff_details,
             git_diff_commands::git_diff_file_patch,
             git_context::git_workspace_context,
+            github::github_cli_path_read,
+            github::github_cli_path_reload,
             github::github_workspace_discover,
             github::github_issue_list,
             github::github_issue_read,

@@ -52,8 +52,8 @@ export function DialogShell({
           bare
             ? "max-h-[100dvh] w-fit max-w-[100dvw] overflow-visible rounded-none bg-transparent p-0 shadow-none"
             : wide
-            ? "max-h-[96dvh] w-[98vw] max-w-none overflow-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-5"
-            : "w-full max-w-2xl overflow-visible px-5 py-7"
+              ? "max-h-[96dvh] w-[98vw] max-w-none overflow-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-5"
+              : "w-full max-w-2xl overflow-visible px-5 py-7"
         }`}
       >
         {bare ? (

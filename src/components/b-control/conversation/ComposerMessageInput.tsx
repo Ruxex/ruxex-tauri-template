@@ -63,45 +63,42 @@ function MilkdownEditor({
   onEditorReadyRef.current = onEditorReady;
   onInputContextRef.current = onInputContext;
 
-  useEditor(
-    (root) => {
-      const crepe = new Crepe({
-        defaultValue: initialContentRef.current.value,
-        features: {
-          [Crepe.Feature.BlockEdit]: false,
-          [Crepe.Feature.CodeMirror]: false,
-          [Crepe.Feature.ImageBlock]: false,
-          [Crepe.Feature.Latex]: false,
-          [Crepe.Feature.LinkTooltip]: false,
-          [Crepe.Feature.Table]: false,
-          [Crepe.Feature.Toolbar]: false,
+  useEditor((root) => {
+    const crepe = new Crepe({
+      defaultValue: initialContentRef.current.value,
+      features: {
+        [Crepe.Feature.BlockEdit]: false,
+        [Crepe.Feature.CodeMirror]: false,
+        [Crepe.Feature.ImageBlock]: false,
+        [Crepe.Feature.Latex]: false,
+        [Crepe.Feature.LinkTooltip]: false,
+        [Crepe.Feature.Table]: false,
+        [Crepe.Feature.Toolbar]: false,
+      },
+      featureConfigs: {
+        [Crepe.Feature.Placeholder]: {
+          mode: "doc",
+          text: initialContentRef.current.placeholder,
         },
-        featureConfigs: {
-          [Crepe.Feature.Placeholder]: {
-            mode: "doc",
-            text: initialContentRef.current.placeholder,
-          },
-        },
-        root,
-      }).on((listener) => {
-        listener.markdownUpdated((_ctx, markdown) => {
-          onChangeRef.current(markdown);
-        });
+      },
+      root,
+    }).on((listener) => {
+      listener.markdownUpdated((_ctx, markdown) => {
+        onChangeRef.current(markdown);
       });
-      crepe.editor.use(
-        $prose(
-          () =>
-            new Plugin({
-              props: {
-                transformPastedHTML: removePastedTextColors,
-              },
-            }),
-        ),
-      );
-      return crepe;
-    },
-    [],
-  );
+    });
+    crepe.editor.use(
+      $prose(
+        () =>
+          new Plugin({
+            props: {
+              transformPastedHTML: removePastedTextColors,
+            },
+          }),
+      ),
+    );
+    return crepe;
+  }, []);
 
   useEffect(() => {
     if (isLoading) {

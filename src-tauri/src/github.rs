@@ -1,7 +1,19 @@
 use std::collections::BTreeSet;
+use std::ffi::{OsStr, OsString};
+#[cfg(unix)]
+use std::fs::OpenOptions;
+#[cfg(unix)]
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+#[cfg(unix)]
+use std::process::Stdio;
 use std::sync::atomic::{AtomicI64, Ordering};
+#[cfg(unix)]
+use std::sync::atomic::AtomicU64;
+use std::sync::{OnceLock, RwLock};
+#[cfg(unix)]
+use std::time::{Duration, Instant};
 
 use ruxex::desktop::client::AppServerRequestHandle;
 use ruxex::desktop::protocol::ClientRequest;
@@ -21,7 +33,12 @@ use crate::github_links::{
 use crate::system_prompt::system_prompt_for_new_thread;
 
 static NEXT_APP_SERVER_REQUEST_ID: AtomicI64 = AtomicI64::new(20_000_000);
+#[cfg(unix)]
+static NEXT_SHELL_PATH_FILE_ID: AtomicU64 = AtomicU64::new(1);
+static GITHUB_CLI_PATH_STATE: OnceLock<RwLock<GitHubCliPathState>> = OnceLock::new();
 const PULL_REQUEST_JSON_FIELDS: &str = "number,title,body,state,url,isDraft,reviewDecision,mergeable,mergeStateStatus,headRefName,baseRefName,headRefOid,statusCheckRollup";
+#[cfg(unix)]
+const SHELL_PATH_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[cfg(test)]
 pub(crate) static GH_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -202,6 +219,245 @@ pub(crate) enum DiscoveryState {
     Connected,
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GitHubCliPathInfo {
+    pub(crate) path: String,
+    pub(crate) error: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+struct GitHubCliPathState {
+    path: OsString,
+    error: Option<String>,
+}
+
+#[cfg(unix)]
+struct ShellPathOutputFile(PathBuf);
+
+#[cfg(unix)]
+impl Drop for ShellPathOutputFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn github_cli_path_state() -> &'static RwLock<GitHubCliPathState> {
+    GITHUB_CLI_PATH_STATE.get_or_init(|| {
+        RwLock::new(GitHubCliPathState {
+            path: std::env::var_os("PATH").unwrap_or_default(),
+            error: None,
+        })
+    })
+}
+
+fn current_github_cli_path_info() -> GitHubCliPathInfo {
+    let state = github_cli_path_state()
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    GitHubCliPathInfo {
+        path: state.path.to_string_lossy().into_owned(),
+        error: state.error.clone(),
+    }
+}
+
+fn merge_path_entries(shell_path: &OsStr, inherited_path: &OsStr) -> Result<OsString, String> {
+    let mut seen = std::collections::HashSet::<PathBuf>::new();
+    let entries = std::env::split_paths(shell_path)
+        .chain(std::env::split_paths(inherited_path))
+        .filter(|entry| seen.insert(entry.clone()));
+    std::env::join_paths(entries).map_err(|error| format!("failed to merge PATH entries: {error}"))
+}
+
+#[cfg(unix)]
+fn shell_path() -> Result<OsString, String> {
+    use std::os::unix::ffi::OsStringExt;
+    use std::os::unix::process::CommandExt;
+
+    let output_path = std::env::temp_dir().join(format!(
+        "ruxex-gh-path-{}-{}.tmp",
+        std::process::id(),
+        NEXT_SHELL_PATH_FILE_ID.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut output_file = OpenOptions::new()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .open(&output_path)
+        .map_err(|error| format!("failed to capture shell PATH: {error}"))?;
+    let _output_file_guard = ShellPathOutputFile(output_path);
+    let stdout = output_file
+        .try_clone()
+        .map_err(|error| format!("failed to capture shell PATH: {error}"))?;
+    let mut command = Command::new(crate::terminal::resolve_default_shell());
+    command
+        .args([
+            "-l",
+            "-i",
+            "-c",
+            "printf '\\n__RUXEX_GH_PATH_START__\\n'; /usr/bin/printenv PATH; printf '\\n__RUXEX_GH_PATH_END__\\n'",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(stdout))
+        .stderr(Stdio::null())
+        .process_group(0);
+    let mut child = command
+        .spawn()
+        .map_err(|error| format!("failed to start the login shell: {error}"))?;
+    let deadline = Instant::now() + SHELL_PATH_TIMEOUT;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Ok(None) => {
+                let process_group = -(child.id() as i32);
+                // SAFETY: the child was started in its own process group above.
+                unsafe { libc::kill(process_group, libc::SIGKILL) };
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("login shell PATH discovery timed out".to_owned());
+            }
+            Err(error) => {
+                let process_group = -(child.id() as i32);
+                // SAFETY: the child was started in its own process group above.
+                unsafe { libc::kill(process_group, libc::SIGKILL) };
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("failed to inspect login shell status: {error}"));
+            }
+        }
+    };
+    if !status.success() {
+        return Err(format!("login shell exited with status {status}"));
+    }
+
+    output_file
+        .seek(SeekFrom::Start(0))
+        .map_err(|error| format!("failed to read shell PATH: {error}"))?;
+    let mut output = Vec::new();
+    output_file
+        .read_to_end(&mut output)
+        .map_err(|error| format!("failed to read shell PATH: {error}"))?;
+    let start_marker = b"__RUXEX_GH_PATH_START__";
+    let end_marker = b"__RUXEX_GH_PATH_END__";
+    let start = output
+        .windows(start_marker.len())
+        .rposition(|window| window == start_marker)
+        .ok_or_else(|| "login shell did not start PATH capture".to_owned())?;
+    let captured = &output[start + start_marker.len()..];
+    let captured = captured.strip_prefix(b"\n").unwrap_or(captured);
+    let end = captured
+        .windows(end_marker.len())
+        .position(|window| window == end_marker)
+        .ok_or_else(|| "login shell did not finish PATH capture".to_owned())?;
+    let path = &captured[..end];
+    let path = path
+        .strip_suffix(b"\n\n")
+        .or_else(|| path.strip_suffix(b"\n"))
+        .unwrap_or(path);
+    Ok(OsString::from_vec(path.to_vec()))
+}
+
+#[cfg(not(unix))]
+fn shell_path() -> Result<OsString, String> {
+    Ok(std::env::var_os("PATH").unwrap_or_default())
+}
+
+fn refresh_github_cli_path() -> GitHubCliPathInfo {
+    let inherited_path = std::env::var_os("PATH").unwrap_or_default();
+    let result = shell_path().and_then(|shell_path| merge_path_entries(&shell_path, &inherited_path));
+    let mut state = github_cli_path_state()
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    match result {
+        Ok(path) => {
+            state.path = path;
+            state.error = None;
+        }
+        Err(error) => state.error = Some(error),
+    }
+    GitHubCliPathInfo {
+        path: state.path.to_string_lossy().into_owned(),
+        error: state.error.clone(),
+    }
+}
+
+pub(crate) fn initialize_github_cli_path() {
+    let info = refresh_github_cli_path();
+    if let Some(error) = info.error {
+        tracing::warn!(%error, "failed to load GitHub CLI PATH from the login shell");
+    }
+}
+
+fn executable_in_path(path: &OsStr, current_dir: &Path) -> Option<PathBuf> {
+    let executable_name = if cfg!(windows) { "gh.exe" } else { "gh" };
+    std::env::split_paths(path)
+        .map(|directory| {
+            let candidate = directory.join(executable_name);
+            if candidate.is_absolute() {
+                candidate
+            } else {
+                current_dir.join(candidate)
+            }
+        })
+        .find(|candidate| {
+            if !candidate.is_file() {
+                return false;
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::metadata(candidate)
+                    .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+                    .unwrap_or(false)
+            }
+            #[cfg(not(unix))]
+            {
+                true
+            }
+        })
+}
+
+fn gh_path_for_command() -> OsString {
+    #[cfg(test)]
+    {
+        return std::env::var_os("PATH").unwrap_or_default();
+    }
+    #[cfg(not(test))]
+    {
+        github_cli_path_state()
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .path
+            .clone()
+    }
+}
+
+pub(crate) fn gh_command(current_dir: &Path) -> CommandResult<Command> {
+    let path = gh_path_for_command();
+    let executable = executable_in_path(&path, current_dir).ok_or_else(|| {
+        command_error(
+            DesktopAppServerErrorKind::Connection,
+            "GitHub CLI (gh) is not available on the effective PATH",
+        )
+    })?;
+    let mut command = Command::new(executable);
+    command.current_dir(current_dir).env("PATH", path);
+    Ok(command)
+}
+
+#[tauri::command]
+pub(crate) fn github_cli_path_read() -> GitHubCliPathInfo {
+    current_github_cli_path_info()
+}
+
+#[tauri::command(async)]
+pub(crate) fn github_cli_path_reload() -> GitHubCliPathInfo {
+    refresh_github_cli_path()
+}
+
 pub(crate) fn discover(
     workspace: &Path,
     remote_name: Option<&str>,
@@ -288,7 +544,14 @@ pub(crate) fn discover(
         ));
     };
 
-    let version = match Command::new("gh").arg("--version").output() {
+    let version = match gh_command(&repository_root_path).and_then(|mut command| {
+        command.arg("--version").output().map_err(|error| {
+            command_error(
+                DesktopAppServerErrorKind::Connection,
+                format!("failed to execute gh: {error}"),
+            )
+        })
+    }) {
         Ok(output) if output.status.success() => cli_version(&output),
         _ => {
             return Ok(discovery_result(
@@ -300,10 +563,15 @@ pub(crate) fn discover(
             ));
         }
     };
-    let authenticated = Command::new("gh")
-        .args(["auth", "status", "--hostname", target.host.as_str()])
-        .current_dir(&repository_root_path)
-        .output()
+    let authenticated = gh_command(&repository_root_path)
+        .ok()
+        .and_then(|mut command| {
+            command
+                .args(["auth", "status", "--hostname", target.host.as_str()])
+                .current_dir(&repository_root_path)
+                .output()
+                .ok()
+        })
         .map(|output| output.status.success())
         .unwrap_or(false);
 
@@ -466,7 +734,8 @@ pub(crate) fn github_pull_request_list(
     let (sort_field, sort_direction) = list_sort_parameters(sort.as_deref())?;
     let repository = GitHubRepository::from(target.clone());
     let repository_ref = repository_cli_reference(&target);
-    let mut command = Command::new("gh");
+    let root = repository_root(&discovery)?;
+    let mut command = gh_command(&root)?;
     command.args([
         "pr",
         "list",
@@ -484,7 +753,6 @@ pub(crate) fn github_pull_request_list(
         command.args(["--search", qualifier.as_str()]);
     }
     let output = command
-        .current_dir(repository_root(&discovery)?)
         .output()
         .map_err(|error| command_error(DesktopAppServerErrorKind::Connection, error.to_string()))?;
     let value = cli_json_output("gh pr list", output)?;
@@ -681,7 +949,7 @@ pub(crate) fn github_pull_request_create(
 
     let repository_ref = repository_cli_reference(&target);
     let head = format!("{}:{branch}", target.owner);
-    let mut command = Command::new("gh");
+    let mut command = gh_command(&root)?;
     command
         .args([
             "pr",
@@ -818,7 +1086,7 @@ fn read_pull_request(
     selector: &str,
 ) -> CommandResult<GitHubPullRequest> {
     let repository_ref = repository_cli_reference(target);
-    let output = Command::new("gh")
+    let output = gh_command(root)?
         .args([
             "pr",
             "view",
@@ -2231,7 +2499,7 @@ pub(crate) fn gh_api(
     endpoint: &str,
     fields: &[(&str, String)],
 ) -> CommandResult<Value> {
-    let mut command = Command::new("gh");
+    let mut command = gh_command(repository_root)?;
     command
         .args(["api", "--hostname", host, endpoint, "--method", "GET"])
         .current_dir(repository_root);
@@ -2267,7 +2535,7 @@ pub(crate) fn gh_api_write(
             "unsupported GitHub API write method",
         ));
     }
-    let mut command = Command::new("gh");
+    let mut command = gh_command(repository_root)?;
     command
         .args(["api", "--hostname", host, endpoint, "--method", method])
         .current_dir(repository_root);
