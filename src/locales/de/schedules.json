@@ -3,6 +3,7 @@
   "close": "Schließen",
   "newSchedule": "Neuer Zeitplan",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "-Zeitpläne sind in der Tauri-Desktop-Laufzeit verfügbar.",
+  "scheduleExecutionNotice": "Zeitpläne werden nicht ausgeführt, wenn der Computer im Ruhezustand ist oder die App nicht läuft.",
   "loadingSchedules": "Zeitpläne werden geladen…",
   "unableToLoadSchedules": "Zeitpläne können nicht geladen werden: {{details}}",
   "automationNotFound": "Automatisierung nicht gefunden.",

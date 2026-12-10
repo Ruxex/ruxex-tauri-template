@@ -1,16 +1,18 @@
-import { useTranslation } from "react-i18next";
 import {
+  FolderIcon as FolderIconMicro,
   ChevronRightIcon,
-  FolderIcon,
   MagnifyingGlassIcon,
   PencilSquareIcon,
   PlusIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
+import { useTranslation } from "react-i18next";
+import { FolderIcon } from "@heroicons/react/24/outline";
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { useAllProjectList } from "@/app-server/hooks";
 import { EmptyState } from "@/components/a-element/common/AsyncState";
+
 export function ChatSidebarSectionsView({
   projects,
   onRetry,
@@ -134,7 +136,7 @@ export function ChatSidebarSectionsView({
                           aria-hidden="true"
                           className={`size-4 shrink-0 transition-transform ${expandedProjects[project.id] ? "rotate-90" : ""}`}
                         />
-                        <FolderIcon aria-hidden="true" className="size-4 shrink-0" />
+                        <FolderIconMicro aria-hidden="true" className="size-4 shrink-0" />
                         <span className="min-w-0 truncate">{project.name}</span>
                       </button>
                       <Link

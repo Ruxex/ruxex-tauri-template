@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} 顏色：{{color}}",
   "colorOptions": "{{entity}} 顏色選項",
   "entityPreview": "{{entity}} 預覽",
+  "randomizeMetadata": "試試手氣",
   "deleteProjectTitle": "刪除項目？",
   "closeCreateProjectDialog": "關閉建立專案對話方塊",
   "worktreeBranchPlaceholder": "分支名稱",

@@ -83,7 +83,7 @@
   "system": "Systeem",
   "advancedThemeColors": "Geavanceerde themakleuren",
   "themeFiles": "Thema bestanden",
-  "downloadThemeJson": "Thema-JSON downloaden",
+  "downloadThemeJson": "Huidige thema-JSON downloaden",
   "downloadThemePreviewHtml": "Themapreview-HTML downloaden",
   "replaceCustomThemeTitle": "Het opgeslagen aangepaste thema vervangen?",
   "replaceCustomThemeAction": "Thema vervangen",
@@ -92,7 +92,8 @@
   "noThemeFile": "Geen bestand geselecteerd",
   "invalidThemeJson": "Het themabestand is ongeldig. Gebruik een JSON-bestand dat door Ruxex is geëxporteerd.",
   "themeImported": "Thema geïmporteerd.",
-  "customThemeReplacement": "Een thema importeren vervangt het opgeslagen aangepaste thema.",
+  "downloadStarted": "Download gestart.",
+  "customThemeReplacement": "Er bestaat al een aangepast thema met de naam “{{name}}”. Wil je het vervangen?",
   "resetAdvancedColors": "Geavanceerde kleuren resetten",
   "resetColors": "Kleuren resetten",
   "resetToDefault": "Terugzetten naar standaard",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Zelfstandige internetzoekopdracht",
   "streaming": "Streaming",
   "usageReporting": "Gebruiksrapportage",
-  "webSearch": "Zoeken op internet"
+  "webSearch": "Zoeken op internet",
+  "customThemes": "Aangepast",
+  "builtInThemes": "Ingebouwd",
+  "deleteCustomThemeAction": "“{{name}}” verwijderen",
+  "deleteCustomThemeTitle": "Aangepast thema verwijderen?",
+  "deleteCustomThemePrompt": "“{{name}}” verwijderen?",
+  "deleteCustomThemeConfirm": "Verwijderen"
 }

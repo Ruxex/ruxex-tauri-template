@@ -1,12 +1,13 @@
+import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ChatBubbleLeftRightIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useAllProjectList, useAllThreadList, useAllThreadSearch } from "@/app-server/hooks";
 import type { ThreadSearchOptions } from "@/app-server/hooks/useThreadQueries";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
 import { ChatTable } from "@/components/c-pattern/chats/ChatTable";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
@@ -171,7 +172,7 @@ export function ChatsPage() {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: A tab panel needs to be reachable when it has no focusable content.
           tabIndex={0}
         >
-          {isLoading && <LoadingState size="sm" />}
+          {isLoading && <LoadingRegion size="sm" />}
           {isError && (
             <ErrorState
               action={

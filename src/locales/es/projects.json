@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} color: {{color}}",
   "colorOptions": "{{entity}} opciones de color",
   "entityPreview": "{{entity}} vista previa",
+  "randomizeMetadata": "Me siento con suerte",
   "deleteProjectTitle": "¿Eliminar proyecto?",
   "closeCreateProjectDialog": "Cerrar el diálogo de creación de proyecto",
   "worktreeBranchPlaceholder": "nombre de sucursal",

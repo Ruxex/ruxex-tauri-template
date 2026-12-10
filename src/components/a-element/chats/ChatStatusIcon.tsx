@@ -1,4 +1,5 @@
-import { ExclamationCircleIcon, PauseCircleIcon, StopCircleIcon } from "@heroicons/react/24/outline";
+import { ExclamationCircleIcon, PauseCircleIcon, StopCircleIcon } from "@heroicons/react/16/solid";
+
 import { useTranslation } from "react-i18next";
 
 import { type ChatStatus, chatStatusLabel } from "./chat-status";

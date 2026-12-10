@@ -1,5 +1,6 @@
+import { ArrowTopRightOnSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArrowTopRightOnSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 
@@ -7,6 +8,7 @@ import { formatErrorMessage } from "@/app/error-message";
 import { useInstallPlugin, usePluginList, usePluginRead, useUninstallPlugin } from "@/app-server/hooks";
 import { SkillIcon } from "@/components/c-pattern/skills/SkillIcon";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { MarketplaceAssetImage } from "@/components/c-pattern/plugins/MarketplaceAssetImage";
 import { PluginInformationItem } from "@/components/c-pattern/plugins/PluginInformationItem";
@@ -110,7 +112,7 @@ export function PluginDetailPage() {
   if (plugins.isLoading) {
     return (
       <PageContainer className={pluginPageClassName}>
-        <span className="loading loading-spinner" />
+        <LoadingRegion spacing="roomy" />
       </PageContainer>
     );
   }

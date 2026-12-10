@@ -1,9 +1,10 @@
 import { i18n } from "@/app/i18n";
 import { useTranslation } from "react-i18next";
-import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/16/solid";
 import { type ReactNode, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAccount, useLogin, useLogout } from "@/app-server/hooks";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { PasswordInput } from "@/components/a-element/common/PasswordInput";
 import { StateBadge } from "@/components/a-element/common/StateBadge";
 import { SettingRow, SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
@@ -18,7 +19,7 @@ export function AccountPage() {
   if (account.isLoading) {
     return (
       <AccountPageLayout>
-        <span className="loading loading-spinner loading-lg" />
+        <LoadingRegion size="lg" spacing="roomy" />
       </AccountPageLayout>
     );
   }

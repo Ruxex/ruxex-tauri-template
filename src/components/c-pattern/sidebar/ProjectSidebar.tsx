@@ -1,5 +1,10 @@
-import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, SignalIcon } from "@heroicons/react/24/outline";
-import { ExclamationTriangleIcon as SolidExclamationTriangleIcon } from "@heroicons/react/24/solid";
+import { SignalIcon } from "@heroicons/react/20/solid";
+import {
+  ArrowPathIcon as StatusArrowPathIcon,
+  CheckCircleIcon as StatusCheckCircleIcon,
+  ExclamationTriangleIcon as SolidExclamationTriangleIcon,
+} from "@heroicons/react/16/solid";
+
 import { Fragment, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -113,7 +118,11 @@ function AppServerStatusRailLink() {
         : "disconnected";
   const stateLabel = t(`navigation:appServerConnection.${state}`);
   const StateIcon =
-    state === "connected" ? CheckCircleIcon : state === "checking" ? ArrowPathIcon : ExclamationTriangleIcon;
+    state === "connected"
+      ? StatusCheckCircleIcon
+      : state === "checking"
+        ? StatusArrowPathIcon
+        : SolidExclamationTriangleIcon;
   const stateColor = state === "connected" ? "text-success" : state === "checking" ? "text-warning" : "text-error";
   const tooltipVisible = (hovered || tooltipHovered || focused) && !tooltipDismissed;
 

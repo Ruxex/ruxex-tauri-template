@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon } from "@heroicons/react/20/solid";
 import type { useSystemPrompt } from "@/app/useSystemPrompt";
 import { SettingsPanel } from "../../a-element/settings/SettingsPanel";
 import { DEFAULT_SYSTEM_PROMPT } from "./system-prompt-default";

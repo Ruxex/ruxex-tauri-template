@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { CommandLineIcon } from "@heroicons/react/24/outline";
+import { CommandLineIcon } from "@heroicons/react/20/solid";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";

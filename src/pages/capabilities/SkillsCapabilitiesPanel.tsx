@@ -1,4 +1,5 @@
-import { FolderIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { FolderIcon, XMarkIcon } from "@heroicons/react/16/solid";
+
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { formatErrorMessage } from "@/app/error-message";
 import { useGoblinSettings } from "@/app/goblin-mode";
 import { useSetSkillsExtraRoots, useSkillsList, useWriteSkillConfig } from "@/app-server/hooks";
+import { LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { SkillIcon } from "@/components/c-pattern/skills/SkillIcon";
 import { filterHiddenSkills, getDesktopUiPolicy } from "@/platform/skill-policy";
 import type { v2 } from "@/protocol";
@@ -217,7 +219,7 @@ export function SkillsCapabilitiesPanel({ active }: { active: boolean }) {
           {t("unableToUpdateSkillDirectories", { details: skillRootError })}
         </p>
       )}
-      {skills.isLoading && <span className="loading loading-spinner" />}
+      {skills.isLoading && <LoadingRegion />}
       {skills.isError && (
         <p className="text-error">
           {t("unableToLoadSkills", {

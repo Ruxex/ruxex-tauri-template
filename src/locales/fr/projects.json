@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} couleur: {{color}}",
   "colorOptions": "{{entity}} options de couleurs",
   "entityPreview": "{{entity}} aperçu",
+  "randomizeMetadata": "Je tente ma chance",
   "deleteProjectTitle": "Supprimer le projet ?",
   "closeCreateProjectDialog": "Fermer la boîte de dialogue de création de projet",
   "worktreeBranchPlaceholder": "nom-branche",

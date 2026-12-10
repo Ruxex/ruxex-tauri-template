@@ -1,11 +1,5 @@
-import {
-  CheckIcon,
-  ExclamationTriangleIcon,
-  QuestionMarkCircleIcon,
-  ServerIcon,
-  ShieldCheckIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { CheckIcon, ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/16/solid";
+import { QuestionMarkCircleIcon, ServerIcon, ShieldCheckIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/app/i18n";
 

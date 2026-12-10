@@ -1,5 +1,5 @@
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 type ExecutionStatusIconProps = {
   status?: string;

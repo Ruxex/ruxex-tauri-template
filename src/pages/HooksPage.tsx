@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { currentUiLocale, i18n } from "@/app/i18n";
-import { ShieldCheckIcon, WrenchScrewdriverIcon } from "@heroicons/react/24/outline";
+import { WrenchScrewdriverIcon } from "@heroicons/react/20/solid";
+import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { useAppServerStatus } from "@/app-server/queries";
 import { formatNumber } from "@/app/locale-format";
 import { formatErrorMessage } from "@/app/error-message";

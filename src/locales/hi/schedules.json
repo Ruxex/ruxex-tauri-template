@@ -3,6 +3,7 @@
   "close": "बंद करें",
   "newSchedule": "नया शेड्यूल",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "शेड्यूल टौरी डेस्कटॉप रनटाइम में उपलब्ध हैं।",
+  "scheduleExecutionNotice": "कंप्यूटर स्लीप मोड में होने या ऐप न चलने पर शेड्यूल निष्पादित नहीं होंगे।",
   "loadingSchedules": "लोड हो रहा है शेड्यूल...",
   "unableToLoadSchedules": "शेड्यूल लोड करने में असमर्थ: {{details}}",
   "automationNotFound": "स्वचालन नहीं मिला.",

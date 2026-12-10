@@ -1,5 +1,6 @@
+import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
+
 import type { ReactNode } from "react";
 
 type ConversationWorkspaceViewProps = {

@@ -1,10 +1,6 @@
-import {
-  CalendarDaysIcon,
-  ExclamationTriangleIcon,
-  LockClosedIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-} from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/16/solid";
+import { ExclamationTriangleIcon, LockClosedIcon, ShieldCheckIcon } from "@heroicons/react/16/solid";
+import { CalendarDaysIcon } from "@heroicons/react/20/solid";
 import type { Dispatch, FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 

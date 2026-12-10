@@ -3,6 +3,7 @@
   "close": "關閉",
   "newSchedule": "新時間表",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "時間表在 Tauri 桌面運行時中可用。",
+  "scheduleExecutionNotice": "電腦處於睡眠狀態或應用程式未執行時，排程不會執行。",
   "loadingSchedules": "載入時間表...",
   "unableToLoadSchedules": "無法載入計畫：{{details}} 未找到",
   "automationNotFound": "自動化。",

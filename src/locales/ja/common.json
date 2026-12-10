@@ -17,12 +17,12 @@
   "imageOnlySupported": "添付できるのは画像のみです。",
   "visualizationLoading": "ビジュアライゼーションを読み込み中…",
   "visualizationTitle": "ビジュアライゼーション",
-  "visualizationTooLarge": "ビジュアライゼーションが大きすぎます。",
+  "visualizationTooLarge": "ビジュアライゼーションが大きすぎます",
   "visualizationLoadFailed": "ビジュアライゼーションを読み込めません。",
   "selectedAttachment": "添付ファイル: {{name}}",
   "removeAttachment": "添付ファイル {{name}} を削除",
-  "attachmentReadFailed": "添付ファイルを読み込めませんでした。",
-  "attachmentWorkspaceUnavailable": "ファイルを添付するにはワークスペースが必要です。",
+  "attachmentReadFailed": "添付ファイルを読み込めませんでした",
+  "attachmentWorkspaceUnavailable": "ファイルを添付するにはワークスペースが必要です",
   "dropFilesHere": "ここにファイルをドロップ",
-  "removeAttachmentsToSetGoal": "ゴールを設定するには添付ファイルを削除してください。"
+  "removeAttachmentsToSetGoal": "ゴールを設定するには添付ファイルを削除してください"
 }

@@ -1,5 +1,5 @@
+import { CircleStackIcon, CurrencyDollarIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { CircleStackIcon, CurrencyDollarIcon } from "@heroicons/react/24/outline";
 
 import { currentUiLocale } from "@/app/i18n";
 import { formatNumber, formatCompactNumber } from "@/app/locale-format";

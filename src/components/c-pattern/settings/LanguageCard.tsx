@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { GlobeAltIcon } from "@heroicons/react/24/outline";
+import { GlobeAltIcon } from "@heroicons/react/20/solid";
 
 import type { UiLanguage } from "@/app/ui-preferences";
 import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";

@@ -20,9 +20,7 @@ import { buildSubagentRows } from "@/components/c-pattern/thread-summary/subagen
 import { ThreadSummaryPanel } from "@/components/c-pattern/thread-summary/ThreadSummaryPanel";
 import { useGitDiffSummary } from "@/platform/git-diff";
 import { Composer } from "../../c-pattern/conversation/Composer";
-import { useComposerActions } from "../../c-pattern/conversation/useComposerActions";
 import { ConversationMinimap } from "../../c-pattern/conversation/ConversationMinimap";
-import { ConversationWorkspaceState, ConversationWorkspaceView } from "./ConversationWorkspaceView";
 import { CurrentGoal } from "../../c-pattern/conversation/CurrentGoal";
 import {
   buildUserTextInput,
@@ -30,6 +28,8 @@ import {
   mergeConversationItems,
 } from "../../c-pattern/conversation/conversation-model";
 import { QueuedMessages } from "../../c-pattern/conversation/QueuedMessages";
+import { useComposerActions } from "../../c-pattern/conversation/useComposerActions";
+import { ConversationWorkspaceState, ConversationWorkspaceView } from "./ConversationWorkspaceView";
 
 const EMPTY_LIVE_ITEMS: LiveConversationItem[] = [];
 
@@ -152,13 +152,24 @@ export function ConversationWorkspace({
     (event: globalThis.KeyboardEvent) => {
       if (
         event.key !== "Escape" ||
-        event.defaultPrevented ||
-        !events.connected ||
-        !workingTurnId ||
         (event.target instanceof Element && event.target.closest("dialog[open], [role='dialog'][aria-modal='true']"))
       ) {
         return;
       }
+
+      if (event.defaultPrevented) return;
+
+      const focusedEditor =
+        event.target instanceof HTMLElement
+          ? event.target.closest<HTMLElement>("textarea, input, [contenteditable='true']")
+          : null;
+      if (focusedEditor) {
+        event.preventDefault();
+        focusedEditor.blur();
+        return;
+      }
+
+      if (!events.connected || !workingTurnId) return;
 
       event.preventDefault();
       if (event.repeat || escapeInterruptTurnId.current === workingTurnId) return;

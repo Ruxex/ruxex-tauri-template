@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} 颜色：{{color}}",
   "colorOptions": "{{entity}} 颜色选项",
   "entityPreview": "{{entity}} 预览",
+  "randomizeMetadata": "试试手气",
   "deleteProjectTitle": "删除项目？",
   "closeCreateProjectDialog": "关闭创建项目对话框",
   "worktreeBranchPlaceholder": "分支名称",

@@ -1,5 +1,6 @@
+import { PlusIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+
 import { type FormEvent, useState } from "react";
 import {
   type McpServerDraft,

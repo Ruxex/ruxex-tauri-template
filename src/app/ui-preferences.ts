@@ -1,11 +1,11 @@
-import { createContext, createElement, type ReactNode, useContext, useCallback, useEffect, useState } from "react";
-
-import { i18n, resolveUiLanguage, uiDirection, UI_LOCALES, type UiLocale } from "./i18n";
-import { detectEditorCommand, readImageFile } from "@/platform/native";
 import { isTauri } from "@tauri-apps/api/core";
+import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { detectEditorCommand, readImageFile } from "@/platform/native";
+import { i18n, resolveUiLanguage, UI_LOCALES, type UiLocale, uiDirection } from "./i18n";
 
 import {
   applyUiTheme,
+  getSelectedUiCustomTheme,
   getUiThemePresetMode,
   UI_ACCENT_COLORS,
   UI_THEME_COLOR_KEYS,
@@ -19,7 +19,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 14;
+const UI_PREFERENCES_VERSION = 15;
 
 export type UiLanguage = "system" | UiLocale;
 export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
@@ -137,6 +137,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 11 &&
         parsed.version !== 12 &&
         parsed.version !== 13 &&
+        parsed.version !== 14 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -149,9 +150,21 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
           ? parsed.theme
           : undefined;
     const storedTheme = isRecord(parsed.theme) ? parsed.theme : undefined;
-    const customTheme = readStoredCustomTheme(storedTheme?.custom);
+    const legacyCustomTheme = readStoredCustomTheme(storedTheme?.custom);
+    const customThemes = readStoredCustomThemes(storedTheme?.customThemes);
+    if (legacyCustomTheme && !customThemes[legacyCustomTheme.name]) {
+      customThemes[legacyCustomTheme.name] = legacyCustomTheme;
+    }
+    const storedCustomThemeName =
+      typeof storedTheme?.customThemeName === "string" ? storedTheme.customThemeName.trim().slice(0, 60) : undefined;
+    const customThemeName =
+      storedTheme?.preset === "custom"
+        ? storedCustomThemeName && customThemes[storedCustomThemeName]
+          ? storedCustomThemeName
+          : legacyCustomTheme?.name
+        : undefined;
     const storedPreset =
-      storedTheme?.preset === "custom" && customTheme
+      storedTheme?.preset === "custom" && customThemeName && customThemes[customThemeName]
         ? "custom"
         : readOptionalEnum(storedTheme?.preset, UI_THEME_PRESET_IDS);
     const legacyPreset =
@@ -178,17 +191,15 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       editorCommand: readEditorCommand(parsed.editorCommand),
       language: readEnum(parsed.language, UI_LANGUAGE_OPTIONS, DEFAULT_UI_PREFERENCES.language),
       notifications: {
-        desktop: readBoolean(
-          storedNotifications?.desktop,
-          DEFAULT_UI_PREFERENCES.notifications.desktop,
-        ),
+        desktop: readBoolean(storedNotifications?.desktop, DEFAULT_UI_PREFERENCES.notifications.desktop),
         sound: storedNotificationSound,
       },
       theme: {
         accentColor: readEnum(storedTheme?.accentColor, UI_ACCENT_COLORS, DEFAULT_UI_PREFERENCES.theme.accentColor),
         preset: storedPreset ?? legacyPreset ?? DEFAULT_UI_PREFERENCES.theme.preset,
         colors: readThemeColors(storedTheme?.colors),
-        ...(customTheme ? { custom: customTheme } : {}),
+        ...(Object.keys(customThemes).length > 0 ? { customThemes } : {}),
+        ...(storedPreset === "custom" && customThemeName ? { customThemeName } : {}),
       },
       chatFontSize: readFontSize(parsed.chatFontSize, DEFAULT_UI_PREFERENCES.chatFontSize),
       uiFontSize: readFontSize(parsed.uiFontSize, DEFAULT_UI_PREFERENCES.uiFontSize),
@@ -264,6 +275,17 @@ function readStoredCustomTheme(value: unknown): UiCustomTheme | undefined {
   };
 }
 
+function readStoredCustomThemes(value: unknown): Record<string, UiCustomTheme> {
+  const themes = Object.create(null) as Record<string, UiCustomTheme>;
+  if (!isRecord(value)) return themes;
+
+  for (const storedTheme of Object.values(value)) {
+    const theme = readStoredCustomTheme(storedTheme);
+    if (theme) themes[theme.name] = theme;
+  }
+  return themes;
+}
+
 function readStoredPreferences(): UiPreferences {
   if (typeof window === "undefined") {
     return DEFAULT_UI_PREFERENCES;
@@ -287,7 +309,7 @@ function resolvedThemeMode(preset: UiThemePresetId): "light" | "dark" {
 }
 
 export function getUiThemeMode(theme: UiTheme): "light" | "dark" {
-  if (theme.preset === "custom") return theme.custom?.mode ?? "light";
+  if (theme.preset === "custom") return getSelectedUiCustomTheme(theme)?.mode ?? "light";
   return resolvedThemeMode(theme.preset ?? "system");
 }
 

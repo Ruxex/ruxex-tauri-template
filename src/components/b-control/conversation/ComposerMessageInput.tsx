@@ -3,7 +3,8 @@ import { Crepe } from "@milkdown/crepe";
 import type { CrepeBuilder } from "@milkdown/crepe/builder";
 import type { PlaceholderFeatureConfig } from "@milkdown/crepe/feature/placeholder";
 import { editorViewCtx } from "@milkdown/kit/core";
-import { replaceAll } from "@milkdown/kit/utils";
+import { Plugin } from "@milkdown/kit/prose/state";
+import { $prose, replaceAll } from "@milkdown/kit/utils";
 import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
 import { type KeyboardEvent, type KeyboardEventHandler, useEffect, useRef } from "react";
 import { getFileMentionInputAtCursor, type FileMentionToken } from "./file-mention";
@@ -25,6 +26,20 @@ type ComposerMessageInputProps = {
 export type ComposerInputContext =
   | { kind: "slash"; token: SlashCommandToken; removeToken: () => void }
   | { kind: "file"; token: FileMentionToken; insertMention: (path: string) => void };
+
+function removePastedTextColors(html: string): string {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  parsed.body.querySelectorAll<HTMLElement>("[style]").forEach((element) => {
+    element.style.removeProperty("color");
+    if (element.style.length === 0) {
+      element.removeAttribute("style");
+    }
+  });
+  parsed.body.querySelectorAll("[color]").forEach((element) => {
+    element.removeAttribute("color");
+  });
+  return parsed.body.innerHTML;
+}
 
 function MilkdownEditor({
   disabled,
@@ -49,8 +64,8 @@ function MilkdownEditor({
   onInputContextRef.current = onInputContext;
 
   useEditor(
-    (root) =>
-      new Crepe({
+    (root) => {
+      const crepe = new Crepe({
         defaultValue: initialContentRef.current.value,
         features: {
           [Crepe.Feature.BlockEdit]: false,
@@ -72,7 +87,19 @@ function MilkdownEditor({
         listener.markdownUpdated((_ctx, markdown) => {
           onChangeRef.current(markdown);
         });
-      }),
+      });
+      crepe.editor.use(
+        $prose(
+          () =>
+            new Plugin({
+              props: {
+                transformPastedHTML: removePastedTextColors,
+              },
+            }),
+        ),
+      );
+      return crepe;
+    },
     [],
   );
 

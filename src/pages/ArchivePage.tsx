@@ -1,5 +1,6 @@
+import { ArrowUturnLeftIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArchiveBoxIcon, ArrowUturnLeftIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import {
@@ -8,7 +9,7 @@ import {
   useDeleteThread,
   useUnarchiveThread,
 } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
 
@@ -88,7 +89,7 @@ export function ArchivePage() {
           </button>
         ) : null}
       </div>
-      {archived.isLoading && <LoadingState />}
+      {archived.isLoading && <LoadingRegion />}
       {archived.isError && (
         <ErrorState
           action={

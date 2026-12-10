@@ -230,6 +230,7 @@ body,
 .milkdown-composer .milkdown {
   --crepe-color-background: transparent;
   --crepe-color-on-background: var(--color-base-content);
+  --crepe-color-inline-area: var(--color-base-300);
   --crepe-color-selected: color-mix(
     in srgb,
     var(--color-primary),
@@ -247,6 +248,11 @@ body,
   max-height: 18rem;
   overflow-y: auto;
   padding: 0.5rem 0.75rem;
+}
+
+.milkdown-composer .milkdown .ProseMirror,
+.milkdown-composer .milkdown .ProseMirror * {
+  color: var(--color-base-content) !important;
 }
 
 .milkdown-composer .milkdown .ProseMirror h1,

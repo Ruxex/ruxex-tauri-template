@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PuzzlePieceIcon } from "@heroicons/react/24/outline";
+import { PuzzlePieceIcon } from "@heroicons/react/20/solid";
 import { type FormEvent, useMemo, useState } from "react";
 
 import { formatErrorMessage } from "@/app/error-message";
@@ -125,7 +125,7 @@ export function MarketplaceSettingsPage() {
 
       <SettingsPanel icon={PuzzlePieceIcon} title={t("configuredMarketplaces")}>
         {plugins.isLoading && (
-          <div className="px-5 py-4">
+          <div className="flex w-full justify-center px-5 py-4">
             <span className="loading loading-spinner" />
           </div>
         )}

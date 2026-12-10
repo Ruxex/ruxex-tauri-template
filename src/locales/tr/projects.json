@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} renk: {{color}}",
   "colorOptions": "{{entity}} renk seçenekleri",
   "entityPreview": "{{entity}} önizleme",
+  "randomizeMetadata": "Şansımı deniyorum",
   "deleteProjectTitle": "Proje silinsin mi?",
   "closeCreateProjectDialog": "Proje oluşturma iletişim kutusunu kapat",
   "worktreeBranchPlaceholder": "şube adı",

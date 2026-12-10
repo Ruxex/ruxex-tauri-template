@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} रंग: {{color}}",
   "colorOptions": "{{entity}} रंग विकल्प",
   "entityPreview": "{{entity}} पूर्वावलोकन",
+  "randomizeMetadata": "अपनी किस्मत आज़माएँ",
   "deleteProjectTitle": "प्रोजेक्ट हटाएं?",
   "closeCreateProjectDialog": "प्रोजेक्ट बनाएं संवाद बंद करें",
   "worktreeBranchPlaceholder": "शाखा-नाम",

@@ -1,4 +1,4 @@
-import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, XMarkIcon } from "@heroicons/react/20/solid";
 
 export type CapabilityStatusState = "enabled" | "disabled" | "unsupported";
 

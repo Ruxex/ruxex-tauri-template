@@ -83,7 +83,7 @@
   "system": "시스템",
   "advancedThemeColors": "고급 테마 색상",
   "themeFiles": "테마 파일",
-  "downloadThemeJson": "테마 JSON 다운로드",
+  "downloadThemeJson": "현재 테마 JSON 다운로드",
   "downloadThemePreviewHtml": "테마 미리보기 HTML 다운로드",
   "replaceCustomThemeTitle": "저장된 사용자 지정 테마를 바꾸시겠습니까?",
   "replaceCustomThemeAction": "테마 바꾸기",
@@ -92,7 +92,8 @@
   "noThemeFile": "선택된 파일 없음",
   "invalidThemeJson": "테마 파일이 올바르지 않습니다. Ruxex에서 내보낸 JSON 파일을 사용하세요.",
   "themeImported": "테마를 가져왔습니다.",
-  "customThemeReplacement": "테마를 가져오면 저장된 사용자 지정 테마가 교체됩니다.",
+  "downloadStarted": "다운로드를 시작했습니다.",
+  "customThemeReplacement": "“{{name}}” 이름의 사용자 지정 테마가 이미 있습니다. 바꿀까요?",
   "resetAdvancedColors": "고급 색상 재설정",
   "resetColors": "색상 재설정",
   "resetToDefault": "기본값으로 재설정",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "독립형 웹 검색",
   "streaming": "스트리밍",
   "usageReporting": "사용 보고",
-  "webSearch": "웹 검색"
+  "webSearch": "웹 검색",
+  "customThemes": "사용자 지정",
+  "builtInThemes": "기본 제공",
+  "deleteCustomThemeAction": "{{name}} 삭제",
+  "deleteCustomThemeTitle": "사용자 지정 테마를 삭제할까요?",
+  "deleteCustomThemePrompt": "“{{name}}”을(를) 삭제할까요?",
+  "deleteCustomThemeConfirm": "삭제"
 }

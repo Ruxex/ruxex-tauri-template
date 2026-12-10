@@ -1,5 +1,6 @@
+import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ChevronRightIcon, PuzzlePieceIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { PuzzlePieceIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { usePluginList } from "@/app-server/hooks";

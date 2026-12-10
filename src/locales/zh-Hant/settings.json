@@ -83,7 +83,7 @@
   "system": "系統",
   "advancedThemeColors": "進階主題顏色",
   "themeFiles": "主題檔案",
-  "downloadThemeJson": "下載主題 JSON",
+  "downloadThemeJson": "下載目前主題 JSON",
   "downloadThemePreviewHtml": "下載主題預覽 HTML",
   "replaceCustomThemeTitle": "取代已儲存的自訂主題？",
   "replaceCustomThemeAction": "取代主題",
@@ -92,7 +92,8 @@
   "noThemeFile": "未選取檔案",
   "invalidThemeJson": "主題檔案無效。請使用從 Ruxex 匯出的 JSON 檔案。",
   "themeImported": "主題已匯入。",
-  "customThemeReplacement": "匯入主題會取代已儲存的自訂主題。",
+  "downloadStarted": "已開始下載。",
+  "customThemeReplacement": "名為「{{name}}」的自訂主題已存在。要取代它嗎？",
   "resetAdvancedColors": "重設進階顏色",
   "resetColors": "重設顏色",
   "resetToDefault": "重設為預設值",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "獨立網路搜尋",
   "streaming": "串流",
   "usageReporting": "使用情況報告",
-  "webSearch": "網頁搜尋"
+  "webSearch": "網頁搜尋",
+  "customThemes": "自訂",
+  "builtInThemes": "內建",
+  "deleteCustomThemeAction": "刪除 {{name}}",
+  "deleteCustomThemeTitle": "刪除自訂主題？",
+  "deleteCustomThemePrompt": "要刪除「{{name}}」嗎？",
+  "deleteCustomThemeConfirm": "刪除"
 }

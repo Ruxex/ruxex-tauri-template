@@ -1,4 +1,6 @@
-import { ArrowsRightLeftIcon, CommandLineIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowsRightLeftIcon, CommandLineIcon } from "@heroicons/react/20/solid";
+import { XMarkIcon } from "@heroicons/react/16/solid";
+
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePanelRef } from "react-resizable-panels";

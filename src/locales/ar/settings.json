@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "ألوان السمات المتقدمة",
   "themeFiles": "ملفات السمات",
-  "downloadThemeJson": "تنزيل سمة بتنسيق JSON",
+  "downloadThemeJson": "تنزيل JSON للسمة الحالية",
   "downloadThemePreviewHtml": "تنزيل معاينة السمة بصيغة HTML",
   "replaceCustomThemeTitle": "استبدال السمة المخصصة المحفوظة؟",
   "replaceCustomThemeAction": "استبدال السمة",
@@ -92,7 +92,8 @@
   "noThemeFile": "لم يتم اختيار ملف",
   "invalidThemeJson": "ملف السمة غير صالح. استخدم ملفًا صادرًا من Ruxex.",
   "themeImported": "تم استيراد السمة.",
-  "customThemeReplacement": "سيؤدي استيراد سمة إلى استبدال السمة المخصصة المحفوظة.",
+  "downloadStarted": "بدأ التنزيل.",
+  "customThemeReplacement": "توجد سمة مخصصة باسم «{{name}}» بالفعل. هل تريد استبدالها؟",
   "resetAdvancedColors": "إعادة تعيين الألوان المتقدمة",
   "resetColors": "إعادة ضبط الألوان",
   "resetToDefault": "إعادة التعيين إلى الافتراضي",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "بحث الويب المستقل",
   "streaming": "الجري",
   "usageReporting": "تقارير الاستخدام",
-  "webSearch": "بحث الويب"
+  "webSearch": "بحث الويب",
+  "customThemes": "مخصص",
+  "builtInThemes": "مضمّن",
+  "deleteCustomThemeAction": "حذف {{name}}",
+  "deleteCustomThemeTitle": "حذف السمة المخصصة؟",
+  "deleteCustomThemePrompt": "هل تريد حذف «{{name}}»؟",
+  "deleteCustomThemeConfirm": "حذف"
 }

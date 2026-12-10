@@ -1,5 +1,6 @@
+import { PlusIcon as PlusIconMicro, FolderIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/20/solid";
 import type { useNewProjectDialog } from "@/app/useNewProjectDialog";
 import { formatErrorMessage } from "@/app/error-message";
 import { DialogFooter } from "@/components/b-control/common/DialogParts";
@@ -110,7 +111,7 @@ export function NewProjectDialogView({
               disabled={!canCreate || isPending}
               type="submit"
             >
-              <PlusIcon aria-hidden="true" className="size-4" />
+              <PlusIconMicro aria-hidden="true" className="size-4" />
               {isPending ? t("creating") : t("createProject")}
             </button>
           </DialogFooter>

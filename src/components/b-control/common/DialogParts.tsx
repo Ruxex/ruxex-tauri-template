@@ -1,4 +1,5 @@
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon } from "@heroicons/react/16/solid";
+
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 type DialogIcon = ComponentType<SVGProps<SVGSVGElement>>;

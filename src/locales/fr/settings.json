@@ -83,7 +83,7 @@
   "system": "Système",
   "advancedThemeColors": "Couleurs de thème avancées",
   "themeFiles": "Fichiers de thème",
-  "downloadThemeJson": "Télécharger le thème en JSON",
+  "downloadThemeJson": "Télécharger le JSON du thème actuel",
   "downloadThemePreviewHtml": "Télécharger l’aperçu du thème en HTML",
   "replaceCustomThemeTitle": "Remplacer le thème personnalisé enregistré ?",
   "replaceCustomThemeAction": "Remplacer le thème",
@@ -92,7 +92,8 @@
   "noThemeFile": "Aucun fichier sélectionné",
   "invalidThemeJson": "Le fichier de thème est invalide. Utilisez un fichier exporté par Ruxex.",
   "themeImported": "Thème importé.",
-  "customThemeReplacement": "Importer un thème remplace le thème personnalisé enregistré.",
+  "downloadStarted": "Téléchargement lancé.",
+  "customThemeReplacement": "Un thème personnalisé nommé « {{name}} » existe déjà. Voulez-vous le remplacer ?",
   "resetAdvancedColors": "Réinitialiser les couleurs avancées",
   "resetColors": "Réinitialiser les couleurs",
   "resetToDefault": "Réinitialiser aux valeurs par défaut",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Recherche Web autonome",
   "streaming": "Diffusion",
   "usageReporting": "Rapports d'utilisation",
-  "webSearch": "Recherche sur le Web"
+  "webSearch": "Recherche sur le Web",
+  "customThemes": "Personnalisés",
+  "builtInThemes": "Intégrés",
+  "deleteCustomThemeAction": "Supprimer {{name}}",
+  "deleteCustomThemeTitle": "Supprimer le thème personnalisé ?",
+  "deleteCustomThemePrompt": "Supprimer « {{name}} » ?",
+  "deleteCustomThemeConfirm": "Supprimer"
 }

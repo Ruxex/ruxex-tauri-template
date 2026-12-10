@@ -1,5 +1,5 @@
+import { XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 
 import { SkillIcon } from "@/components/c-pattern/skills/SkillIcon";
 import type { SelectedComposerSkill as SelectedSkill } from "./ComposerTextInput";

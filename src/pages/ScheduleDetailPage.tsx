@@ -5,10 +5,10 @@ import {
   PlayIcon,
   ShieldCheckIcon,
   TrashIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
 import { type FormEvent, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { currentUiLocale } from "@/app/i18n";
@@ -19,6 +19,7 @@ import { projectColorClassName } from "@/components/a-element/projects/project-m
 import { ThreadCard } from "@/components/c-pattern/chats/ThreadCard";
 import { type ScheduleAction, ScheduleActionDialog } from "@/pages/schedules/ScheduleActionDialog";
 import { ScheduleEditorDialog } from "@/pages/schedules/ScheduleEditorDialog";
+import { ScheduleExecutionNotice } from "@/pages/schedules/ScheduleExecutionNotice";
 import {
   createScheduleFormState,
   type ScheduleFormState,
@@ -136,7 +137,9 @@ export function ScheduleDetailPage() {
             <ProjectIcon aria-hidden="true" className="size-6" icon={currentSchedule.icon} />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium uppercase tracking-wide text-primary">{t("automation")}</p>
+            <Link className="link link-hover text-sm font-medium uppercase tracking-wide text-primary" to="/schedules">
+              {t("automation")}
+            </Link>
             <h1 className="text-3xl font-semibold">{currentSchedule.name}</h1>
           </div>
         </div>
@@ -186,6 +189,7 @@ export function ScheduleDetailPage() {
           </button>
         </div>
       </header>
+      <ScheduleExecutionNotice />
       {schedules.setEnabled.isError && (
         <p className="text-sm text-error" role="alert">
           {t("unableToUpdateScheduleStatus", {

@@ -15,11 +15,11 @@
   "sending": "送信中…",
   "errors": {
     "imageOnly": "添付できるのは画像のみです。",
-    "captureUnavailable": "画面キャプチャを利用できません。",
+    "captureUnavailable": "画面キャプチャを利用できません",
     "captureCancelled": "画面キャプチャをキャンセルしました。",
-    "audioUnavailable": "音声録音を利用できません。",
-    "audioReadFailed": "録音した音声を読み込めません。",
-    "audioCancelled": "音声録音をキャンセルしました。",
-    "sendFailed": "クイックリクエストを送信できません。"
+    "audioUnavailable": "音声録音を利用できません",
+    "audioReadFailed": "録音した音声を読み込めません",
+    "audioCancelled": "音声録音をキャンセルしました",
+    "sendFailed": "クイックリクエストを送信できません"
   }
 }

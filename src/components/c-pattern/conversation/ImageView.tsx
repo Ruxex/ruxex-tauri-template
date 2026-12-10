@@ -1,8 +1,9 @@
+import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import { useImageSource } from "@/app/useImageSource";
+import { LoadingRegion, LoadingState } from "@/components/a-element/common/AsyncState";
 import { DialogShell } from "@/components/b-control/common/DialogShell";
 
 type ImageSource = { id?: string; path?: string; url?: string };
@@ -40,7 +41,15 @@ function Image({ path, url, thumbnail = false }: ImageSource & { thumbnail?: boo
     return <span className="text-sm text-error">{t("thisImageSourceIsNotAllowed")}</span>;
   }
   if (error) return <span className="text-sm text-error">{error}</span>;
-  if (!source) return <span aria-label={t("loadingImage")} className="loading loading-spinner" role="status" />;
+  if (!source) {
+    return thumbnail ? (
+      <div aria-label={t("loadingImage")} className="flex h-24 w-32 items-center justify-center" role="status">
+        <LoadingState size="sm" />
+      </div>
+    ) : (
+      <LoadingRegion label={t("loadingImage")} />
+    );
+  }
   return (
     <img
       alt={t("screenshotFromTheAppServer")}

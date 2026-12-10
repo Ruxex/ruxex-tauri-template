@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} warna: {{color}}",
   "colorOptions": "{{entity}} pilihan warna",
   "entityPreview": "{{entity}} pratinjau",
+  "randomizeMetadata": "Coba keberuntungan",
   "deleteProjectTitle": "Hapus proyek?",
   "closeCreateProjectDialog": "Tutup dialog buat proyek",
   "worktreeBranchPlaceholder": "nama cabang",

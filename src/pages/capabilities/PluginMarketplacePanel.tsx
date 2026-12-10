@@ -1,10 +1,11 @@
+import { ArrowPathIcon, Cog6ToothIcon, PlusIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArrowPathIcon, Cog6ToothIcon, PlusIcon, PuzzlePieceIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { PuzzlePieceIcon } from "@heroicons/react/24/outline";
 import { Link, NavLink } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useInstallPlugin, usePluginList, useUninstallPlugin, useUpgradeMarketplace } from "@/app-server/hooks";
-import { EmptyState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { StateBadge } from "@/components/a-element/common/StateBadge";
 import { MarketplaceAssetImage } from "@/components/c-pattern/plugins/MarketplaceAssetImage";
 import { getPluginActionPolicy } from "@/components/c-pattern/plugins/plugin-policy";
@@ -19,7 +20,7 @@ export function PluginMarketplacePanel({ active }: { active: boolean }) {
 
   return active ? (
     <section className="grid gap-4" id="plugins">
-      {plugins.isLoading && <span className="loading loading-spinner" />}
+      {plugins.isLoading && <LoadingRegion />}
       {plugins.isError && (
         <p className="text-error">
           {t("unableToLoadPlugins", {

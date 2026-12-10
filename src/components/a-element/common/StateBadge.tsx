@@ -4,7 +4,7 @@ import {
   ExclamationTriangleIcon,
   InformationCircleIcon,
   XCircleIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
 
 export type StateBadgeTone = "success" | "warning" | "error" | "info" | "neutral";
 

@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type GitHubListSort = "created-desc" | "created-asc" | "updated-desc";
+export type GitHubIssueState = "open" | "closed" | "all";
 export const GITHUB_LIST_PAGE_SIZE = 16;
+export const GITHUB_ISSUE_PAGE_SIZE = 16;
 export type GitHubRepository = { host: string; owner: string; name: string; repositoryId?: string | null };
 export type GitHubRemoteTarget = { host: string; owner: string; repository: string };
 type GitHubRemote = { name: string; targets: GitHubRemoteTarget[] };
@@ -132,7 +134,8 @@ export const githubApi = {
     query = "",
     sort: GitHubListSort = "created-desc",
     page = 1,
-    perPage = GITHUB_LIST_PAGE_SIZE,
+    perPage = GITHUB_ISSUE_PAGE_SIZE,
+    issueState: GitHubIssueState = "open",
   ) =>
     invoke<{
       repository: GitHubRepository;
@@ -144,7 +147,7 @@ export const githubApi = {
       workspace,
       remoteName,
       remoteTarget,
-      issueState: "open",
+      issueState,
       query: query || null,
       sort,
       page,

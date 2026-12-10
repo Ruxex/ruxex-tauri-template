@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} 색상: {{color}}",
   "colorOptions": "{{entity}} 색상 옵션",
   "entityPreview": "{{entity}} 미리보기",
+  "randomizeMetadata": "운에 맡겨 보기",
   "deleteProjectTitle": "프로젝트를 삭제하시겠습니까?",
   "closeCreateProjectDialog": "프로젝트 생성 대화상자 닫기",
   "worktreeBranchPlaceholder": "지점명",

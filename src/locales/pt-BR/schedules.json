@@ -3,6 +3,7 @@
   "close": "Fechar",
   "newSchedule": "Novo cronograma As programações",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "estão disponíveis no tempo de execução do desktop Tauri.",
+  "scheduleExecutionNotice": "As programações não serão executadas enquanto o computador estiver suspenso ou o aplicativo não estiver em execução.",
   "loadingSchedules": "Carregando programações…",
   "unableToLoadSchedules": "Não é possível carregar programações: {{details}} Automação",
   "automationNotFound": "não encontrada.",

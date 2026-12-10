@@ -1,23 +1,39 @@
+import {
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon as CheckCircleIconMicro,
+  MagnifyingGlassIcon,
+  PlayIcon,
+  PlusCircleIcon as PlusCircleIconMicro,
+  UserPlusIcon,
+  XCircleIcon as XCircleIconMicro,
+} from "@heroicons/react/16/solid";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { v2 } from "@/protocol";
-import { ArrowTopRightOnSquareIcon, ArrowPathIcon, MagnifyingGlassIcon, PlayIcon } from "@heroicons/react/24/outline";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChatBubbleLeftRightIcon, EyeIcon } from "@heroicons/react/24/outline";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useProject, useProjectThreads } from "@/app-server/hooks";
 import { useAppServerStatus } from "@/app-server/queries";
-import { ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion, LoadingState } from "@/components/a-element/common/AsyncState";
+import { DialogFooter } from "@/components/b-control/common/DialogParts";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
+import { MarkdownContent } from "@/components/c-pattern/conversation/MarkdownContent";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
+import { ProjectHeader } from "@/pages/ProjectHeader";
 import { openBrowserWindow } from "@/platform/native";
 import {
+  GITHUB_ISSUE_PAGE_SIZE,
   GITHUB_LIST_PAGE_SIZE,
   githubApi,
   type GitHubIssueDraft,
+  type GitHubIssueState,
   type GitHubListSort,
+  type GitHubPullRequest,
   type GitHubRemoteTarget,
 } from "@/platform/github";
 
@@ -32,13 +48,16 @@ export function ProjectGitHubPage() {
   const [workspace, setWorkspace] = useState("");
   const [remoteKey, setRemoteKey] = useState("");
   const [view, setView] = useState<View>("issues");
+  const [issueState, setIssueState] = useState<GitHubIssueState>("open");
   const [issueSort, setIssueSort] = useState<GitHubListSort>("created-desc");
   const [issuePage, setIssuePage] = useState(1);
   const [pullRequestState, setPullRequestState] = useState("open");
   const [pullRequestSort, setPullRequestSort] = useState<GitHubListSort>("created-desc");
   const [pullRequestPage, setPullRequestPage] = useState(1);
+  const [pullRequestQuery, setPullRequestQuery] = useState("");
   const [query, setQuery] = useState("");
   const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
+  const [selectedPullRequest, setSelectedPullRequest] = useState<number | null>(null);
   const roots = project.data?.project.roots ?? [];
   const activeWorkspace = roots.find((root) => root.path === workspace)?.path ?? roots[0]?.path ?? "";
   const discovery = useQuery({
@@ -77,20 +96,22 @@ export function ProjectGitHubPage() {
       selectedRemote?.remoteName,
       remoteTarget,
       query,
+      issueState,
       issueSort,
       issuePage,
     ],
     queryFn: () => {
       if (!selectedRemote || !remoteTarget) throw new Error("Select a repository remote.");
-      return githubApi.issues(
+      const args = [
         activeWorkspace,
         selectedRemote.remoteName,
         remoteTarget,
         query,
         issueSort,
         issuePage,
-        GITHUB_LIST_PAGE_SIZE,
-      );
+        GITHUB_ISSUE_PAGE_SIZE,
+      ] as const;
+      return issueState === "open" ? githubApi.issues(...args) : githubApi.issues(...args, issueState);
     },
     enabled: Boolean(activeWorkspace && selectedRemote && activeDiscovery?.state === "connected" && view === "issues"),
     retry: false,
@@ -118,6 +139,22 @@ export function ProjectGitHubPage() {
     enabled: Boolean(
       activeWorkspace && selectedRemote && activeDiscovery?.state === "connected" && view === "pullRequests",
     ),
+    retry: false,
+  });
+  const pullRequestDetail = useQuery({
+    queryKey: [
+      "github",
+      "pull-request",
+      activeWorkspace,
+      selectedRemote?.remoteName,
+      remoteTarget,
+      selectedPullRequest,
+    ],
+    queryFn: () => {
+      if (!selectedRemote || !remoteTarget || selectedPullRequest === null) throw new Error("Select a pull request.");
+      return githubApi.pullRequest(activeWorkspace, selectedRemote.remoteName, remoteTarget, selectedPullRequest);
+    },
+    enabled: Boolean(selectedPullRequest && selectedRemote && view === "pullRequests"),
     retry: false,
   });
   const issueDetail = useQuery({
@@ -151,45 +188,63 @@ export function ProjectGitHubPage() {
       state: { initialMessage: t("planningPrompt"), cwd: activeWorkspace },
     });
   };
+  const reviewPullRequestWithAgent = (pullRequest: GitHubPullRequest) => {
+    if (!activeWorkspace) return;
+    navigate(`/?projectId=${encodeURIComponent(projectId)}`, {
+      state: {
+        initialMessage: t("pullRequestReviewPrompt", {
+          number: pullRequest.number,
+          title: pullRequest.title,
+          url: pullRequest.url,
+          repo: `${selectedRemote?.target.host}/${selectedRemote?.target.owner}/${selectedRemote?.target.repository}`,
+        }),
+        cwd: activeWorkspace,
+      },
+    });
+  };
 
-  if (project.isLoading) return <LoadingState />;
+  if (project.isLoading) return <LoadingRegion spacing="roomy" />;
   if (project.isError || !project.data) return <ErrorState>{t("projectLoadError")}</ErrorState>;
 
   const stateMessage = activeDiscovery?.state ? t(`discovery.${activeDiscovery.state}`) : null;
   const discoveryError = discovery.isError ? formatErrorMessage(discovery.error) : null;
   const activeError = view === "issues" ? issueList.error : pullRequests.error;
-  const noPullRequestsMessage =
-    pullRequestState === "all"
+  const noPullRequestsMessage = pullRequestQuery.trim()
+    ? t("noPullRequestSearchResults", { query: pullRequestQuery.trim() })
+    : pullRequestState === "all"
       ? t("noPullRequestsAll")
       : t("noPullRequestsInState", {
           state: t(`state.${pullRequestState}`).toLowerCase(),
         });
   const allPullRequests = pullRequests.data?.pullRequests ?? [];
-  const visiblePullRequests = allPullRequests.slice(
+  const normalizedPullRequestQuery = pullRequestQuery.trim().toLocaleLowerCase();
+  const matchingPullRequests = normalizedPullRequestQuery
+    ? allPullRequests.filter((pullRequest) =>
+        `${pullRequest.number} ${pullRequest.title} ${pullRequest.body ?? ""}`
+          .toLocaleLowerCase()
+          .includes(normalizedPullRequestQuery),
+      )
+    : allPullRequests;
+  const visiblePullRequests = matchingPullRequests.slice(
     (pullRequestPage - 1) * GITHUB_LIST_PAGE_SIZE,
     pullRequestPage * GITHUB_LIST_PAGE_SIZE,
   );
-  const hasNextPullRequestPage = pullRequestPage * GITHUB_LIST_PAGE_SIZE < allPullRequests.length;
+  const hasNextPullRequestPage = pullRequestPage * GITHUB_LIST_PAGE_SIZE < matchingPullRequests.length;
 
   return (
-    <PageContainer>
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <Link className="link link-hover text-sm" to={`/projects/${encodeURIComponent(projectId)}`}>
-            {project.data.project.name}
-          </Link>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{t("pageTitle")}</h1>
-        </div>
-        <button
-          className="btn btn-outline"
-          disabled={!activeWorkspace}
-          onClick={planIssues}
-          type="button"
-        >
-          <PlayIcon aria-hidden="true" className="size-4" />
-          {t("planIssues")}
-        </button>
-      </header>
+    <PageContainer className="max-w-7xl">
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <ProjectHeader projectId={projectId} details={project.data.project} showGitHubLink={false} />
+        <header className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <h2 className="mt-1 text-3xl font-semibold tracking-tight">{t("pageTitle")}</h2>
+          </div>
+          <button className="btn btn-outline" disabled={!activeWorkspace} onClick={planIssues} type="button">
+            <PlayIcon aria-hidden="true" className="size-4" />
+            {t("planIssues")}
+          </button>
+        </header>
+      </div>
 
       {(roots.length > 1 || remoteCandidates.length > 1) && (
         <div className="mt-6 flex flex-wrap items-end gap-4">
@@ -203,6 +258,7 @@ export function ProjectGitHubPage() {
                   setWorkspace(event.target.value);
                   setRemoteKey("");
                   setSelectedIssue(null);
+                  setSelectedPullRequest(null);
                   setIssuePage(1);
                   setPullRequestPage(1);
                 }}
@@ -228,6 +284,7 @@ export function ProjectGitHubPage() {
                 onChange={(event) => {
                   setRemoteKey(event.target.value);
                   setSelectedIssue(null);
+                  setSelectedPullRequest(null);
                   setIssuePage(1);
                   setPullRequestPage(1);
                 }}
@@ -248,7 +305,7 @@ export function ProjectGitHubPage() {
 
       {!roots.length && <p className="mt-5 rounded-box bg-base-200 p-4 text-sm">{t("noWorkspaces")}</p>}
       {activeWorkspace && discovery.isLoading && (
-        <div aria-label={t("checkingRepository")} className="mt-6" role="status">
+        <div aria-label={t("checkingRepository")} className="mt-6 flex w-full justify-center py-2" role="status">
           <LoadingState />
         </div>
       )}
@@ -324,12 +381,29 @@ export function ProjectGitHubPage() {
                         onChange={(event) => {
                           setQuery(event.target.value);
                           setIssuePage(1);
+                          setSelectedIssue(null);
                         }}
                         placeholder={t("searchPlaceholder")}
                         value={query}
                       />
                     </span>
                   </label>
+                  <div className="form-control w-full sm:w-48">
+                    <select
+                      aria-label={t("filterIssues")}
+                      className="select select-bordered w-full"
+                      onChange={(event) => {
+                        setIssueState(event.target.value as GitHubIssueState);
+                        setIssuePage(1);
+                        setSelectedIssue(null);
+                      }}
+                      value={issueState}
+                    >
+                      <option value="open">{t("state.open")}</option>
+                      <option value="closed">{t("state.closed")}</option>
+                      <option value="all">{t("state.all")}</option>
+                    </select>
+                  </div>
                   <label className="form-control w-full sm:w-48">
                     <span className="sr-only">{t("sortBy")}</span>
                     <select
@@ -345,7 +419,7 @@ export function ProjectGitHubPage() {
                   </label>
                 </div>
                 {issueList.isLoading && (
-                  <div aria-label={t("loadingIssues")} className="mt-4" role="status">
+                  <div aria-label={t("loadingIssues")} className="mt-4 flex w-full justify-center py-2" role="status">
                     <LoadingState />
                   </div>
                 )}
@@ -359,18 +433,34 @@ export function ProjectGitHubPage() {
                     <li key={issue.number}>
                       <button
                         aria-current={selectedIssue === issue.number ? "true" : undefined}
-                        className="w-full px-4 py-3 text-left hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+                        className={`w-full px-4 py-3 text-left transition-colors hover:bg-primary/20 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary ${
+                          selectedIssue === issue.number ? "bg-primary/15 ring-1 ring-inset ring-primary/40" : ""
+                        }`}
                         onClick={() => setSelectedIssue(issue.number)}
                         type="button"
                       >
-                        <span className="block font-medium">{issue.title}</span>
-                        <span className="mt-1 block text-xs text-base-content/65">
-                          #{issue.number} · {issue.state}
-                          {issue.labels.map((label) => (
-                            <span className="ml-2 rounded bg-base-200 px-1.5 py-0.5" key={label.name}>
-                              {label.name}
+                        <span className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2">
+                          <span className={issue.state === "closed" ? "text-secondary" : "text-success"}>
+                            {issue.state === "closed" ? (
+                              <CheckCircleIconMicro aria-hidden="true" className="size-4" />
+                            ) : (
+                              <PlusCircleIconMicro aria-hidden="true" className="size-4" />
+                            )}
+                            <span className="sr-only">
+                              {t(issue.state === "closed" ? "state.closed" : "state.open")}
                             </span>
-                          ))}
+                          </span>
+                          <span className="text-xs tabular-nums text-base-content/65">#{issue.number}</span>
+                          <span className="min-w-0 font-medium">{issue.title}</span>
+                          {issue.labels.length > 0 && (
+                            <span className="col-start-3 mt-1 flex flex-wrap gap-1.5">
+                              {issue.labels.map((label) => (
+                                <span className="badge badge-primary badge-soft badge-sm" key={label.name}>
+                                  {label.name}
+                                </span>
+                              ))}
+                            </span>
+                          )}
                         </span>
                       </button>
                     </li>
@@ -415,6 +505,7 @@ export function ProjectGitHubPage() {
                 loading={issueDetail.isLoading}
                 error={issueDetail.error}
                 onStart={() => selectedIssue && startIssue.mutate(selectedIssue)}
+                startError={startIssue.error}
                 onOpenThread={(threadId) => navigate(`/chat/${threadId}`)}
                 startPending={startIssue.isPending}
                 t={t}
@@ -422,39 +513,8 @@ export function ProjectGitHubPage() {
             </div>
           ) : (
             <section aria-label={t("pullRequests")} className="mt-5">
-              <div className="mb-4 flex flex-wrap items-end gap-4">
-                <label className="form-control w-full sm:w-56">
-                  <span className="label-text mb-2 text-sm font-medium">{t("filterPullRequests")}</span>
-                  <select
-                    className="select select-bordered w-full"
-                    onChange={(event) => {
-                      setPullRequestState(event.target.value);
-                      setPullRequestPage(1);
-                    }}
-                    value={pullRequestState}
-                  >
-                    <option value="open">{t("state.open")}</option>
-                    <option value="closed">{t("state.closed")}</option>
-                    <option value="merged">{t("state.merged")}</option>
-                    <option value="all">{t("state.all")}</option>
-                  </select>
-                </label>
-                <label className="form-control w-full sm:w-48">
-                  <span className="sr-only">{t("sortBy")}</span>
-                  <select
-                    className="select select-bordered w-full"
-                    onChange={(event) => {
-                      setPullRequestSort(event.target.value as GitHubListSort);
-                      setPullRequestPage(1);
-                    }}
-                    value={pullRequestSort}
-                  >
-                    <SortOptions t={t} />
-                  </select>
-                </label>
-              </div>
               {pullRequests.isLoading && (
-                <div aria-label={t("loadingPullRequests")} role="status">
+                <div aria-label={t("loadingPullRequests")} className="flex w-full justify-center py-2" role="status">
                   <LoadingState />
                 </div>
               )}
@@ -463,85 +523,127 @@ export function ProjectGitHubPage() {
                   {t("requestError", { error: formatErrorMessage(activeError) })}
                 </p>
               )}
-              <section
-                aria-label={t("pullRequests")}
-                className="overflow-x-auto overscroll-x-contain rounded-box border border-base-300"
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to focus this region to scroll the table horizontally.
-                tabIndex={0}
-              >
-                <table className="table table-sm">
-                  <caption className="sr-only">{t("pullRequests")}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t("number")}</th>
-                      <th scope="col">{t("title")}</th>
-                      <th scope="col">{t("status")}</th>
-                      <th scope="col">{t("checks")}</th>
-                      <th scope="col">{t("review")}</th>
-                      <th scope="col">{t("mergeability")}</th>
-                      <th scope="col">{t("relations")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
+                <section aria-label={t("pullRequests")}>
+                  <search className="mb-4 flex flex-wrap items-end gap-4">
+                    <label className="form-control min-w-64 flex-1">
+                      <span className="sr-only">{t("searchPullRequests")}</span>
+                      <span className="input input-bordered flex items-center gap-2">
+                        <MagnifyingGlassIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+                        <input
+                          className="grow"
+                          onChange={(event) => {
+                            setPullRequestQuery(event.target.value);
+                            setPullRequestPage(1);
+                            setSelectedPullRequest(null);
+                          }}
+                          placeholder={t("pullRequestSearchPlaceholder")}
+                          type="search"
+                          value={pullRequestQuery}
+                        />
+                      </span>
+                    </label>
+                    <label className="form-control w-full sm:w-48">
+                      <span className="sr-only">{t("filterPullRequests")}</span>
+                      <select
+                        className="select select-bordered w-full"
+                        onChange={(event) => {
+                          setPullRequestState(event.target.value);
+                          setPullRequestPage(1);
+                          setSelectedPullRequest(null);
+                        }}
+                        value={pullRequestState}
+                      >
+                        <option value="open">{t("state.open")}</option>
+                        <option value="closed">{t("state.closed")}</option>
+                        <option value="merged">{t("state.merged")}</option>
+                        <option value="all">{t("state.all")}</option>
+                      </select>
+                    </label>
+                    <label className="form-control w-full sm:w-48">
+                      <span className="sr-only">{t("sortBy")}</span>
+                      <select
+                        className="select select-bordered w-full"
+                        onChange={(event) => {
+                          setPullRequestSort(event.target.value as GitHubListSort);
+                          setPullRequestPage(1);
+                          setSelectedPullRequest(null);
+                        }}
+                        value={pullRequestSort}
+                      >
+                        <SortOptions t={t} />
+                      </select>
+                    </label>
+                  </search>
+                  <ul className="divide-y divide-base-300 rounded-box border border-base-300">
                     {visiblePullRequests.map((pr) => (
-                      <tr key={pr.number}>
-                        <td>
-                          <a
-                            className="link link-hover"
-                            href={pr.url}
-                            onClick={(event) => {
-                              event.preventDefault();
-                              void openBrowserWindow(pr.url);
-                            }}
-                          >
-                            #{pr.number}
-                          </a>
-                        </td>
-                        <td className="min-w-56">
-                          {pr.title}
-                          {pr.isDraft && <span className="ml-2 badge badge-sm">{t("draft")}</span>}
-                        </td>
-                        <td>{pr.state}</td>
-                        <td>{t(`checkState.${pr.checksState}`, { defaultValue: pr.checksState })}</td>
-                        <td>
-                          {t(`reviewState.${pr.reviewDecision ?? "none"}`, {
-                            defaultValue: pr.reviewDecision ?? t("notReviewed"),
-                          })}
-                        </td>
-                        <td>{pr.mergeStateStatus ?? pr.mergeable ?? t("unknown")}</td>
-                        <td>
-                          {pullRequests.data?.repository && (
-                            <PullRequestAssociations
-                              repository={pullRequests.data.repository}
-                              number={pr.number}
-                              onOpenThread={(threadId) => navigate(`/chat/${threadId}`)}
-                              t={t}
-                            />
-                          )}
-                        </td>
-                      </tr>
+                      <li key={pr.number}>
+                        <button
+                          aria-current={selectedPullRequest === pr.number ? "true" : undefined}
+                          className={`w-full px-4 py-3 text-left transition-colors hover:bg-primary/20 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary ${
+                            selectedPullRequest === pr.number ? "bg-primary/15 ring-1 ring-inset ring-primary/40" : ""
+                          }`}
+                          onClick={() => setSelectedPullRequest(pr.number)}
+                          type="button"
+                        >
+                          <span className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2">
+                            <PullRequestStateIcon state={pr.state} t={t} />
+                            <span className="text-xs tabular-nums text-base-content/65">#{pr.number}</span>
+                            <span className="min-w-0 font-medium">{pr.title}</span>
+                            {(pr.isDraft || pr.checksState) && (
+                              <span className="col-start-3 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-base-content/65">
+                                {pr.isDraft && <span className="badge badge-sm">{t("draft")}</span>}
+                                {t(`checkState.${pr.checksState}`, { defaultValue: pr.checksState })}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-                {!pullRequests.isLoading && !pullRequests.isError && pullRequests.data?.pullRequests.length === 0 && (
-                  <p className="p-4 text-sm text-base-content/70">{noPullRequestsMessage}</p>
-                )}
-              </section>
-              {(pullRequestPage > 1 || hasNextPullRequestPage) && (
-                <PaginationNav
-                  hasNextPage={hasNextPullRequestPage}
-                  onNext={() => setPullRequestPage((page) => page + 1)}
-                  onPrevious={() => setPullRequestPage((page) => Math.max(1, page - 1))}
-                  page={pullRequestPage}
+                    {!pullRequests.isLoading && !pullRequests.isError && matchingPullRequests.length === 0 && (
+                      <li className="flex items-center justify-between gap-3 p-4 text-sm text-base-content/70">
+                        <span>{noPullRequestsMessage}</span>
+                        {pullRequestQuery.trim() && (
+                          <button
+                            className="btn btn-ghost btn-xs shrink-0"
+                            onClick={() => {
+                              setPullRequestQuery("");
+                              setPullRequestPage(1);
+                            }}
+                            type="button"
+                          >
+                            {t("clearSearch")}
+                          </button>
+                        )}
+                      </li>
+                    )}
+                  </ul>
+                  {(pullRequestPage > 1 || hasNextPullRequestPage) && (
+                    <PaginationNav
+                      hasNextPage={hasNextPullRequestPage}
+                      onNext={() => {
+                        setSelectedPullRequest(null);
+                        setPullRequestPage((page) => page + 1);
+                      }}
+                      onPrevious={() => {
+                        setSelectedPullRequest(null);
+                        setPullRequestPage((page) => Math.max(1, page - 1));
+                      }}
+                      page={pullRequestPage}
+                      t={t}
+                    />
+                  )}
+                </section>
+                <PullRequestDetailPanel
+                  detail={pullRequestDetail.data}
+                  error={pullRequestDetail.error}
+                  loading={pullRequestDetail.isLoading}
+                  onOpenThread={(threadId) => navigate(`/chat/${threadId}`)}
+                  onReview={reviewPullRequestWithAgent}
                   t={t}
                 />
-              )}
+              </div>
             </section>
-          )}
-          {startIssue.isError && (
-            <p className="mt-3 text-sm text-error" role="alert">
-              {t("requestError", { error: formatErrorMessage(startIssue.error) })}
-            </p>
           )}
         </>
       )}
@@ -559,6 +661,26 @@ function SortOptions({ t }: { t: TFunction<"github"> }) {
   );
 }
 
+function getPullRequestStateKey(state: string): "open" | "closed" | "merged" {
+  const normalized = state.toLowerCase();
+  if (normalized === "merged") return "merged";
+  if (normalized === "closed") return "closed";
+  return "open";
+}
+
+function PullRequestStateIcon({ state, t }: { state: string; t: TFunction<"github"> }) {
+  const stateKey = getPullRequestStateKey(state);
+  const Icon =
+    stateKey === "merged" ? CheckCircleIconMicro : stateKey === "closed" ? XCircleIconMicro : PlusCircleIconMicro;
+  const tone = stateKey === "merged" ? "text-secondary" : stateKey === "closed" ? "text-error" : "text-success";
+  return (
+    <span className={tone}>
+      <Icon aria-hidden="true" className="size-4" />
+      <span className="sr-only">{t(`state.${stateKey}`)}</span>
+    </span>
+  );
+}
+
 function PaginationNav({
   hasNextPage,
   onNext,
@@ -573,7 +695,7 @@ function PaginationNav({
   t: TFunction<"github">;
 }) {
   return (
-    <nav aria-label={t("pagination")} className="mt-3 flex items-center justify-end gap-2">
+    <nav aria-label={t("pagination")} className="mt-3 flex items-center justify-center gap-2">
       <button className="btn btn-outline btn-sm" disabled={page <= 1} onClick={onPrevious} type="button">
         {t("previousPage")}
       </button>
@@ -584,6 +706,113 @@ function PaginationNav({
         {t("nextPage")}
       </button>
     </nav>
+  );
+}
+
+function PullRequestDetailPanel({
+  detail,
+  error,
+  loading,
+  onOpenThread,
+  onReview,
+  t,
+}: {
+  detail?: Awaited<ReturnType<typeof githubApi.pullRequest>>;
+  error: unknown;
+  loading: boolean;
+  onOpenThread: (threadId: string) => void;
+  onReview: (pullRequest: GitHubPullRequest) => void;
+  t: TFunction<"github">;
+}) {
+  if (loading)
+    return (
+      <div
+        aria-label={t("loadingPullRequests")}
+        className="flex w-full justify-center rounded-box border border-base-300 bg-base-200 p-4"
+        role="status"
+      >
+        <LoadingState />
+      </div>
+    );
+  if (error)
+    return (
+      <p className="rounded-box border border-base-300 bg-base-200 p-4 text-sm text-error" role="alert">
+        {t("requestError", { error: formatErrorMessage(error) })}
+      </p>
+    );
+  if (!detail) return <EmptyState icon={EyeIcon} title={t("selectPullRequest")} />;
+
+  const pullRequest = detail.pullRequest;
+  const pullRequestStateKey = getPullRequestStateKey(pullRequest.state);
+  return (
+    <article className="min-w-0 rounded-box border border-base-300 bg-base-200 p-4">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <h2 className="min-w-0 flex-1 text-lg font-semibold">{pullRequest.title}</h2>
+        <a
+          aria-label={t("openOnGitHub")}
+          className="btn btn-ghost btn-sm btn-square shrink-0"
+          href={pullRequest.url}
+          onClick={(event) => {
+            event.preventDefault();
+            void openBrowserWindow(pullRequest.url);
+          }}
+        >
+          <ArrowTopRightOnSquareIcon aria-hidden="true" className="size-4" />
+        </a>
+      </div>
+      <p className="mt-1 text-xs text-base-content/65">
+        #{pullRequest.number} · {t(`state.${pullRequestStateKey}`)}
+        {pullRequest.isDraft && <span className="badge badge-sm ml-2">{t("draft")}</span>}
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-box bg-base-100 p-3 text-sm">
+        <div>
+          <dt className="text-xs text-base-content/60">{t("checks")}</dt>
+          <dd>{t(`checkState.${pullRequest.checksState}`, { defaultValue: pullRequest.checksState })}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-base-content/60">{t("review")}</dt>
+          <dd>
+            {t(`reviewState.${pullRequest.reviewDecision ?? "none"}`, {
+              defaultValue: pullRequest.reviewDecision ?? t("notReviewed"),
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-base-content/60">{t("mergeability")}</dt>
+          <dd>{pullRequest.mergeStateStatus ?? pullRequest.mergeable ?? t("unknown")}</dd>
+        </div>
+        {pullRequest.headRefName && (
+          <div>
+            <dt className="text-xs text-base-content/60">{t("branch")}</dt>
+            <dd className="break-all">{pullRequest.headRefName}</dd>
+          </div>
+        )}
+        {pullRequest.baseRefName && (
+          <div>
+            <dt className="text-xs text-base-content/60">{t("baseBranch")}</dt>
+            <dd className="break-all">{pullRequest.baseRefName}</dd>
+          </div>
+        )}
+      </dl>
+      <button className="btn btn-primary mt-4 w-full" onClick={() => onReview(pullRequest)} type="button">
+        <UserPlusIcon aria-hidden="true" className="size-4" />
+        {t("reviewPullRequest")}
+      </button>
+      <div className="mt-4 min-w-0">
+        <MarkdownContent text={pullRequest.body || t("emptyIssueBody")} />
+      </div>
+      <section className="mt-5">
+        <h3 className="font-medium">{t("relations")}</h3>
+        <div className="mt-1">
+          <PullRequestAssociations
+            repository={detail.repository}
+            number={pullRequest.number}
+            onOpenThread={onOpenThread}
+            t={t}
+          />
+        </div>
+      </section>
+    </article>
   );
 }
 
@@ -903,6 +1132,7 @@ function IssueDetailPanel({
   loading,
   error,
   onStart,
+  startError,
   startPending,
   onOpenThread,
   t,
@@ -912,35 +1142,37 @@ function IssueDetailPanel({
   loading: boolean;
   error: unknown;
   onStart: () => void;
+  startError: unknown;
   startPending: boolean;
   onOpenThread: (threadId: string) => void;
   t: TFunction<"github">;
 }) {
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const confirmDialogRef = useNativeModalDialog(isConfirmOpen);
   if (loading)
     return (
-      <div aria-label={t("loadingIssue")} className="rounded-box bg-base-200 p-4" role="status">
+      <div
+        aria-label={t("loadingIssue")}
+        className="flex w-full justify-center rounded-box border border-base-300 bg-base-200 p-4"
+        role="status"
+      >
         <LoadingState />
       </div>
     );
   if (error)
     return (
-      <p className="text-sm text-error" role="alert">
+      <p className="rounded-box border border-base-300 bg-base-200 p-4 text-sm text-error" role="alert">
         {t("requestError", { error: formatErrorMessage(error) })}
       </p>
     );
-  if (!detail) return <p className="rounded-box bg-base-200 p-4 text-sm text-base-content/70">{t("selectIssue")}</p>;
+  if (!detail) return <EmptyState icon={ChatBubbleLeftRightIcon} title={t("selectIssue")} />;
   return (
-    <article className="min-w-0">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">{detail.issue.title}</h2>
-          <p className="mt-1 text-xs text-base-content/65">
-            #{detail.issue.number} · {detail.issue.state}
-          </p>
-        </div>
+    <article className="min-w-0 rounded-box border border-base-300 bg-base-200 p-4">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <h2 className="min-w-0 flex-1 text-lg font-semibold">{detail.issue.title}</h2>
         <a
           aria-label={t("openOnGitHub")}
-          className="btn btn-ghost btn-sm btn-square"
+          className="btn btn-ghost btn-sm btn-square shrink-0"
           href={detail.issue.htmlUrl}
           onClick={(event) => {
             event.preventDefault();
@@ -950,13 +1182,13 @@ function IssueDetailPanel({
           <ArrowTopRightOnSquareIcon aria-hidden="true" className="size-4" />
         </a>
       </div>
-      <div className="prose prose-sm mt-4 max-w-none whitespace-pre-wrap break-words">
-        {detail.issue.body || t("emptyIssueBody")}
-      </div>
+      <p className="mt-1 text-xs text-base-content/65">
+        #{detail.issue.number} · {detail.issue.state}
+      </p>
       {threadLinks.length > 0 && (
-        <section className="mt-5">
+        <section className="mt-4">
           <h3 className="font-medium">{t("relatedAgentThreads")}</h3>
-          <ul className="mt-1 space-y-1">
+          <ul className="mt-1 list-disc space-y-1 pl-5">
             {threadLinks.map((link) => (
               <li key={`${link.thread.appServerConnectionId}:${link.thread.threadId}`}>
                 <button
@@ -972,19 +1204,69 @@ function IssueDetailPanel({
           </ul>
         </section>
       )}
+      <button
+        className="btn btn-primary mt-4 w-full"
+        disabled={startPending}
+        onClick={() => setIsConfirmOpen(true)}
+        type="button"
+      >
+        <PlayIcon aria-hidden="true" className="size-4" />
+        {t("startAgent")}
+      </button>
+      <div className="mt-4 min-w-0">
+        <MarkdownContent text={detail.issue.body || t("emptyIssueBody")} />
+      </div>
       <h3 className="mt-6 font-medium">{t("comments", { count: detail.comments.length })}</h3>
       <ul className="mt-2 space-y-3">
         {detail.comments.map((comment) => (
-          <li className="rounded-box bg-base-200 p-3" key={comment.id}>
+          <li className="rounded-box bg-base-100 p-3" key={comment.id}>
             <p className="text-xs font-medium">{comment.user?.login ?? t("unknownAuthor")}</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm">{comment.body}</p>
+            <div className="mt-2 min-w-0">
+              <MarkdownContent text={comment.body} />
+            </div>
           </li>
         ))}
       </ul>
-      <button className="btn btn-primary mt-5 w-full" disabled={startPending} onClick={onStart} type="button">
-        <PlayIcon aria-hidden="true" className="size-4" />
-        {startPending ? t("startingAgent") : t("startAgent")}
-      </button>
+      {isConfirmOpen && (
+        <dialog
+          aria-labelledby="confirm-start-agent-title"
+          className="modal"
+          onCancel={(event) => {
+            event.preventDefault();
+            setIsConfirmOpen(false);
+          }}
+          ref={confirmDialogRef}
+        >
+          <div className="modal-box max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain">
+            <h1 className="text-lg font-semibold" id="confirm-start-agent-title">
+              {t("confirmStartAgent")}
+            </h1>
+            <p className="mt-3 font-medium">{detail.issue.title}</p>
+            <p className="mt-1 text-sm text-base-content/65">
+              #{detail.issue.number} · {detail.issue.state}
+            </p>
+            {Boolean(startError) && (
+              <p className="mt-3 text-sm text-error" role="alert">
+                {t("requestError", { error: formatErrorMessage(startError) })}
+              </p>
+            )}
+            <DialogFooter>
+              <button
+                className="btn btn-ghost"
+                disabled={startPending}
+                onClick={() => setIsConfirmOpen(false)}
+                type="button"
+              >
+                {t("cancel")}
+              </button>
+              <button className="btn btn-primary" disabled={startPending} onClick={onStart} type="button">
+                <PlayIcon aria-hidden="true" className="size-4" />
+                {startPending ? t("startingAgent") : t("startAgent")}
+              </button>
+            </DialogFooter>
+          </div>
+        </dialog>
+      )}
     </article>
   );
 }

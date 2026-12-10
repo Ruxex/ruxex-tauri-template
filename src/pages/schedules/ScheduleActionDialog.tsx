@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { DialogFooter, DialogHeader } from "@/components/b-control/common/DialogParts";

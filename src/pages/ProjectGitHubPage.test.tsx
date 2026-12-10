@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +12,8 @@ const hooks = vi.hoisted(() => ({
   useCreateThread: vi.fn(),
   useProject: vi.fn(),
   useProjectThreads: vi.fn(),
+  useUpdateProject: vi.fn(),
+  useDeleteProject: vi.fn(),
   useSendMessage: vi.fn(),
   useSkillsList: vi.fn(),
   useAppServerStatus: vi.fn(),
@@ -20,6 +22,7 @@ const hooks = vi.hoisted(() => ({
     discover: vi.fn(),
     issues: vi.fn(),
     issue: vi.fn(),
+    pullRequest: vi.fn(),
     startIssueThread: vi.fn(),
     pullRequests: vi.fn(),
     pullRequestIssueLinks: vi.fn(),
@@ -33,12 +36,18 @@ vi.mock("@/app-server/hooks", () => ({
   useCreateThread: hooks.useCreateThread,
   useProject: hooks.useProject,
   useProjectThreads: hooks.useProjectThreads,
+  useUpdateProject: hooks.useUpdateProject,
+  useDeleteProject: hooks.useDeleteProject,
   useSendMessage: hooks.useSendMessage,
   useSkillsList: hooks.useSkillsList,
 }));
 vi.mock("@/app-server/queries", () => ({ useAppServerStatus: hooks.useAppServerStatus }));
 vi.mock("@/platform/native", () => ({ openBrowserWindow: hooks.openBrowserWindow }));
-vi.mock("@/platform/github", () => ({ githubApi: hooks.githubApi, GITHUB_LIST_PAGE_SIZE: 16 }));
+vi.mock("@/platform/github", () => ({
+  githubApi: hooks.githubApi,
+  GITHUB_ISSUE_PAGE_SIZE: 16,
+  GITHUB_LIST_PAGE_SIZE: 16,
+}));
 
 function LocationProbe() {
   return <output data-testid="location">{useLocation().pathname}</output>;
@@ -73,6 +82,8 @@ describe("ProjectGitHubPage", () => {
       isError: false,
     });
     hooks.useProjectThreads.mockReturnValue({ data: { data: [] } });
+    hooks.useUpdateProject.mockReturnValue({ mutate: vi.fn(), isPending: false });
+    hooks.useDeleteProject.mockReturnValue({ mutate: vi.fn(), isPending: false });
     hooks.useSkillsList.mockReturnValue({ data: { data: [] } });
     hooks.useCreateThread.mockReturnValue({
       error: null,
@@ -160,6 +171,29 @@ describe("ProjectGitHubPage", () => {
         },
       ],
     });
+    hooks.githubApi.pullRequest.mockResolvedValue({
+      repository: { host: "github.com", owner: "acme", name: "desktop" },
+      pullRequest: {
+        number: 18,
+        title: "Add workspace chooser",
+        body: null,
+        state: "OPEN",
+        url: "https://github.com/acme/desktop/pull/18",
+        isDraft: true,
+        reviewDecision: null,
+        mergeable: "MERGEABLE",
+        mergeStateStatus: null,
+        headRefName: "workspace-chooser",
+        baseRefName: "main",
+        headRefOid: "abc123",
+        checksState: "SUCCESS",
+      },
+      pullRequestObject: {
+        repository: { host: "github.com", owner: "acme", name: "desktop" },
+        kind: "pullRequest",
+        number: 18,
+      },
+    });
     hooks.githubApi.pullRequestIssueLinks.mockResolvedValue([]);
     hooks.githubApi.validateIssueDrafts.mockResolvedValue({
       repository: { host: "github.com", owner: "acme", name: "desktop" },
@@ -195,8 +229,12 @@ describe("ProjectGitHubPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Persist selected workspace/ }));
     expect(await screen.findByRole("heading", { name: "Persist selected workspace" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start Agent from Issue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run with Agent" }));
+    expect(await screen.findByRole("heading", { name: "Run this Issue with Agent?" })).toBeTruthy();
+    const confirmationDialog = screen.getByRole("dialog", { name: "Run this Issue with Agent?" });
+    fireEvent.click(within(confirmationDialog).getByRole("button", { name: "Run with Agent" }));
 
+    await waitFor(() => expect(hooks.githubApi.startIssueThread).toHaveBeenCalled());
     expect((await screen.findByTestId("location")).textContent).toBe("/chat/thread-12");
     expect(hooks.githubApi.startIssueThread).toHaveBeenCalledWith(
       "/workspace",
@@ -210,7 +248,7 @@ describe("ProjectGitHubPage", () => {
   it("uses the page heading instead of the Issue title-column label", async () => {
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Issues & pull requests" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Issues & PRs" })).toBeTruthy();
   });
 
   it("hides workspace and repository selectors for single choices", async () => {
@@ -343,10 +381,10 @@ describe("ProjectGitHubPage", () => {
   it("loads pull requests with the selected sort and state", async () => {
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
+    fireEvent.click(await screen.findByRole("button", { name: "PRs" }));
     const sortLabel = await screen.findByText("Sort by");
     expect(sortLabel.classList.contains("sr-only")).toBe(true);
-    fireEvent.change(await screen.findByLabelText("Show pull requests"), { target: { value: "closed" } });
+    fireEvent.change(await screen.findByLabelText("Show PRs"), { target: { value: "closed" } });
     fireEvent.change(await screen.findByLabelText("Sort by"), { target: { value: "created-asc" } });
 
     await waitFor(() =>
@@ -386,7 +424,7 @@ describe("ProjectGitHubPage", () => {
       })),
     });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
+    fireEvent.click(await screen.findByRole("button", { name: "PRs" }));
 
     expect(await screen.findByText("Pull request 16")).toBeTruthy();
     expect(screen.queryByText("Pull request 17")).toBeNull();
@@ -428,25 +466,33 @@ describe("ProjectGitHubPage", () => {
     });
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Pull requests" }));
-    expect(await screen.findByText("No open pull requests.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Show pull requests"), { target: { value: "closed" } });
+    fireEvent.click(await screen.findByRole("button", { name: "PRs" }));
+    expect(await screen.findByText("No open PRs.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Show PRs"), { target: { value: "closed" } });
 
-    expect(await screen.findByText("No closed pull requests.")).toBeTruthy();
+    expect(await screen.findByText("No closed PRs.")).toBeTruthy();
   });
 
   it("loads pull requests for the chosen state and shows review and check information", async () => {
     renderPage();
-    const pullRequestsTab = await screen.findByRole("button", { name: "Pull requests" });
+    const pullRequestsTab = await screen.findByRole("button", { name: "PRs" });
     fireEvent.click(pullRequestsTab);
     await waitFor(() => expect(pullRequestsTab.getAttribute("aria-pressed")).toBe("true"));
 
-    expect(await screen.findByRole("table", { name: "Pull requests" })).toBeTruthy();
     expect(await screen.findByText("Add workspace chooser")).toBeTruthy();
-    expect(screen.getByText("SUCCESS")).toBeTruthy();
-    expect(screen.getByText("MERGEABLE")).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Show pull requests"), { target: { value: "closed" } });
+    fireEvent.click(screen.getByRole("button", { name: /Add workspace chooser/ }));
+    await waitFor(() =>
+      expect(hooks.githubApi.pullRequest).toHaveBeenCalledWith(
+        "/workspace",
+        "origin",
+        { host: "github.com", owner: "acme", repository: "desktop" },
+        18,
+      ),
+    );
+    expect(await screen.findByText("SUCCESS")).toBeTruthy();
+    expect(await screen.findByText("MERGEABLE")).toBeTruthy();
+    expect(await screen.findAllByText("Draft")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Show PRs"), { target: { value: "closed" } });
 
     await waitFor(() =>
       expect(hooks.githubApi.pullRequests).toHaveBeenCalledWith(
@@ -476,7 +522,7 @@ describe("ProjectGitHubPage", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Create approved Issues" }));
 
-    expect((await screen.findByRole("status")).textContent).toContain("Created 1 Issue");
+    expect(await screen.findByText("Created 1 Issue")).toBeTruthy();
     expect(hooks.githubApi.createIssueDrafts).toHaveBeenCalledWith(
       "/workspace",
       "origin",

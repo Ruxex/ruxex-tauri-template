@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} цвет: {{color}}",
   "colorOptions": "{{entity}} варианты цвета",
   "entityPreview": "{{entity}} предварительный просмотр",
+  "randomizeMetadata": "Мне повезёт",
   "deleteProjectTitle": "Удалить проект?",
   "closeCreateProjectDialog": "Закрыть диалоговое окно создания проекта",
   "worktreeBranchPlaceholder": "Название ветки",

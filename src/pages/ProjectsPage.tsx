@@ -1,12 +1,13 @@
+import { PlusIcon } from "@heroicons/react/16/solid";
 import { currentUiLocale } from "@/app/i18n";
 import { formatNumber } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { FolderIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAppServerConnected, useProjectList } from "@/app-server/hooks";
-import { EmptyState, ErrorState, LoadingState } from "@/components/a-element/common/AsyncState";
+import { EmptyState, ErrorState, LoadingRegion } from "@/components/a-element/common/AsyncState";
 import { PageContainer } from "@/components/a-element/layout/PageContainer";
 import { NewProjectDialog } from "@/components/c-pattern/projects/NewProjectDialog";
 import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
@@ -56,7 +57,7 @@ export function ProjectsPage() {
 
       <section>
         <div>
-          {projects.isLoading && <LoadingState size="sm" />}
+          {projects.isLoading && <LoadingRegion size="sm" />}
           {projects.isError && (
             <ErrorState
               action={

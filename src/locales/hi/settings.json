@@ -83,7 +83,7 @@
   "system": "सिस्टम",
   "advancedThemeColors": "उन्नत थीम रंग",
   "themeFiles": "थीम फ़ाइलें",
-  "downloadThemeJson": "थीम JSON डाउनलोड करें",
+  "downloadThemeJson": "वर्तमान थीम JSON डाउनलोड करें",
   "downloadThemePreviewHtml": "थीम प्रीव्यू HTML डाउनलोड करें",
   "replaceCustomThemeTitle": "सहेजी गई कस्टम थीम बदलें?",
   "replaceCustomThemeAction": "थीम बदलें",
@@ -92,7 +92,8 @@
   "noThemeFile": "कोई फ़ाइल नहीं चुनी गई",
   "invalidThemeJson": "थीम फ़ाइल अमान्य है। Ruxex से निर्यात की गई JSON फ़ाइल चुनें।",
   "themeImported": "थीम आयात की गई।",
-  "customThemeReplacement": "थीम आयात करने पर सहेजी गई कस्टम थीम बदल जाएगी।",
+  "downloadStarted": "डाउनलोड शुरू हुआ।",
+  "customThemeReplacement": "“{{name}}” नाम की कस्टम थीम पहले से मौजूद है। क्या इसे बदलना है?",
   "resetAdvancedColors": "उन्नत रंग रीसेट करें",
   "resetColors": "रंग रीसेट करें",
   "resetToDefault": "डिफ़ॉल्ट पर रीसेट करें",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "स्टैंडअलोन वेब खोज",
   "streaming": "स्ट्रीमिंग",
   "usageReporting": "उपयोग रिपोर्टिंग",
-  "webSearch": "वेब खोज"
+  "webSearch": "वेब खोज",
+  "customThemes": "कस्टम",
+  "builtInThemes": "बिल्ट-इन",
+  "deleteCustomThemeAction": "{{name}} हटाएँ",
+  "deleteCustomThemeTitle": "कस्टम थीम हटाएँ?",
+  "deleteCustomThemePrompt": "क्या “{{name}}” हटाएँ?",
+  "deleteCustomThemeConfirm": "हटाएँ"
 }
