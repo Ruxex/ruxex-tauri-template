@@ -38,7 +38,11 @@ vi.mock("@/app-server/hooks", () => ({
 }));
 vi.mock("@/app-server/queries", () => ({ useAppServerStatus: hooks.useAppServerStatus }));
 vi.mock("@/platform/native", () => ({ openBrowserWindow: hooks.openBrowserWindow }));
-vi.mock("@/platform/github", () => ({ githubApi: hooks.githubApi, GITHUB_LIST_PAGE_SIZE: 16 }));
+vi.mock("@/platform/github", () => ({
+  githubApi: hooks.githubApi,
+  GITHUB_ISSUE_PAGE_SIZE: 12,
+  GITHUB_LIST_PAGE_SIZE: 16,
+}));
 
 function LocationProbe() {
   return <output data-testid="location">{useLocation().pathname}</output>;
@@ -195,7 +199,7 @@ describe("ProjectGitHubPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Persist selected workspace/ }));
     expect(await screen.findByRole("heading", { name: "Persist selected workspace" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start Agent from Issue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run with Agent" }));
 
     expect((await screen.findByTestId("location")).textContent).toBe("/chat/thread-12");
     expect(hooks.githubApi.startIssueThread).toHaveBeenCalledWith(
