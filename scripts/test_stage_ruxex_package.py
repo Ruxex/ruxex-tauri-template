@@ -726,10 +726,6 @@ class StageRuxexPackageTest(unittest.TestCase):
                 path = browser_licenses / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("license notice", encoding="utf-8")
-            requirements_skill = root / "ruxex-resources/vendored/skills/requirements-planning"
-            (requirements_skill / "agents").mkdir(parents=True)
-            (requirements_skill / "SKILL.md").write_text("requirements", encoding="utf-8")
-            (requirements_skill / "agents/ruxex.yaml").write_text("interface: {}\n", encoding="utf-8")
             runtime_assets = self._artifact_resources(root)
             runtime_fixture = runtime_assets["artifact-runtime"]
             for name in ("node", "ruxex-artifact-tool", "licenses"):

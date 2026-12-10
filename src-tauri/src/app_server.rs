@@ -372,31 +372,11 @@ pub(crate) async fn prepare_app_server(
     .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     let home =
         ruxex_home().map_err(|error| command_error(DesktopAppServerErrorKind::Lifecycle, error))?;
+    remove_vendored_skill(&home, "requirements-planning")
+        .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     let vendored_skills_root = sync_vendored_skills(&skill_source, &home)
         .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     install_vendored_artifact_runtime(&skill_source, &vendored_skills_root)
-        .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
-    let github_skill_candidates = packaged_skill_sources
-        .iter()
-        .map(|root| root.join("requirements-planning"))
-        .collect::<Vec<_>>();
-    let development_github_skill = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../plugins/ruxex-github/skills/requirements-planning");
-    let github_skill_source = github_skill_candidates
-        .iter()
-        .find(|source| source.is_dir())
-        .cloned()
-        .or_else(|| {
-            (cfg!(debug_assertions) && development_github_skill.is_dir())
-                .then_some(development_github_skill)
-        })
-        .ok_or_else(|| {
-            command_error(
-                DesktopAppServerErrorKind::Initialization,
-                "bundled requirements-planning Skill was not found",
-            )
-        })?;
-    sync_vendored_skill(&github_skill_source, "requirements-planning", &home)
         .map_err(|error| command_error(DesktopAppServerErrorKind::Initialization, error))?;
     let development_browser_skills =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins/ruxex-browser/skills");

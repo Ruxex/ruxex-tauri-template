@@ -12,13 +12,11 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { v2 } from "@/protocol";
 import { ChatBubbleLeftRightIcon, EyeIcon } from "@heroicons/react/24/outline";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
-import { useProject, useProjectThreads } from "@/app-server/hooks";
-import { useAppServerStatus } from "@/app-server/queries";
+import { useProject } from "@/app-server/hooks";
 import { EmptyState, ErrorState, LoadingRegion, LoadingState } from "@/components/a-element/common/AsyncState";
 import { DialogFooter } from "@/components/b-control/common/DialogParts";
 import { useNativeModalDialog } from "@/components/b-control/common/useNativeModalDialog";
@@ -30,11 +28,9 @@ import {
   GITHUB_ISSUE_PAGE_SIZE,
   GITHUB_LIST_PAGE_SIZE,
   githubApi,
-  type GitHubIssueDraft,
   type GitHubIssueState,
   type GitHubListSort,
   type GitHubPullRequest,
-  type GitHubRemoteTarget,
 } from "@/platform/github";
 
 type View = "issues" | "pullRequests";
@@ -44,7 +40,6 @@ export function ProjectGitHubPage() {
   const { projectId = "" } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const project = useProject(projectId);
-  const projectThreads = useProjectThreads(projectId);
   const [workspace, setWorkspace] = useState("");
   const [remoteKey, setRemoteKey] = useState("");
   const [view, setView] = useState<View>("issues");
@@ -182,12 +177,6 @@ export function ProjectGitHubPage() {
     },
     onSuccess: (result) => navigate(`/chat/${result.threadId}`),
   });
-  const planIssues = () => {
-    if (!activeWorkspace) return;
-    navigate(`/?projectId=${encodeURIComponent(projectId)}`, {
-      state: { initialMessage: t("planningPrompt"), cwd: activeWorkspace },
-    });
-  };
   const reviewPullRequestWithAgent = (pullRequest: GitHubPullRequest) => {
     if (!activeWorkspace) return;
     navigate(`/?projectId=${encodeURIComponent(projectId)}`, {
@@ -239,10 +228,6 @@ export function ProjectGitHubPage() {
           <div>
             <h2 className="mt-1 text-3xl font-semibold tracking-tight">{t("pageTitle")}</h2>
           </div>
-          <button className="btn btn-outline" disabled={!activeWorkspace} onClick={planIssues} type="button">
-            <PlayIcon aria-hidden="true" className="size-4" />
-            {t("planIssues")}
-          </button>
         </header>
       </div>
 
@@ -335,16 +320,6 @@ export function ProjectGitHubPage() {
       )}
       {activeDiscovery?.state === "connected" && selectedRemote && (
         <>
-          <div className="mt-4 flex justify-end">
-            <IssueDraftBatchDialog
-              key={`${activeWorkspace}:${selectedRemote.remoteName}:${selectedRemote.target.host}/${selectedRemote.target.owner}/${selectedRemote.target.repository}`}
-              workspace={activeWorkspace}
-              remoteName={selectedRemote.remoteName}
-              remoteTarget={selectedRemote.target}
-              threads={projectThreads.data?.data ?? []}
-              t={t}
-            />
-          </div>
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b border-base-300">
             <div className="flex gap-1">
               {(["issues", "pullRequests"] as const).map((tab) => (
@@ -865,264 +840,6 @@ function PullRequestAssociations({
       ))}
       {!issues.data?.length && !threads.data?.length && <span className="text-base-content/50">—</span>}
     </div>
-  );
-}
-
-function IssueDraftBatchDialog({
-  workspace,
-  remoteName,
-  remoteTarget,
-  threads,
-  t,
-}: {
-  workspace: string;
-  remoteName: string;
-  remoteTarget: GitHubRemoteTarget;
-  threads: v2.Thread[];
-  t: TFunction<"github">;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [source, setSource] = useState("");
-  const [validatedSource, setValidatedSource] = useState("");
-  const [allowDuplicates, setAllowDuplicates] = useState(false);
-  const dialogRef = useNativeModalDialog(isOpen);
-  const appServer = useAppServerStatus();
-  const [planningThreadId, setPlanningThreadId] = useState("");
-  const validate = useMutation({
-    mutationFn: (drafts: GitHubIssueDraft[]) =>
-      githubApi.validateIssueDrafts(workspace, remoteName, remoteTarget, drafts),
-  });
-  const create = useMutation({
-    mutationFn: (drafts: GitHubIssueDraft[]) =>
-      githubApi.createIssueDrafts(
-        workspace,
-        remoteName,
-        remoteTarget,
-        drafts,
-        allowDuplicates,
-        planningThreadId && appServer.data?.homeDataDir
-          ? { appServerConnectionId: `local:${appServer.data.homeDataDir}`, threadId: planningThreadId }
-          : undefined,
-      ),
-  });
-  const drafts = useMemo(() => {
-    try {
-      const parsed: unknown = JSON.parse(source);
-      const list = Array.isArray(parsed)
-        ? parsed
-        : parsed && typeof parsed === "object" && "drafts" in parsed
-          ? (parsed as { drafts: unknown }).drafts
-          : null;
-      return Array.isArray(list) && list.every((item) => item !== null && typeof item === "object")
-        ? (list as GitHubIssueDraft[])
-        : null;
-    } catch {
-      return null;
-    }
-  }, [source]);
-
-  function validateDrafts() {
-    if (!drafts?.length) return;
-    setValidatedSource("");
-    validate.mutate(drafts, { onSuccess: () => setValidatedSource(source) });
-  }
-  function createDrafts() {
-    if (drafts?.length && validatedSource === source && validate.data?.valid) create.mutate(drafts);
-  }
-
-  return (
-    <>
-      <button className="btn btn-outline btn-sm" onClick={() => setIsOpen(true)} type="button">
-        {t("reviewIssueDrafts")}
-      </button>
-      {isOpen && (
-        <dialog
-          aria-labelledby="issue-drafts-title"
-          className="modal"
-          ref={dialogRef}
-          onCancel={(event) => {
-            event.preventDefault();
-            setIsOpen(false);
-          }}
-        >
-          <div className="modal-box max-h-[90vh] w-full max-w-3xl overflow-y-auto overscroll-contain">
-            <h2 className="text-lg font-semibold" id="issue-drafts-title">
-              {t("reviewIssueDrafts")}
-            </h2>
-            <p className="mt-1 text-sm text-base-content/70">{t("issueDraftsHelp")}</p>
-            {threads.length > 0 && (
-              <label className="form-control mt-3 max-w-xl">
-                <span className="label-text mb-1">{t("linkPlanningThread")}</span>
-                <select
-                  className="select select-bordered select-sm"
-                  onChange={(event) => setPlanningThreadId(event.target.value)}
-                  value={planningThreadId}
-                >
-                  <option value="">{t("noPlanningThread")}</option>
-                  {threads.map((thread) => (
-                    <option key={thread.id} value={thread.id}>
-                      {thread.preview || thread.id.slice(0, 8)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="form-control mt-4">
-              <span className="label-text mb-1">{t("issueDraftJson")}</span>
-              <textarea
-                aria-invalid={source.length > 0 && !drafts}
-                className="textarea textarea-bordered min-h-60 font-mono text-xs"
-                onChange={(event) => {
-                  setSource(event.target.value);
-                  setValidatedSource("");
-                  setAllowDuplicates(false);
-                  validate.reset();
-                  create.reset();
-                }}
-                placeholder={t("issueDraftJsonPlaceholder")}
-                value={source}
-              />
-            </label>
-            {source && !drafts && (
-              <p className="mt-2 text-sm text-error" role="alert">
-                {t("invalidDraftJson")}
-              </p>
-            )}
-            {drafts && (
-              <section aria-label={t("draftPreview")} className="mt-4">
-                <h3 className="font-medium">{t("draftPreview")}</h3>
-                <ol className="mt-2 list-decimal space-y-2 pl-5">
-                  {drafts.map((draft, index) => (
-                    <li key={draft.draftId ?? index}>
-                      <span className="font-medium">
-                        {typeof draft.title === "string" && draft.title ? draft.title : t("untitledDraft")}
-                      </span>
-                      <p className="whitespace-pre-wrap text-sm text-base-content/70">
-                        {typeof draft.body === "string" ? draft.body : ""}
-                      </p>
-                      <span className="text-xs text-base-content/60">
-                        {Array.isArray(draft.labels)
-                          ? draft.labels.filter((label) => typeof label === "string").join(", ")
-                          : ""}
-                        {draft.parentDraftId ? ` · ${t("parentDraft", { id: draft.parentDraftId })}` : ""}
-                        {Array.isArray(draft.dependsOn) && draft.dependsOn.length
-                          ? ` · ${t("dependsOn", { ids: draft.dependsOn.join(", ") })}`
-                          : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-            {validate.isError && (
-              <p className="mt-3 text-sm text-error" role="alert">
-                {t("requestError", { error: formatErrorMessage(validate.error) })}
-              </p>
-            )}
-            {validate.data && validatedSource === source && (
-              <section className="mt-4 rounded-box bg-base-200 p-3" aria-live="polite">
-                <h3 className="font-medium">{validate.data.valid ? t("draftsValidated") : t("draftsNeedChanges")}</h3>
-                {[...validate.data.errors, ...validate.data.warnings].map((problem, index) => (
-                  <p
-                    className={`mt-1 text-sm ${index < validate.data.errors.length ? "text-error" : "text-warning-content"}`}
-                    key={`${problem.draftId}:${problem.message}`}
-                  >
-                    {problem.draftId ? `${problem.draftId}: ` : ""}
-                    {problem.message}
-                  </p>
-                ))}
-                {validate.data.duplicates.length > 0 && (
-                  <div className="mt-2">
-                    <p className="text-sm font-medium">{t("possibleDuplicates")}</p>
-                    <ul className="list-disc pl-5 text-sm">
-                      {validate.data.duplicates.map((duplicate) => (
-                        <li key={`${duplicate.draftId}:${duplicate.number}`}>
-                          <a
-                            className="link"
-                            href={duplicate.htmlUrl}
-                            onClick={(event) => {
-                              event.preventDefault();
-                              void openBrowserWindow(duplicate.htmlUrl);
-                            }}
-                          >
-                            {duplicate.title} (#{duplicate.number})
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                    <label className="label cursor-pointer justify-start gap-2">
-                      <input
-                        checked={allowDuplicates}
-                        className="checkbox checkbox-sm"
-                        onChange={(event) => setAllowDuplicates(event.target.checked)}
-                        type="checkbox"
-                      />
-                      <span className="label-text">{t("allowDuplicates")}</span>
-                    </label>
-                  </div>
-                )}
-              </section>
-            )}
-            {create.isError && (
-              <p className="mt-3 text-sm text-error" role="alert">
-                {t("requestError", { error: formatErrorMessage(create.error) })}
-              </p>
-            )}
-            {create.data && (
-              <section className="mt-4 rounded-box bg-success/10 p-3" role="status">
-                <p className="font-medium">{t("createdIssues", { count: create.data.created.length })}</p>
-                {create.data.created.map((issue) => (
-                  <p key={issue.draftId}>
-                    <a
-                      className="link"
-                      href={issue.htmlUrl}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        void openBrowserWindow(issue.htmlUrl);
-                      }}
-                    >
-                      #{issue.number} {issue.title}
-                    </a>
-                  </p>
-                ))}
-                {create.data.failure && (
-                  <p className="mt-2 text-error">{t("partialCreateFailure", { error: create.data.failure })}</p>
-                )}
-              </section>
-            )}
-            <div className="modal-action">
-              <button className="btn btn-ghost" onClick={() => setIsOpen(false)} type="button">
-                {t("cancel")}
-              </button>
-              <button
-                className="btn btn-outline"
-                disabled={!drafts?.length || validate.isPending}
-                onClick={validateDrafts}
-                type="button"
-              >
-                {validate.isPending ? t("validatingDrafts") : t("validateDrafts")}
-              </button>
-              <button
-                className="btn btn-primary"
-                disabled={
-                  !validate.data?.valid ||
-                  validatedSource !== source ||
-                  (validate.data.duplicates.length > 0 && !allowDuplicates) ||
-                  create.isPending
-                }
-                onClick={createDrafts}
-                type="button"
-              >
-                {create.isPending ? t("creatingIssues") : t("confirmCreateIssues")}
-              </button>
-            </div>
-          </div>
-          <button aria-label={t("cancel")} className="modal-backdrop" onClick={() => setIsOpen(false)} type="button">
-            {t("cancel")}
-          </button>
-        </dialog>
-      )}
-    </>
   );
 }
 

@@ -11,12 +11,10 @@ import { ProjectGitHubPage } from "./ProjectGitHubPage";
 const hooks = vi.hoisted(() => ({
   useCreateThread: vi.fn(),
   useProject: vi.fn(),
-  useProjectThreads: vi.fn(),
   useUpdateProject: vi.fn(),
   useDeleteProject: vi.fn(),
   useSendMessage: vi.fn(),
   useSkillsList: vi.fn(),
-  useAppServerStatus: vi.fn(),
   openBrowserWindow: vi.fn(),
   githubApi: {
     discover: vi.fn(),
@@ -27,21 +25,17 @@ const hooks = vi.hoisted(() => ({
     pullRequests: vi.fn(),
     pullRequestIssueLinks: vi.fn(),
     objectThreadLinks: vi.fn(),
-    validateIssueDrafts: vi.fn(),
-    createIssueDrafts: vi.fn(),
   },
 }));
 
 vi.mock("@/app-server/hooks", () => ({
   useCreateThread: hooks.useCreateThread,
   useProject: hooks.useProject,
-  useProjectThreads: hooks.useProjectThreads,
   useUpdateProject: hooks.useUpdateProject,
   useDeleteProject: hooks.useDeleteProject,
   useSendMessage: hooks.useSendMessage,
   useSkillsList: hooks.useSkillsList,
 }));
-vi.mock("@/app-server/queries", () => ({ useAppServerStatus: hooks.useAppServerStatus }));
 vi.mock("@/platform/native", () => ({ openBrowserWindow: hooks.openBrowserWindow }));
 vi.mock("@/platform/github", () => ({
   githubApi: hooks.githubApi,
@@ -81,7 +75,6 @@ describe("ProjectGitHubPage", () => {
       isLoading: false,
       isError: false,
     });
-    hooks.useProjectThreads.mockReturnValue({ data: { data: [] } });
     hooks.useUpdateProject.mockReturnValue({ mutate: vi.fn(), isPending: false });
     hooks.useDeleteProject.mockReturnValue({ mutate: vi.fn(), isPending: false });
     hooks.useSkillsList.mockReturnValue({ data: { data: [] } });
@@ -97,7 +90,6 @@ describe("ProjectGitHubPage", () => {
       isPending: false,
       mutateAsync: vi.fn(),
     });
-    hooks.useAppServerStatus.mockReturnValue({ data: { homeDataDir: "/home/test/.ruxex" } });
     hooks.openBrowserWindow.mockReset();
 
     const remoteTarget = { host: "github.com", owner: "acme", repository: "desktop" };
@@ -195,28 +187,6 @@ describe("ProjectGitHubPage", () => {
       },
     });
     hooks.githubApi.pullRequestIssueLinks.mockResolvedValue([]);
-    hooks.githubApi.validateIssueDrafts.mockResolvedValue({
-      repository: { host: "github.com", owner: "acme", name: "desktop" },
-      valid: true,
-      errors: [],
-      warnings: [],
-      duplicates: [],
-      creationOrder: ["draft-1"],
-    });
-    hooks.githubApi.createIssueDrafts.mockResolvedValue({
-      repository: { host: "github.com", owner: "acme", name: "desktop" },
-      created: [
-        {
-          draftId: "draft-1",
-          number: 20,
-          title: "New workspace flow",
-          state: "OPEN",
-          htmlUrl: "https://github.com/acme/desktop/issues/20",
-        },
-      ],
-      remainingDraftIds: [],
-      failure: null,
-    });
   });
 
   afterEach(() => {
@@ -505,31 +475,4 @@ describe("ProjectGitHubPage", () => {
     );
   });
 
-  it("validates issue drafts before creating and reports the created issue", async () => {
-    renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Review Issue drafts" }));
-    fireEvent.change(screen.getByLabelText("Issue draft JSON"), {
-      target: { value: JSON.stringify([{ draftId: "draft-1", title: "New workspace flow", body: "Details" }]) },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Validate drafts" }));
-
-    expect(await screen.findByText("Drafts are ready for review.")).toBeTruthy();
-    expect(hooks.githubApi.validateIssueDrafts).toHaveBeenCalledWith(
-      "/workspace",
-      "origin",
-      { host: "github.com", owner: "acme", repository: "desktop" },
-      [{ draftId: "draft-1", title: "New workspace flow", body: "Details" }],
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Create approved Issues" }));
-
-    expect(await screen.findByText("Created 1 Issue")).toBeTruthy();
-    expect(hooks.githubApi.createIssueDrafts).toHaveBeenCalledWith(
-      "/workspace",
-      "origin",
-      { host: "github.com", owner: "acme", repository: "desktop" },
-      [{ draftId: "draft-1", title: "New workspace flow", body: "Details" }],
-      false,
-      undefined,
-    );
-  });
 });

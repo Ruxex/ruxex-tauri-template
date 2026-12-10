@@ -49,7 +49,6 @@ fn default_skill_modes() -> BTreeMap<String, GoblinDefaultSkillMode> {
         ("office-pdf", GoblinDefaultSkillMode::ForceOn),
         ("office-presentations", GoblinDefaultSkillMode::ForceOn),
         ("office-spreadsheets", GoblinDefaultSkillMode::ForceOn),
-        ("requirements-planning", GoblinDefaultSkillMode::ForceOff),
         ("imagegen", GoblinDefaultSkillMode::ForceOn),
         ("review-agent", GoblinDefaultSkillMode::ForceOn),
         ("skill-creator", GoblinDefaultSkillMode::ForceOff),

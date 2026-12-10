@@ -46,7 +46,6 @@ export const DEFAULT_GOBLIN_SETTINGS: GoblinSettings = {
     "office-pdf": "forceOn",
     "office-presentations": "forceOn",
     "office-spreadsheets": "forceOn",
-    "requirements-planning": "forceOff",
     imagegen: "forceOn",
     "review-agent": "forceOn",
     "skill-creator": "forceOff",

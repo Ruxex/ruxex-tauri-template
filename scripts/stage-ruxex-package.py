@@ -320,8 +320,6 @@ def validate_package(
         "ruxex-resources/browser-tools-licenses/moli/Selenium-NOTICE.txt",
         "ruxex-resources/runtime-manifest.json",
         "ruxex-resources/vendored/skills/RUNTIME.md",
-        "ruxex-resources/vendored/skills/requirements-planning/SKILL.md",
-        "ruxex-resources/vendored/skills/requirements-planning/agents/ruxex.yaml",
         *[
             f"ruxex-resources/vendored/skills/{name}/{relative}"
             for name in ("browser-control", "web-browsing")
@@ -517,14 +515,6 @@ def main() -> None:
     runtime_manifest_path = output / "ruxex-resources/runtime-manifest.json"
     source_skills = Path(__file__).resolve().parents[1] / "plugins/ruxex-artifacts/skills"
     copy_directory(source_skills, output / "ruxex-resources/vendored/skills")
-    github_requirements_skill = (
-        Path(__file__).resolve().parents[1]
-        / "plugins/ruxex-github/skills/requirements-planning"
-    )
-    copy_directory(
-        github_requirements_skill,
-        output / "ruxex-resources/vendored/skills/requirements-planning",
-    )
     browser_skills_source = Path(__file__).resolve().parents[1] / "plugins/ruxex-browser/skills"
     for name in ("browser-control", "web-browsing"):
         copy_directory(

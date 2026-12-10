@@ -67,12 +67,9 @@ Read GitHub state on demand rather than persisting a duplicate status cache in t
 - Keep PR listing and reads host-aware through `gh` and refresh from GitHub on each request.
 - Reject PR creation when the current checkout has uncommitted changes; require an explicit confirmation flag before push/create.
 
-### 6. Requirements-to-Issues support
+### 6. Requirements-to-Issues support (removed)
 
-- Provide a requirements-planning Skill for clarifying scope, inspecting the repository and existing Issues, and drafting a task breakdown.
-- Add backend operations that can validate and create reviewed Issue drafts in a batch.
-- Package the planning Skill with the desktop. It emits structured drafts and performs only read-only repository/Issue research; the Tauri writer checks labels, milestones, duplicates, references, and dependency cycles before requiring explicit confirmation.
-- Keep preview, editing, duplicate warnings, dependency review, and explicit approval in the later GUI.
+- The packaged planning Skill and project-page Issue draft review flow were removed.
 
 ### 7. UI release — last
 
@@ -80,7 +77,6 @@ Read GitHub state on demand rather than persisting a duplicate status cache in t
 - Add Issue search/detail and Start Agent flow.
 - Add branch, Worktree, Issue, and PR details to the thread summary.
 - Add PR creation/status presentation and explicit review/confirmation before writes.
-- Add the requirements planning draft editor and batch creation flow.
 
 ## Deferred scope
 
@@ -101,7 +97,8 @@ Basic check summaries on a PR may be included in the PR status backend. CI log r
 
 ## Progress
 
-- Steps 1–6 backend foundations are in place: per-workspace discovery, versioned repository/object/thread links, local checkout context, Issue list/detail/start, PR list/detail/prepare/create, and a packaged read-only requirements-planning Skill with Issue-draft validation and batch creation APIs. Step 7 adds a project GitHub page with a workspace/repository switcher, Issue search/detail/comments and Agent start, PR state/check/review/mergeability and related links, an Issue draft review/validation/batch-create dialog, and a thread summary with branch, Worktree, Issue/PR links, and reviewed PR preparation/creation. Issue and PR writes pass explicit confirmation; PR push requires a clean checkout. Issue drafts check duplicates, labels, milestones, parent/dependency references, and cycles, then report partial results if a GitHub batch write stops midway. Frontend typecheck, Biome/ESLint, locale catalog check, Rust `cargo check`, and Impeccable detection passed. Automated test suites and visual runtime inspection have not been run.
+- Steps 1–6 backend foundations are in place: per-workspace discovery, versioned repository/object/thread links, local checkout context, Issue list/detail/start, and PR list/detail/prepare/create. Step 7 adds a project GitHub page with a workspace/repository switcher, Issue search/detail/comments and Agent start, PR state/check/review/mergeability and related links, and a thread summary with branch, Worktree, Issue/PR links, and reviewed PR preparation/creation. Issue and PR writes pass explicit confirmation; PR push requires a clean checkout. Frontend typecheck, Biome/ESLint, locale catalog check, Rust `cargo check`, and Impeccable detection passed. Automated test suites and visual runtime inspection have not been run.
+- The requirements-to-Issues Skill and draft review UI described in the original plan were later removed.
 - [x] 1. Workspace, repository, and CLI discovery
 - [x] 2. Repository bindings and association storage
 - [x] 3. Local Git context
