@@ -6,6 +6,8 @@ pub struct Branding {
     pub app_name: String,
     pub assistant_name: String,
     pub window_title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_screen_logo_url: Option<String>,
     #[serde(skip_serializing)]
     pub product_slug: String,
     #[serde(skip_serializing)]
@@ -27,6 +29,7 @@ impl Branding {
             app_name: app_name.into(),
             assistant_name: assistant_name.into(),
             window_title: window_title.into(),
+            start_screen_logo_url: None,
             product_slug: product_slug.into(),
             home_dir_name: home_dir_name.into(),
             home_marker_file: home_marker_file.into(),
@@ -42,6 +45,12 @@ impl Branding {
             ".ruxex_desktop",
             "ruxex-home.json",
         )
+    }
+
+    /// Set the optional logo shown above the start screen greeting.
+    pub fn start_screen_logo_url(mut self, value: impl Into<String>) -> Self {
+        self.start_screen_logo_url = Some(value.into());
+        self
     }
 }
 

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ExclamationTriangleIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import defaultAppIconUrl from "../../../../src-tauri/icons/icon.png";
 import { useBranding } from "@/app/branding-context";
 import { useGoblinSettings } from "@/app/goblin-mode";
 import { formatErrorMessage } from "@/app/error-message";
@@ -380,7 +381,7 @@ function NewChatComposerContent({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="flex flex-1 items-center justify-center px-4 pb-8">
+      <div className="flex flex-1 flex-col items-center justify-center px-4 pb-8 text-center">
         {loginRequired ? (
           <div className="alert alert-warning w-fit max-w-xl items-center gap-4 px-6 py-5 shadow-sm" role="status">
             <ExclamationTriangleIcon aria-hidden="true" className="size-9 shrink-0" />
@@ -392,9 +393,22 @@ function NewChatComposerContent({
             </div>
           </div>
         ) : (
-          <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
-          </h1>
+          <>
+            <img
+              alt={branding?.appName ?? "Ruxex"}
+              className="mb-5 size-16 object-contain"
+              height={64}
+              src={branding?.startScreenLogoUrl || defaultAppIconUrl}
+              width={64}
+            />
+            <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+              {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
+            </h1>
+            <aside aria-label={t("tipsLabel")} className="mt-5 space-y-1 text-sm text-base-content/65">
+              <p>{t("startScreenSlashTip")}</p>
+              <p>{t("startScreenMentionTip")}</p>
+            </aside>
+          </>
         )}
       </div>
       <div className="mx-auto w-full max-w-3xl">

@@ -119,6 +119,12 @@ impl DesktopConfigBuilder {
         self
     }
 
+    /// Set the optional logo shown above the start screen greeting.
+    pub fn start_screen_logo_url(mut self, value: impl Into<String>) -> Self {
+        self.branding = self.branding.start_screen_logo_url(value);
+        self
+    }
+
     /// Set the stable product slug used by the App Server identity.
     pub fn product_slug(mut self, value: impl Into<String>) -> Self {
         self.branding.product_slug = value.into();

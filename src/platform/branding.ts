@@ -4,6 +4,7 @@ export type Branding = {
   appName: string;
   assistantName: string;
   windowTitle: string;
+  startScreenLogoUrl?: string;
 };
 
 let brandingRequest: Promise<Branding> | null = null;
