@@ -95,5 +95,18 @@
   "terminalTab": "— {{directory}}",
   "openChat": "Apri chat: {{name}}",
   "loadRunsError": "Impossibile caricare le esecuzioni recenti: {{error}}",
-  "installedCount": "installato ({{count}})"
+  "installedCount": "installato ({{count}})",
+  "workspaceExplorer": "Esplora area di lavoro",
+  "workspaceExplorerTab": "Esplora — {{directory}}",
+  "loadingDirectory": "Caricamento cartella…",
+  "emptyDirectory": "Questa cartella è vuota.",
+  "failedToReadDirectory": "Impossibile leggere questa cartella.",
+  "retryDirectoryRead": "Riprova",
+  "filePreview": "Anteprima file",
+  "loadingPreview": "Caricamento dell’anteprima…",
+  "filePreviewFailed": "Impossibile caricare questo file.",
+  "unsupportedPreview": "L’anteprima è disponibile per file di testo e immagini.",
+  "previewFileTooLarge": "Il file è troppo grande per l’anteprima (massimo 2 MB).",
+  "retryPreview": "Riprova anteprima",
+  "refreshExplorer": "Aggiorna esplora file"
 }

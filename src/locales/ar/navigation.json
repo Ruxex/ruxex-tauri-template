@@ -95,5 +95,18 @@
   "terminalTab": "- {{directory}}",
   "openChat": "فتح الدردشة: {{name}}",
   "loadRunsError": "غير قادر على تحميل عمليات التشغيل الأخيرة: {{error}}",
-  "installedCount": "تم تثبيته ({{count}}) المطور"
+  "installedCount": "تم تثبيته ({{count}}) المطور",
+  "workspaceExplorer": "مستكشف مساحة العمل",
+  "workspaceExplorerTab": "المستكشف — {{directory}}",
+  "loadingDirectory": "جارٍ تحميل المجلد…",
+  "emptyDirectory": "هذا المجلد فارغ.",
+  "failedToReadDirectory": "تعذرت قراءة هذا المجلد.",
+  "retryDirectoryRead": "إعادة المحاولة",
+  "filePreview": "معاينة الملف",
+  "loadingPreview": "جارٍ تحميل المعاينة…",
+  "filePreviewFailed": "تعذّر تحميل هذا الملف.",
+  "unsupportedPreview": "تتوفر المعاينة للملفات النصية والصور.",
+  "previewFileTooLarge": "الملف كبير جدًا للمعاينة (الحد الأقصى ٢ ميغابايت).",
+  "retryPreview": "إعادة المحاولة",
+  "refreshExplorer": "تحديث المستكشف"
 }

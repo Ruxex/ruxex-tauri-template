@@ -214,5 +214,6 @@
     "usageLimited": "الاستخدام محدود",
     "budgetLimited": "الميزانية محدودة"
   },
-  "removeTheAttachmentToAnswerThisRequest": "أزل جميع المرفقات للرد على هذا الطلب."
+  "removeTheAttachmentToAnswerThisRequest": "أزل جميع المرفقات للرد على هذا الطلب.",
+  "openExplorer": "فتح المستكشف"
 }

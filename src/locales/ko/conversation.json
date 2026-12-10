@@ -214,5 +214,6 @@
     "usageLimited": "사용 제한",
     "budgetLimited": "예산 제한"
   },
-  "removeTheAttachmentToAnswerThisRequest": "이 요청에 답하려면 모든 첨부 파일을 제거하세요."
+  "removeTheAttachmentToAnswerThisRequest": "이 요청에 답하려면 모든 첨부 파일을 제거하세요.",
+  "openExplorer": "탐색기 열기"
 }

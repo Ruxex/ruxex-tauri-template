@@ -214,5 +214,6 @@
     "usageLimited": "Penggunaan terbatas",
     "budgetLimited": "Anggaran terbatas"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Hapus semua lampiran untuk menjawab permintaan ini."
+  "removeTheAttachmentToAnswerThisRequest": "Hapus semua lampiran untuk menjawab permintaan ini.",
+  "openExplorer": "Buka penjelajah"
 }

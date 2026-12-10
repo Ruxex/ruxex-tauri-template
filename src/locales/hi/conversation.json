@@ -214,5 +214,6 @@
     "usageLimited": "उपयोग सीमित",
     "budgetLimited": "बजट सीमित"
   },
-  "removeTheAttachmentToAnswerThisRequest": "इस अनुरोध का उत्तर देने के लिए सभी संलग्न फ़ाइलें हटाएँ।"
+  "removeTheAttachmentToAnswerThisRequest": "इस अनुरोध का उत्तर देने के लिए सभी संलग्न फ़ाइलें हटाएँ।",
+  "openExplorer": "एक्सप्लोरर खोलें"
 }

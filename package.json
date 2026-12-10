@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
+    "@iconify-icons/vscode-icons": "^2.0.32",
+    "@iconify/react": "^6.0.5",
     "@milkdown/crepe": "^7.23.0",
     "@milkdown/kit": "^7.23.0",
     "@milkdown/react": "^7.23.0",
@@ -45,6 +47,7 @@
     "jszip": "3.10.2",
     "pdf-lib": "^1.17.1",
     "react": "^19.1.0",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^18.0.1",
     "react-resizable-panels": "^4.21.0",

@@ -214,5 +214,6 @@
     "usageLimited": "Kullanımı sınırlı",
     "budgetLimited": "Bütçe sınırlı"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Bu isteği yanıtlamak için tüm ekleri kaldırın."
+  "removeTheAttachmentToAnswerThisRequest": "Bu isteği yanıtlamak için tüm ekleri kaldırın.",
+  "openExplorer": "Gezgini aç"
 }

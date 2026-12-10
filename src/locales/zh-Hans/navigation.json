@@ -95,5 +95,18 @@
   "terminalTab": "终端 — {{directory}}",
   "openChat": "打开聊天：{{name}}",
   "loadRunsError": "无法加载最近的运行：{{error}} 已安装",
-  "installedCount": "({{count}})"
+  "installedCount": "({{count}})",
+  "workspaceExplorer": "工作区资源管理器",
+  "workspaceExplorerTab": "资源管理器 — {{directory}}",
+  "loadingDirectory": "正在加载文件夹…",
+  "emptyDirectory": "此文件夹为空。",
+  "failedToReadDirectory": "无法读取此文件夹。",
+  "retryDirectoryRead": "重试",
+  "filePreview": "文件预览",
+  "loadingPreview": "正在加载预览…",
+  "filePreviewFailed": "无法加载此文件。",
+  "unsupportedPreview": "仅支持预览文本文件和图片。",
+  "previewFileTooLarge": "文件过大，无法预览（最大 2 MB）。",
+  "retryPreview": "重试预览",
+  "refreshExplorer": "刷新资源管理器"
 }

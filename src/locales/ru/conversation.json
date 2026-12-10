@@ -214,5 +214,6 @@
     "usageLimited": "Использование ограничено",
     "budgetLimited": "Бюджет ограничен"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Удалите все вложения, чтобы ответить на этот запрос."
+  "removeTheAttachmentToAnswerThisRequest": "Удалите все вложения, чтобы ответить на этот запрос.",
+  "openExplorer": "Открыть обозреватель"
 }

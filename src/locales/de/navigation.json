@@ -95,5 +95,18 @@
   "terminalTab": "-Terminal – {{directory}}",
   "openChat": "Offener Chat: {{name}}",
   "loadRunsError": "Aktuelle Ausführungen können nicht geladen werden: {{error}}",
-  "installedCount": "Installiert ({{count}})"
+  "installedCount": "Installiert ({{count}})",
+  "workspaceExplorer": "Arbeitsbereich-Explorer",
+  "workspaceExplorerTab": "Explorer — {{directory}}",
+  "loadingDirectory": "Ordner wird geladen…",
+  "emptyDirectory": "Dieser Ordner ist leer.",
+  "failedToReadDirectory": "Dieser Ordner konnte nicht gelesen werden.",
+  "retryDirectoryRead": "Erneut versuchen",
+  "filePreview": "Dateivorschau",
+  "loadingPreview": "Vorschau wird geladen…",
+  "filePreviewFailed": "Diese Datei konnte nicht geladen werden.",
+  "unsupportedPreview": "Die Vorschau ist für Text- und Bilddateien verfügbar.",
+  "previewFileTooLarge": "Diese Datei ist zu groß für eine Vorschau (max. 2 MB).",
+  "retryPreview": "Erneut versuchen",
+  "refreshExplorer": "Explorer aktualisieren"
 }

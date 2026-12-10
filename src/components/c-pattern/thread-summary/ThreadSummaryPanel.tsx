@@ -4,6 +4,7 @@ import {
   CodeBracketIcon,
   CommandLineIcon,
   ExclamationCircleIcon,
+  FolderIcon,
   FolderOpenIcon,
   PauseIcon,
 } from "@heroicons/react/16/solid";
@@ -27,6 +28,7 @@ type ThreadSummaryPanelProps = {
   subagents?: SubagentRow[];
   onReviewGitDiff?: () => void;
   onOpenTerminal?: () => void;
+  onOpenExplorer?: () => void;
   onOpenWorkspace?: () => void;
   onOpenEditor?: () => Promise<void>;
   onOpenSubagent?: (target: { threadId: string; label: string }) => void;
@@ -43,6 +45,7 @@ export function ThreadSummaryPanel({
   subagents = [],
   onReviewGitDiff,
   onOpenTerminal,
+  onOpenExplorer,
   onOpenWorkspace,
   onOpenEditor,
   onOpenSubagent,
@@ -139,14 +142,24 @@ export function ThreadSummaryPanel({
             </div>
             <TokenUsageSection usage={tokenUsage} />
             {subagents.length > 0 && <SubagentsSummary onOpenSubagent={onOpenSubagent} rows={subagents} />}
-            {(onOpenTerminal || onOpenWorkspace || onOpenEditor) && (
+            {(onOpenTerminal || onOpenExplorer || onOpenWorkspace || onOpenEditor) && (
               <section
                 aria-label={t("workspaceActions")}
-                className="mt-5 grid grid-cols-3 gap-1 border-t border-base-300 pt-3"
+                className={`mt-5 grid gap-1 border-t border-base-300 pt-3 ${onOpenExplorer ? "grid-cols-4" : "grid-cols-3"}`}
               >
                 {onOpenTerminal && (
                   <ThreadSummaryActionButton label={t("openTerminal")} tooltipAlign="left" onClick={onOpenTerminal}>
                     <CommandLineIcon aria-hidden="true" className="size-4" />
+                  </ThreadSummaryActionButton>
+                )}
+                {onOpenExplorer && (
+                  <ThreadSummaryActionButton
+                    disabled={!workspacePath}
+                    label={t("openExplorer")}
+                    tooltipAlign="center"
+                    onClick={onOpenExplorer}
+                  >
+                    <FolderIcon aria-hidden="true" className="size-4" />
                   </ThreadSummaryActionButton>
                 )}
                 {onOpenWorkspace && (
@@ -185,11 +198,13 @@ function ThreadSummaryActionButton({
   label,
   onClick,
   tooltipAlign,
+  disabled = false,
 }: {
   children: ReactNode;
   label: string;
   onClick: () => void;
   tooltipAlign: "left" | "center" | "right";
+  disabled?: boolean;
 }) {
   const tooltipPosition = {
     left: "left-0",
@@ -199,7 +214,14 @@ function ThreadSummaryActionButton({
 
   return (
     <span className="group relative flex justify-center">
-      <button aria-label={label} className="btn btn-ghost btn-sm btn-square" onClick={onClick} type="button">
+      <button
+        aria-label={label}
+        className="btn btn-ghost btn-sm btn-square"
+        disabled={disabled}
+        onClick={onClick}
+        title={label}
+        type="button"
+      >
         {children}
       </button>
       <span

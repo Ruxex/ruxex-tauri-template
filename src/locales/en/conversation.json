@@ -139,6 +139,7 @@
   "codeChanges": "Code changes",
   "terminal": "Terminal",
   "openTerminal": "Open terminal",
+  "openExplorer": "Open explorer",
   "workspaceActions": "Workspace actions",
   "openFolder": "Open folder",
   "openInEditor": "Open in editor",

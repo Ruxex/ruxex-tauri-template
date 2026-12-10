@@ -214,5 +214,6 @@
     "usageLimited": "使用限制",
     "budgetLimited": "預算有限"
   },
-  "removeTheAttachmentToAnswerThisRequest": "請移除所有附件以回覆此請求。"
+  "removeTheAttachmentToAnswerThisRequest": "請移除所有附件以回覆此請求。",
+  "openExplorer": "開啟檔案總管"
 }

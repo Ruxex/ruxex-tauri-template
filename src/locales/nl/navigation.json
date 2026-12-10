@@ -95,5 +95,18 @@
   "terminalTab": "-terminal — {{directory}}",
   "openChat": "Chat openen: {{name}}",
   "loadRunsError": "Kan recente runs niet laden: {{error}}",
-  "installedCount": "Geïnstalleerd ({{count}})"
+  "installedCount": "Geïnstalleerd ({{count}})",
+  "workspaceExplorer": "Werkruimteverkenner",
+  "workspaceExplorerTab": "Verkenner — {{directory}}",
+  "loadingDirectory": "Map laden…",
+  "emptyDirectory": "Deze map is leeg.",
+  "failedToReadDirectory": "Deze map kon niet worden gelezen.",
+  "retryDirectoryRead": "Opnieuw proberen",
+  "filePreview": "Bestandsvoorbeeld",
+  "loadingPreview": "Voorbeeld laden…",
+  "filePreviewFailed": "Dit bestand kan niet worden geladen.",
+  "unsupportedPreview": "Voorbeelden zijn beschikbaar voor tekst- en afbeeldingsbestanden.",
+  "previewFileTooLarge": "Dit bestand is te groot voor een voorbeeld (max. 2 MB).",
+  "retryPreview": "Opnieuw proberen",
+  "refreshExplorer": "Verkenner vernieuwen"
 }

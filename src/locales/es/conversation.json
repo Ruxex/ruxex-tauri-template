@@ -214,5 +214,6 @@
     "usageLimited": "Uso limitado",
     "budgetLimited": "Presupuesto limitado"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Elimine todos los archivos adjuntos para responder a esta solicitud."
+  "removeTheAttachmentToAnswerThisRequest": "Elimine todos los archivos adjuntos para responder a esta solicitud.",
+  "openExplorer": "Abrir explorador"
 }

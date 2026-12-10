@@ -37,11 +37,13 @@ export function ConversationWorkspace({
   threadId,
   onOpenThreadDiff,
   onOpenThreadTerminal,
+  onOpenThreadExplorer,
   onOpenSubagent,
 }: {
   threadId: string;
   onOpenThreadDiff?: (target: { threadId: string; workspace: string; selectedPath?: string }) => void;
   onOpenThreadTerminal?: (target: { threadId: string; cwd: string | null }) => void;
+  onOpenThreadExplorer?: (target: { threadId: string; workspace: string }) => void;
   onOpenSubagent?: (target: { threadId: string; label: string }) => void;
 }) {
   const { t } = useTranslation("conversation");
@@ -371,6 +373,9 @@ export function ConversationWorkspace({
               cwd: workspacePath ?? null,
             })
           }
+          onOpenExplorer={() => {
+            if (workspacePath) onOpenThreadExplorer?.({ threadId, workspace: workspacePath });
+          }}
           onOpenSubagent={onOpenSubagent}
           onOpenWorkspace={integrations.openFolder}
           onOpenEditor={integrations.openEditor}

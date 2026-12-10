@@ -39,7 +39,19 @@ const subagents = ["Atlas", "Beacon", "Cipher", "Delta", "Echo", "Fable", "Grove
 );
 
 export const Loaded: Story = () => (
-  <ThreadSummaryPanel tokenUsage={tokenUsage} gitDiff={{ added: 42, deleted: 18, files: 2 }} subagents={subagents} />
+  <div className="@container/chat -ml-[20rem] grid w-[80rem] grid-cols-[minmax(0,1fr)_18rem]">
+    <ThreadSummaryPanel
+      tokenUsage={tokenUsage}
+      gitDiff={{ added: 42, deleted: 18, files: 2 }}
+      subagents={subagents}
+      onOpenTerminal={() => {}}
+      onOpenExplorer={() => {}}
+      onOpenWorkspace={() => {}}
+      onOpenEditor={async () => {}}
+      workspacePath="/workspace/ruxex"
+      threadId="thread-1"
+    />
+  </div>
 );
 
 export const GitOnly: Story = () => (

@@ -95,5 +95,18 @@
   "terminalTab": "終端機 — {{directory}}",
   "openChat": "開啟聊天：{{name}}",
   "loadRunsError": "無法載入最近的運作：{{error}} 已安裝",
-  "installedCount": "({{count}})"
+  "installedCount": "({{count}})",
+  "workspaceExplorer": "工作區檔案總管",
+  "workspaceExplorerTab": "檔案總管 — {{directory}}",
+  "loadingDirectory": "正在載入資料夾…",
+  "emptyDirectory": "此資料夾是空的。",
+  "failedToReadDirectory": "無法讀取此資料夾。",
+  "retryDirectoryRead": "重試",
+  "filePreview": "檔案預覽",
+  "loadingPreview": "正在載入預覽…",
+  "filePreviewFailed": "無法載入此檔案。",
+  "unsupportedPreview": "僅支援預覽文字檔案和圖片。",
+  "previewFileTooLarge": "檔案過大，無法預覽（上限 2 MB）。",
+  "retryPreview": "重試預覽",
+  "refreshExplorer": "重新整理檔案總管"
 }

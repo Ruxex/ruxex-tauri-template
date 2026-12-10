@@ -95,5 +95,18 @@
   "terminalTab": "— {{directory}}",
   "openChat": "Buka obrolan: {{name}}",
   "loadRunsError": "Tidak dapat memuat proses terkini: {{error}}",
-  "installedCount": "Terpasang ({{count}}) Pengembang"
+  "installedCount": "Terpasang ({{count}}) Pengembang",
+  "workspaceExplorer": "Penjelajah ruang kerja",
+  "workspaceExplorerTab": "Penjelajah — {{directory}}",
+  "loadingDirectory": "Memuat folder…",
+  "emptyDirectory": "Folder ini kosong.",
+  "failedToReadDirectory": "Folder ini tidak dapat dibaca.",
+  "retryDirectoryRead": "Coba lagi",
+  "filePreview": "Pratinjau file",
+  "loadingPreview": "Memuat pratinjau…",
+  "filePreviewFailed": "File ini tidak dapat dimuat.",
+  "unsupportedPreview": "Pratinjau tersedia untuk file teks dan gambar.",
+  "previewFileTooLarge": "File ini terlalu besar untuk dipratinjau (maks. 2 MB).",
+  "retryPreview": "Coba lagi",
+  "refreshExplorer": "Segarkan penjelajah"
 }

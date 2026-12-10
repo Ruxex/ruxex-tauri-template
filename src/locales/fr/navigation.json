@@ -95,5 +95,18 @@
   "terminalTab": "— {{directory}}",
   "openChat": "Ouvrir le chat : {{name}}",
   "loadRunsError": "Impossible de charger les exécutions récentes : {{error}}",
-  "installedCount": "installé ({{count}})"
+  "installedCount": "installé ({{count}})",
+  "workspaceExplorer": "Explorateur de l’espace de travail",
+  "workspaceExplorerTab": "Explorateur — {{directory}}",
+  "loadingDirectory": "Chargement du dossier…",
+  "emptyDirectory": "Ce dossier est vide.",
+  "failedToReadDirectory": "Impossible de lire ce dossier.",
+  "retryDirectoryRead": "Réessayer",
+  "filePreview": "Aperçu du fichier",
+  "loadingPreview": "Chargement de l’aperçu…",
+  "filePreviewFailed": "Impossible de charger ce fichier.",
+  "unsupportedPreview": "L’aperçu est disponible pour les fichiers texte et les images.",
+  "previewFileTooLarge": "Ce fichier est trop volumineux pour être prévisualisé (2 Mo max.).",
+  "retryPreview": "Réessayer l’aperçu",
+  "refreshExplorer": "Actualiser l’explorateur"
 }

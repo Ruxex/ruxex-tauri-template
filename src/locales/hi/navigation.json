@@ -95,5 +95,18 @@
   "terminalTab": "टर्मिनल - {{directory}}",
   "openChat": "चैट खोलें: {{name}}",
   "loadRunsError": "हाल के रन लोड करने में असमर्थ: {{error}}",
-  "installedCount": "स्थापित ({{count}})"
+  "installedCount": "स्थापित ({{count}})",
+  "workspaceExplorer": "कार्यक्षेत्र एक्सप्लोरर",
+  "workspaceExplorerTab": "एक्सप्लोरर — {{directory}}",
+  "loadingDirectory": "फ़ोल्डर लोड हो रहा है…",
+  "emptyDirectory": "यह फ़ोल्डर खाली है।",
+  "failedToReadDirectory": "यह फ़ोल्डर पढ़ा नहीं जा सका।",
+  "retryDirectoryRead": "फिर से प्रयास करें",
+  "filePreview": "फ़ाइल का पूर्वावलोकन",
+  "loadingPreview": "पूर्वावलोकन लोड हो रहा है…",
+  "filePreviewFailed": "यह फ़ाइल लोड नहीं हो सकी।",
+  "unsupportedPreview": "पूर्वावलोकन टेक्स्ट और इमेज फ़ाइलों के लिए उपलब्ध है।",
+  "previewFileTooLarge": "पूर्वावलोकन के लिए यह फ़ाइल बहुत बड़ी है (अधिकतम 2 MB)।",
+  "retryPreview": "पूर्वावलोकन फिर से आज़माएँ",
+  "refreshExplorer": "एक्सप्लोरर रीफ़्रेश करें"
 }

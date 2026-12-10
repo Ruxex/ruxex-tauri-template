@@ -214,5 +214,6 @@
     "usageLimited": "Utilisation limitée",
     "budgetLimited": "Budget limité"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Supprimez toutes les pièces jointes pour répondre à cette demande."
+  "removeTheAttachmentToAnswerThisRequest": "Supprimez toutes les pièces jointes pour répondre à cette demande.",
+  "openExplorer": "Ouvrir l’explorateur"
 }

@@ -95,5 +95,18 @@
   "terminalTab": "- {{directory}}",
   "openChat": "Bate-papo aberto: {{name}}",
   "loadRunsError": "Não é possível carregar execuções recentes: {{error}}",
-  "installedCount": "instalado ({{count}})"
+  "installedCount": "instalado ({{count}})",
+  "workspaceExplorer": "Explorador do espaço de trabalho",
+  "workspaceExplorerTab": "Explorador — {{directory}}",
+  "loadingDirectory": "Carregando pasta…",
+  "emptyDirectory": "Esta pasta está vazia.",
+  "failedToReadDirectory": "Não foi possível ler esta pasta.",
+  "retryDirectoryRead": "Tentar novamente",
+  "filePreview": "Visualização do arquivo",
+  "loadingPreview": "Carregando visualização…",
+  "filePreviewFailed": "Não foi possível carregar este arquivo.",
+  "unsupportedPreview": "A visualização está disponível para arquivos de texto e imagens.",
+  "previewFileTooLarge": "Este arquivo é grande demais para visualizar (máximo de 2 MB).",
+  "retryPreview": "Tentar novamente",
+  "refreshExplorer": "Atualizar explorador"
 }

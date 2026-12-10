@@ -95,5 +95,18 @@
   "terminalTab": "— {{directory}}",
   "openChat": "Abrir chat: {{name}}",
   "loadRunsError": "No se pueden cargar ejecuciones recientes: {{error}}",
-  "installedCount": "Instalado ({{count}})"
+  "installedCount": "Instalado ({{count}})",
+  "workspaceExplorer": "Explorador del espacio de trabajo",
+  "workspaceExplorerTab": "Explorador — {{directory}}",
+  "loadingDirectory": "Cargando carpeta…",
+  "emptyDirectory": "Esta carpeta está vacía.",
+  "failedToReadDirectory": "No se pudo leer esta carpeta.",
+  "retryDirectoryRead": "Reintentar",
+  "filePreview": "Vista previa del archivo",
+  "loadingPreview": "Cargando vista previa…",
+  "filePreviewFailed": "No se pudo cargar este archivo.",
+  "unsupportedPreview": "La vista previa está disponible para archivos de texto e imágenes.",
+  "previewFileTooLarge": "El archivo es demasiado grande para previsualizarlo (máximo 2 MB).",
+  "retryPreview": "Reintentar vista previa",
+  "refreshExplorer": "Actualizar explorador"
 }

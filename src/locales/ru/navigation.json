@@ -95,5 +95,18 @@
   "terminalTab": "— {{directory}}",
   "openChat": "Открыть чат: {{name}}",
   "loadRunsError": "Невозможно загрузить последние прогоны: {{error}}",
-  "installedCount": "Установлен ({{count}})"
+  "installedCount": "Установлен ({{count}})",
+  "workspaceExplorer": "Обозреватель рабочей области",
+  "workspaceExplorerTab": "Обозреватель — {{directory}}",
+  "loadingDirectory": "Загрузка папки…",
+  "emptyDirectory": "Папка пуста.",
+  "failedToReadDirectory": "Не удалось прочитать эту папку.",
+  "retryDirectoryRead": "Повторить",
+  "filePreview": "Предпросмотр файла",
+  "loadingPreview": "Загрузка предпросмотра…",
+  "filePreviewFailed": "Не удалось загрузить этот файл.",
+  "unsupportedPreview": "Предпросмотр доступен для текстовых файлов и изображений.",
+  "previewFileTooLarge": "Файл слишком велик для предпросмотра (не более 2 МБ).",
+  "retryPreview": "Повторить",
+  "refreshExplorer": "Обновить обозреватель"
 }

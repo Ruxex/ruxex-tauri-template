@@ -139,6 +139,7 @@
   "codeChanges": "コードの変更",
   "terminal": "ターミナル",
   "openTerminal": "ターミナルを開く",
+  "openExplorer": "エクスプローラを開く",
   "workspaceActions": "ワークスペースの操作",
   "openFolder": "フォルダを開く",
   "openInEditor": "エディタで開く",

@@ -10,6 +10,7 @@ export function ThreadPage() {
     <ConversationWorkspace
       onOpenThreadDiff={outletContext?.openThreadDiff}
       onOpenThreadTerminal={outletContext?.openThreadTerminal}
+      onOpenThreadExplorer={outletContext?.openThreadExplorer}
       onOpenSubagent={outletContext?.openSubagentChat}
       threadId={threadId}
     />

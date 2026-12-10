@@ -16,6 +16,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { GitDiffReviewPane, type GitDiffReviewTarget } from "@/components/c-pattern/git-diff/GitDiffReviewPane";
 import { TerminalPane } from "@/components/c-pattern/terminal/TerminalPane";
 import { SubagentConversationPane } from "@/components/c-pattern/thread-summary/SubagentConversationPane";
+import { WorkspaceExplorerPane } from "@/components/c-pattern/workspace-explorer/WorkspaceExplorerPane";
 import { type SidebarPanel, sidebarPanelForPath } from "@/components/c-pattern/sidebar/navigation";
 import { ProjectSidebar } from "@/components/c-pattern/sidebar/ProjectSidebar";
 import {
@@ -73,6 +74,12 @@ type RightPaneTab =
       ownerThreadId: string;
       threadId: string;
       label: string;
+    }
+  | {
+      id: string;
+      kind: "workspace-explorer";
+      ownerThreadId: string;
+      workspace: string;
     };
 
 function gitDiffTabId(target: GitDiffReviewTarget) {
@@ -89,16 +96,27 @@ function terminalTabLabel(cwd: string | null) {
   return i18n.t("navigation:terminalTab", { directory: workingDirectory });
 }
 
+function explorerTabId(threadId: string, workspace: string) {
+  return `workspace-explorer:${encodeURIComponent(threadId)}:${encodeURIComponent(workspace)}`;
+}
+
+function explorerTabLabel(workspace: string) {
+  const directory = workspace.split(/[\\/]/).filter(Boolean).at(-1) || workspace;
+  return i18n.t("navigation:workspaceExplorerTab", { directory });
+}
+
 type AppLayoutProps = {
   renderGitDiffPane?: (target: GitDiffReviewTarget) => ReactNode;
   renderTerminalPane?: (tab: { id: string; cwd: string | null }) => ReactNode;
   renderSubagentPane?: (tab: { threadId: string }) => ReactNode;
+  renderWorkspaceExplorerPane?: (tab: { workspace: string }) => ReactNode;
 };
 
 export function AppLayout({
   renderGitDiffPane = (target) => <GitDiffReviewPane isOpen target={target} />,
   renderTerminalPane = (tab) => <TerminalPane tabId={tab.id} cwd={tab.cwd} />,
   renderSubagentPane = (tab) => <SubagentConversationPane threadId={tab.threadId} />,
+  renderWorkspaceExplorerPane = (tab) => <WorkspaceExplorerPane workspace={tab.workspace} />,
 }: AppLayoutProps = {}) {
   const { t } = useTranslation("navigation");
   const location = useLocation();
@@ -190,6 +208,29 @@ export function AppLayout({
       const id = `terminal-tab-${crypto.randomUUID()}`;
       setTerminalTabs((tabs) => [...tabs, { id, kind: "terminal", cwd }]);
       setActiveTerminalTabId(id);
+      if (!rightPaneOpen) rightPaneRef.current?.resize("40%");
+      setRightPaneOpen(true);
+    },
+    [rightPaneOpen, rightPaneRef],
+  );
+
+  const openThreadExplorer = useCallback(
+    ({ threadId: ownerThreadId, workspace }: { threadId: string; workspace: string }) => {
+      const id = explorerTabId(ownerThreadId, workspace);
+      setChatTabsByThread((tabsByThread) => {
+        const tabs = tabsByThread[ownerThreadId] ?? [];
+        return tabs.some((tab) => tab.id === id)
+          ? tabsByThread
+          : {
+              ...tabsByThread,
+              [ownerThreadId]: [
+                ...tabs,
+                { id, kind: "workspace-explorer", ownerThreadId, workspace },
+              ],
+            };
+      });
+      setActiveChatTabIds((active) => ({ ...active, [ownerThreadId]: id }));
+      setActiveTerminalTabId(null);
       if (!rightPaneOpen) rightPaneRef.current?.resize("40%");
       setRightPaneOpen(true);
     },
@@ -419,6 +460,7 @@ export function AppLayout({
                   {
                     openThreadDiff,
                     openThreadTerminal,
+                    openThreadExplorer,
                     openSubagentChat,
                   } satisfies AppOutletContext
                 }
@@ -478,6 +520,8 @@ export function AppLayout({
                           ? gitDiffTabLabel(tab.target)
                           : tab.kind === "terminal"
                             ? terminalTabLabel(tab.cwd)
+                            : tab.kind === "workspace-explorer"
+                              ? explorerTabLabel(tab.workspace)
                             : tab.label;
                       const selected = tab.id === activeRightPaneTabId;
                       return (
@@ -581,6 +625,9 @@ export function AppLayout({
                         {selected && tab.kind === "git-diff" && renderGitDiffPane(tab.target)}
                         {selected && tab.kind === "terminal" && renderTerminalPane(tab)}
                         {selected && tab.kind === "subagent-chat" && renderSubagentPane(tab)}
+                        {selected &&
+                          tab.kind === "workspace-explorer" &&
+                          renderWorkspaceExplorerPane({ workspace: tab.workspace })}
                       </div>
                     );
                   })

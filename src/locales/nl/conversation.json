@@ -214,5 +214,6 @@
     "usageLimited": "Gebruik beperkt",
     "budgetLimited": "Budget beperkt"
   },
-  "removeTheAttachmentToAnswerThisRequest": "Verwijder alle bijlagen om op dit verzoek te antwoorden."
+  "removeTheAttachmentToAnswerThisRequest": "Verwijder alle bijlagen om op dit verzoek te antwoorden.",
+  "openExplorer": "Verkenner openen"
 }

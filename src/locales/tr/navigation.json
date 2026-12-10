@@ -95,5 +95,18 @@
   "terminalTab": "Terminali — {{directory}}",
   "openChat": "Sohbeti aç: {{name}}",
   "loadRunsError": "Son çalıştırmalar yüklenemiyor: {{error}}",
-  "installedCount": "Kurulu ({{count}})"
+  "installedCount": "Kurulu ({{count}})",
+  "workspaceExplorer": "Çalışma alanı gezgini",
+  "workspaceExplorerTab": "Gezgin — {{directory}}",
+  "loadingDirectory": "Klasör yükleniyor…",
+  "emptyDirectory": "Bu klasör boş.",
+  "failedToReadDirectory": "Bu klasör okunamadı.",
+  "retryDirectoryRead": "Yeniden dene",
+  "filePreview": "Dosya önizlemesi",
+  "loadingPreview": "Önizleme yükleniyor…",
+  "filePreviewFailed": "Bu dosya yüklenemedi.",
+  "unsupportedPreview": "Önizleme metin ve resim dosyaları için kullanılabilir.",
+  "previewFileTooLarge": "Bu dosya önizleme için çok büyük (en fazla 2 MB).",
+  "retryPreview": "Yeniden dene",
+  "refreshExplorer": "Gezgini yenile"
 }
