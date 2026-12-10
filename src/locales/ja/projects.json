@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}}の色: {{color}}",
   "colorOptions": "{{entity}}の色の候補",
   "entityPreview": "{{entity}}のプレビュー",
+  "randomizeMetadata": "おまかせで選ぶ",
   "deleteProjectTitle": "プロジェクトを削除しますか？",
   "closeCreateProjectDialog": "プロジェクト作成ダイアログを閉じる",
   "worktreeBranchPlaceholder": "ブランチ名",

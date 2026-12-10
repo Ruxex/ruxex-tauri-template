@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} color: {{color}}",
   "colorOptions": "{{entity}} color options",
   "entityPreview": "{{entity}} preview",
+  "randomizeMetadata": "I'm feeling lucky",
   "deleteProjectTitle": "Delete project?",
   "closeCreateProjectDialog": "Close create project dialog",
   "worktreeBranchPlaceholder": "branch-name",

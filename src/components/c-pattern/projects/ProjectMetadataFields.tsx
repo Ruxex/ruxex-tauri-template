@@ -1,10 +1,15 @@
 import { ArrowPathIcon, ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/app/i18n";
+
 import { useEffect, useRef, useState } from "react";
 
 import type { ProjectMetadata } from "../../a-element/projects/project-metadata";
-import { PROJECT_COLOR_OPTIONS, PROJECT_ICON_OPTIONS, projectColorClassName } from "../../a-element/projects/project-metadata";
+import {
+  PROJECT_COLOR_OPTIONS,
+  PROJECT_ICON_OPTIONS,
+  projectColorClassName,
+} from "../../a-element/projects/project-metadata";
 import { ProjectIcon } from "../../a-element/projects/ProjectIcon";
 
 type ProjectMetadataFieldsProps = {
@@ -85,8 +90,8 @@ export function ProjectMetadataFields({
   return (
     <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-3">
       <ProjectIconPreview entityLabel={entityLabel} value={value} selectedIcon={selectedIcon.value} />
-      <section aria-label={t("metadataControls", { entity: entityLabel })} className="grid grid-cols-2 gap-3">
-        <div className="form-control w-full" ref={iconSelectorRef}>
+      <section aria-label={t("metadataControls", { entity: entityLabel })} className="flex min-w-0 items-center gap-3">
+        <div className="form-control min-w-0 flex-1" ref={iconSelectorRef}>
           <div className="relative">
             <button
               aria-expanded={openSelector === "icon"}
@@ -135,7 +140,7 @@ export function ProjectMetadataFields({
           </div>
         </div>
 
-        <div className="form-control w-full" ref={colorSelectorRef}>
+        <div className="form-control min-w-0 flex-1" ref={colorSelectorRef}>
           <div className="relative">
             <button
               aria-expanded={openSelector === "color"}
@@ -189,6 +194,21 @@ export function ProjectMetadataFields({
             )}
           </div>
         </div>
+        <button
+          aria-label={t("randomizeMetadata")}
+          className="btn btn-square btn-ghost min-h-11 min-w-11 shrink-0"
+          title={t("randomizeMetadata")}
+          type="button"
+          onClick={() => {
+            const icons = PROJECT_ICON_OPTIONS.filter((option) => option.value !== value.icon);
+            const colors = PROJECT_COLOR_OPTIONS.filter((option) => option.value !== value.color);
+            const icon = icons[Math.floor(Math.random() * icons.length)];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            onChange({ ...value, icon: icon.value, color: color.value });
+          }}
+        >
+          <ArrowPathIcon aria-hidden="true" className="size-4" />
+        </button>
       </section>
     </div>
   );

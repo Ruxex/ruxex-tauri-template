@@ -20,7 +20,7 @@ describe("ProjectMetadataFields", () => {
     const preview = screen.getByRole("img", { name: "Project preview" });
     expect(preview.className).toContain("size-11");
     expect(screen.getByRole("region", { name: "Project metadata controls" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Project metadata controls" }).className).toContain("grid-cols-2");
+    expect(screen.getByRole("region", { name: "Project metadata controls" }).className).toContain("flex");
     expect(preview.parentElement?.className).toContain("grid-cols-[2.75rem_minmax(0,1fr)]");
     expect(screen.queryByRole("group", { name: "Project icon options" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Project color options" })).toBeNull();
