@@ -182,6 +182,30 @@ function NewChatComposerContent({
     editorRef.current?.focus();
   }, [fileMentionContext]);
 
+  const closeFileMentionPalette = useCallback(() => {
+    setFileMentionContext(null);
+  }, []);
+
+  useEffect(() => {
+    if (!showFileMentions) return;
+    const isPaletteOrEditorTarget = (target: EventTarget | null) =>
+      target instanceof Node &&
+      (editorRef.current?.contains(target) ||
+        (target instanceof Element && target.closest("[data-file-mention-palette='true']")));
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!isPaletteOrEditorTarget(event.target)) closeFileMentionPalette();
+    };
+    const handleFocusIn = (event: FocusEvent) => {
+      if (!isPaletteOrEditorTarget(event.target)) closeFileMentionPalette();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("focusin", handleFocusIn);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("focusin", handleFocusIn);
+    };
+  }, [closeFileMentionPalette, showFileMentions]);
+
   const { attachments, attachmentError, addFiles, chooseFiles, removeFile, resetAttachments, prepareInputs } =
     useChatAttachments();
   const composerRef = useRef<HTMLFormElement>(null);
@@ -389,7 +413,7 @@ function NewChatComposerContent({
             isLoading={fileSearch.isLoading}
             onActiveOptionChange={handleActiveOptionChange}
             onDismiss={() => {
-              setFileMentionContext(null);
+              closeFileMentionPalette();
               editorRef.current?.focus();
             }}
             onSelect={handleFileMentionSelect}

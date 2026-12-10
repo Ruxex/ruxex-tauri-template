@@ -404,6 +404,23 @@ describe("NewChatComposer", () => {
     expect(useFileMentionSearch).toHaveBeenLastCalledWith(null, "src");
   });
 
+  it("closes file suggestions when focus moves outside the editor and palette", async () => {
+    useProject.mockReturnValue({
+      data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
+      isLoading: false,
+    });
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "@src" } });
+    expect(screen.getByRole("listbox", { name: "Files" })).toBeTruthy();
+
+    fireEvent.focusIn(screen.getByRole("button", { name: "Goal mode" }));
+
+    expect(screen.queryByRole("listbox", { name: "Files" })).toBeNull();
+    await waitFor(() => expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/project-alpha", null));
+  });
+
   it("keeps sending available when new-chat file search fails", async () => {
     useProject.mockReturnValue({
       data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
