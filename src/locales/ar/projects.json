@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} اللون: {{color}} خيارات الألوان",
   "colorOptions": "{{entity}}",
   "entityPreview": "{{entity}} معاينة",
+  "randomizeMetadata": "دع الحظ يختار",
   "deleteProjectTitle": "هل تريد حذف المشروع؟",
   "closeCreateProjectDialog": "قم بإغلاق مربع حوار إنشاء مشروع",
   "worktreeBranchPlaceholder": "اسم الفرع",

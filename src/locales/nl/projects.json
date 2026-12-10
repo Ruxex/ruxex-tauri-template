@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} kleur: {{color}}",
   "colorOptions": "{{entity}} kleuropties",
   "entityPreview": "{{entity}} voorbeeld",
+  "randomizeMetadata": "Ik waag een gok",
   "deleteProjectTitle": "Project verwijderen?",
   "closeCreateProjectDialog": "Sluit het projectdialoogvenster",
   "worktreeBranchPlaceholder": "filiaalnaam",

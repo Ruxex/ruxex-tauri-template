@@ -101,6 +101,7 @@
   "colorLabel": "{{entity}} Farbe: {{color}}",
   "colorOptions": "{{entity}} Farboptionen",
   "entityPreview": "{{entity}} Vorschau",
+  "randomizeMetadata": "Ich lasse das Glück entscheiden",
   "deleteProjectTitle": "Projekt löschen?",
   "closeCreateProjectDialog": "Dialogfeld „Projekt erstellen“ schließen",
   "worktreeBranchPlaceholder": "Filialname",
