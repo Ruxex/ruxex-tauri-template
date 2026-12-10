@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "Warna tema lanjutan",
   "themeFiles": "File tema",
-  "downloadThemeJson": "Unduh JSON tema",
+  "downloadThemeJson": "Unduh JSON tema saat ini",
   "downloadThemePreviewHtml": "Unduh pratinjau tema HTML",
   "replaceCustomThemeTitle": "Ganti tema kustom yang tersimpan?",
   "replaceCustomThemeAction": "Ganti tema",
@@ -92,7 +92,8 @@
   "noThemeFile": "Belum ada file yang dipilih",
   "invalidThemeJson": "File tema tidak valid. Gunakan file JSON yang diekspor oleh Ruxex.",
   "themeImported": "Tema diimpor.",
-  "customThemeReplacement": "Mengimpor tema akan menggantikan tema kustom yang tersimpan.",
+  "downloadStarted": "Unduhan dimulai.",
+  "customThemeReplacement": "Tema kustom bernama “{{name}}” sudah ada. Ganti tema tersebut?",
   "resetAdvancedColors": "Reset warna lanjutan",
   "resetColors": "Reset warna",
   "resetToDefault": "Reset ke default\nTipografi",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Pencarian web mandiri",
   "streaming": "Streaming",
   "usageReporting": "Pelaporan penggunaan",
-  "webSearch": "Pencarian web"
+  "webSearch": "Pencarian web",
+  "customThemes": "Kustom",
+  "builtInThemes": "Bawaan",
+  "deleteCustomThemeAction": "Hapus {{name}}",
+  "deleteCustomThemeTitle": "Hapus tema kustom?",
+  "deleteCustomThemePrompt": "Hapus “{{name}}”?",
+  "deleteCustomThemeConfirm": "Hapus"
 }

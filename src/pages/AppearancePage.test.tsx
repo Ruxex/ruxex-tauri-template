@@ -43,8 +43,8 @@ describe("AppearancePage", () => {
     expect(screen.getByRole("heading", { name: "Interface" })).toBeTruthy();
     expect(screen.queryByLabelText("Color mode")).toBeNull();
     expect(screen.getByRole("heading", { name: "Typography" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Theme files" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download theme JSON" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Theme files" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Download current theme JSON" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download theme preview HTML" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose theme file" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Theme preset options" })).toBeTruthy();
@@ -98,7 +98,7 @@ describe("AppearancePage", () => {
     expect(screen.getByRole("heading", { name: "外観" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "チャットの文字サイズ" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "UIのフォント" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "テーマJSONをダウンロード" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "現在のテーマJSONをダウンロード" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "テーマプレビューHTMLをダウンロード" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "テーマファイルを選択" })).toBeTruthy();
     expect(screen.queryByText("テーマカラーの詳細設定")).toBeNull();

@@ -1,3 +1,4 @@
+export { SettingRow, SettingsPanel } from "../../a-element/settings/SettingsPanel";
 export { AppServerCard } from "./AppServerCard";
 export { CapabilitiesCard } from "./CapabilitiesCard";
 export { EditorCommandCard } from "./EditorCommandCard";
@@ -6,11 +7,10 @@ export { LanguageCard } from "./LanguageCard";
 export { NotificationsCard } from "./NotificationsCard";
 export { ProviderAccountCard } from "./ProviderAccountCard";
 export { QuickPanelCard } from "./QuickPanelCard";
-export { SystemPromptCard } from "./SystemPromptCard";
 export { RuntimeSummary } from "./RuntimeSummary";
-export { SettingRow, SettingsPanel } from "../../a-element/settings/SettingsPanel";
-export { ThemeFileCard } from "./ThemeFileCard";
+export { SystemPromptCard } from "./SystemPromptCard";
 export { TerminalSessionCard } from "./TerminalSessionCard";
+export { ThemeFileControls } from "./ThemeFileCard";
 export { TypographyCard } from "./TypographyCard";
 export { UiPreferencesCard } from "./UiPreferencesCard";
 export { WorkbenchBackgroundCard } from "./WorkbenchBackgroundCard";

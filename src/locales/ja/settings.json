@@ -83,7 +83,7 @@
   "system": "システム",
   "advancedThemeColors": "テーマカラーの詳細設定",
   "themeFiles": "テーマファイル",
-  "downloadThemeJson": "テーマJSONをダウンロード",
+  "downloadThemeJson": "現在のテーマJSONをダウンロード",
   "downloadThemePreviewHtml": "テーマプレビューHTMLをダウンロード",
   "replaceCustomThemeTitle": "保存済みのカスタムテーマを置き換えますか？",
   "replaceCustomThemeAction": "テーマを置き換える",
@@ -92,7 +92,7 @@
   "noThemeFile": "ファイルが選択されていません",
   "invalidThemeJson": "テーマファイルが無効です。Ruxexから出力したJSONを使用してください。",
   "themeImported": "テーマを読み込みました。",
-  "customThemeReplacement": "読み込むと保存済みのカスタムテーマは置き換わります。",
+  "customThemeReplacement": "「{{name}}」という名前のカスタムテーマはすでにあります。置き換えますか？",
   "resetAdvancedColors": "詳細カラーをリセット",
   "resetColors": "カラーをリセット",
   "resetToDefault": "既定値に戻す",
@@ -215,5 +215,12 @@
   "standaloneWebSearch": "単独のWeb検索",
   "streaming": "ストリーミング",
   "usageReporting": "使用状況の報告",
-  "webSearch": "Web検索"
+  "webSearch": "Web検索",
+  "downloadStarted": "ダウンロードを開始しました",
+  "customThemes": "カスタム",
+  "builtInThemes": "ビルトイン",
+  "deleteCustomThemeAction": "{{name}}を削除",
+  "deleteCustomThemeTitle": "カスタムテーマを削除しますか？",
+  "deleteCustomThemePrompt": "「{{name}}」を削除しますか？",
+  "deleteCustomThemeConfirm": "削除"
 }

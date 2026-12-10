@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "Erweiterte Themenfarben",
   "themeFiles": "Theme-Dateien",
-  "downloadThemeJson": "Theme als JSON herunterladen",
+  "downloadThemeJson": "Aktuelles Theme-JSON herunterladen",
   "downloadThemePreviewHtml": "Theme-Vorschau als HTML herunterladen",
   "replaceCustomThemeTitle": "Gespeichertes benutzerdefiniertes Theme ersetzen?",
   "replaceCustomThemeAction": "Theme ersetzen",
@@ -92,7 +92,8 @@
   "noThemeFile": "Keine Datei ausgewählt",
   "invalidThemeJson": "Die Theme-Datei ist ungültig. Verwende eine von Ruxex exportierte Datei.",
   "themeImported": "Theme importiert.",
-  "customThemeReplacement": "Beim Import wird das gespeicherte benutzerdefinierte Theme ersetzt.",
+  "downloadStarted": "Download gestartet.",
+  "customThemeReplacement": "Ein benutzerdefiniertes Theme namens „{{name}}“ ist bereits vorhanden. Möchtest du es ersetzen?",
   "resetAdvancedColors": "Erweiterte Farben zurücksetzen",
   "resetColors": "Farben zurücksetzen",
   "resetToDefault": "Zurücksetzen auf den Standardwert",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Eigenständige Websuche",
   "streaming": "Streaming",
   "usageReporting": "Nutzungsberichte",
-  "webSearch": "Websuche"
+  "webSearch": "Websuche",
+  "customThemes": "Benutzerdefiniert",
+  "builtInThemes": "Integriert",
+  "deleteCustomThemeAction": "„{{name}}“ löschen",
+  "deleteCustomThemeTitle": "Benutzerdefiniertes Theme löschen?",
+  "deleteCustomThemePrompt": "„{{name}}“ löschen?",
+  "deleteCustomThemeConfirm": "Löschen"
 }

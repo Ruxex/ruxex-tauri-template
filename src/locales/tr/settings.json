@@ -83,7 +83,7 @@
   "system": "Sistemi",
   "advancedThemeColors": "Gelişmiş tema renkleri",
   "themeFiles": "Tema dosyaları",
-  "downloadThemeJson": "Tema JSON dosyasını indir",
+  "downloadThemeJson": "Geçerli temanın JSON dosyasını indir",
   "downloadThemePreviewHtml": "Tema önizleme HTML dosyasını indir",
   "replaceCustomThemeTitle": "Kayıtlı özel tema değiştirilsin mi?",
   "replaceCustomThemeAction": "Temayı değiştir",
@@ -92,7 +92,8 @@
   "noThemeFile": "Dosya seçilmedi",
   "invalidThemeJson": "Tema dosyası geçersiz. Ruxex tarafından dışa aktarılan bir JSON kullanın.",
   "themeImported": "Tema içe aktarıldı.",
-  "customThemeReplacement": "Tema içe aktarıldığında kayıtlı özel tema değiştirilir.",
+  "downloadStarted": "İndirme başladı.",
+  "customThemeReplacement": "“{{name}}” adlı özel tema zaten var. Değiştirilsin mi?",
   "resetAdvancedColors": "Gelişmiş renkleri sıfırla",
   "resetColors": "Renkleri sıfırla",
   "resetToDefault": "Varsayılana sıfırla",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Bağımsız web araması",
   "streaming": "Akışı",
   "usageReporting": "Kullanım raporlaması",
-  "webSearch": "Web araması"
+  "webSearch": "Web araması",
+  "customThemes": "Özel",
+  "builtInThemes": "Yerleşik",
+  "deleteCustomThemeAction": "“{{name}}” temasını sil",
+  "deleteCustomThemeTitle": "Özel tema silinsin mi?",
+  "deleteCustomThemePrompt": "“{{name}}” silinsin mi?",
+  "deleteCustomThemeConfirm": "Sil"
 }

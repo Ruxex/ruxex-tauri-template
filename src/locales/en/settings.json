@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "Advanced theme colors",
   "themeFiles": "Theme files",
-  "downloadThemeJson": "Download theme JSON",
+  "downloadThemeJson": "Download current theme JSON",
   "downloadThemePreviewHtml": "Download theme preview HTML",
   "replaceCustomThemeTitle": "Replace the saved custom theme?",
   "replaceCustomThemeAction": "Replace theme",
@@ -92,7 +92,8 @@
   "noThemeFile": "No file selected",
   "invalidThemeJson": "The theme file is invalid. Use a JSON file exported by Ruxex.",
   "themeImported": "Theme imported.",
-  "customThemeReplacement": "Importing a theme replaces the saved custom theme.",
+  "downloadStarted": "Download started.",
+  "customThemeReplacement": "A custom theme named “{{name}}” already exists. Replace it?",
   "resetAdvancedColors": "Reset advanced colors",
   "resetColors": "Reset colors",
   "resetToDefault": "Reset to default",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Standalone web search",
   "streaming": "Streaming",
   "usageReporting": "Usage reporting",
-  "webSearch": "Web search"
+  "webSearch": "Web search",
+  "customThemes": "Custom",
+  "builtInThemes": "Built-in",
+  "deleteCustomThemeAction": "Delete {{name}}",
+  "deleteCustomThemeTitle": "Delete custom theme?",
+  "deleteCustomThemePrompt": "Delete “{{name}}”?",
+  "deleteCustomThemeConfirm": "Delete"
 }

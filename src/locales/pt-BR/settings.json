@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "Cores de tema avançadas",
   "themeFiles": "Arquivos de tema",
-  "downloadThemeJson": "Baixar tema em JSON",
+  "downloadThemeJson": "Baixar JSON do tema atual",
   "downloadThemePreviewHtml": "Baixar prévia do tema em HTML",
   "replaceCustomThemeTitle": "Substituir o tema personalizado salvo?",
   "replaceCustomThemeAction": "Substituir tema",
@@ -92,7 +92,8 @@
   "noThemeFile": "Nenhum arquivo selecionado",
   "invalidThemeJson": "O arquivo do tema é inválido. Use um JSON exportado pelo Ruxex.",
   "themeImported": "Tema importado.",
-  "customThemeReplacement": "Importar um tema substitui o tema personalizado salvo.",
+  "downloadStarted": "Download iniciado.",
+  "customThemeReplacement": "Já existe um tema personalizado chamado “{{name}}”. Quer substituí-lo?",
   "resetAdvancedColors": "Redefinir cores avançadas",
   "resetColors": "Redefinir cores",
   "resetToDefault": "Redefinir para o padrão Tipografia",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Pesquisa autônoma na web",
   "streaming": "Streaming",
   "usageReporting": "Relatório de uso",
-  "webSearch": "Pesquisa na Web"
+  "webSearch": "Pesquisa na Web",
+  "customThemes": "Personalizados",
+  "builtInThemes": "Integrados",
+  "deleteCustomThemeAction": "Excluir {{name}}",
+  "deleteCustomThemeTitle": "Excluir tema personalizado?",
+  "deleteCustomThemePrompt": "Excluir “{{name}}”?",
+  "deleteCustomThemeConfirm": "Excluir"
 }

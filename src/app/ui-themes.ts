@@ -481,7 +481,8 @@ export type UiTheme = {
   accentColor: UiAccentColor;
   preset?: UiThemeSelectionId;
   colors?: UiThemeColors;
-  custom?: UiCustomTheme;
+  customThemes?: Record<string, UiCustomTheme>;
+  customThemeName?: string;
 };
 
 export type UiCustomTheme = {
@@ -496,6 +497,14 @@ export type UiThemeFile = {
   mode: "light" | "dark";
   colors: Record<UiThemeColorKey, string>;
 };
+
+export function getSelectedUiCustomTheme(theme: UiTheme): UiCustomTheme | undefined {
+  const name = theme.customThemeName;
+  const customThemes = theme.customThemes;
+  return theme.preset === "custom" && name && customThemes && Object.hasOwn(customThemes, name)
+    ? customThemes[name]
+    : undefined;
+}
 
 function getAccessibleThemeColors(colors: UiThemeColors): UiThemeColors {
   const resolved = { ...colors };
@@ -518,17 +527,19 @@ export function getUiThemeColors(
 }
 
 export function getUiThemeColorsForTheme(theme: UiTheme, mode: "light" | "dark"): UiThemeColors {
-  if (theme.preset === "custom" && theme.custom) return theme.custom.colors;
+  const customTheme = getSelectedUiCustomTheme(theme);
+  if (customTheme) return customTheme.colors;
   const preset = theme.preset === "custom" ? "system" : (theme.preset ?? "system");
   return getUiThemeColors(preset, mode, theme.colors);
 }
 
 export function createUiThemeFile(theme: UiTheme, mode: "light" | "dark"): UiThemeFile {
+  const customTheme = getSelectedUiCustomTheme(theme);
   const preset = UI_THEME_PRESETS.find((option) => option.id === theme.preset);
   const colors = getUiThemeColorsForTheme(theme, mode);
   return {
     version: 1,
-    name: theme.preset === "custom" ? theme.custom?.name || "Custom theme" : (preset?.label ?? "System"),
+    name: customTheme?.name ?? preset?.label ?? "System",
     mode,
     colors: Object.fromEntries(UI_THEME_COLOR_KEYS.map((key) => [key, colors[key] ?? "#000000"])) as Record<
       UiThemeColorKey,

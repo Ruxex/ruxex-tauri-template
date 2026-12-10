@@ -83,7 +83,7 @@
   "system": "System",
   "advancedThemeColors": "Расширенные цвета темы",
   "themeFiles": "Файлы темы",
-  "downloadThemeJson": "Скачать тему в JSON",
+  "downloadThemeJson": "Скачать JSON текущей темы",
   "downloadThemePreviewHtml": "Скачать HTML-предпросмотр темы",
   "replaceCustomThemeTitle": "Заменить сохранённую пользовательскую тему?",
   "replaceCustomThemeAction": "Заменить тему",
@@ -92,7 +92,8 @@
   "noThemeFile": "Файл не выбран",
   "invalidThemeJson": "Файл темы недействителен. Используйте JSON, экспортированный из Ruxex.",
   "themeImported": "Тема импортирована.",
-  "customThemeReplacement": "При импорте сохранённая пользовательская тема будет заменена.",
+  "downloadStarted": "Загрузка началась.",
+  "customThemeReplacement": "Пользовательская тема «{{name}}» уже существует. Заменить её?",
   "resetAdvancedColors": "Сбросить расширенные цвета",
   "resetColors": "Сбросить цвета",
   "resetToDefault": "Сбросить настройки по умолчанию",
@@ -215,5 +216,11 @@
   "standaloneWebSearch": "Автономный веб-поиск",
   "streaming": "Потоковая передача",
   "usageReporting": "Отчеты об использовании",
-  "webSearch": "Поиск в Интернете"
+  "webSearch": "Поиск в Интернете",
+  "customThemes": "Пользовательские",
+  "builtInThemes": "Встроенные",
+  "deleteCustomThemeAction": "Удалить «{{name}}»",
+  "deleteCustomThemeTitle": "Удалить пользовательскую тему?",
+  "deleteCustomThemePrompt": "Удалить «{{name}}»?",
+  "deleteCustomThemeConfirm": "Удалить"
 }
