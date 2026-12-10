@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import {
   ArchiveBoxIcon,
   ChatBubbleLeftRightIcon,
@@ -10,7 +9,9 @@ import {
   SparklesIcon,
   TagIcon,
   WrenchScrewdriverIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
+import { useTranslation } from "react-i18next";
+
 import { NavLink } from "react-router-dom";
 
 import { SidebarHeader } from "./SidebarHeader";

@@ -1,5 +1,6 @@
+import { ArrowUpOnSquareIcon, ArrowPathIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArrowUpOnSquareIcon, ArrowPathIcon, XMarkIcon } from "@heroicons/react/24/outline";
+
 import { formatErrorMessage } from "@/app/error-message";
 import type { useThreadPullRequestAction } from "@/app/useThreadPullRequestAction";
 import type { GitHubRemoteTarget } from "@/platform/github";

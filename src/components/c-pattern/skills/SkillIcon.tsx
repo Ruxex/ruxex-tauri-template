@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { SparklesIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon } from "@heroicons/react/16/solid";
 
 import type { v2 } from "@/protocol";
 import { MarketplaceAssetImage } from "@/components/c-pattern/plugins/MarketplaceAssetImage";

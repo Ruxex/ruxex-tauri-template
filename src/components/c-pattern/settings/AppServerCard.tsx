@@ -1,12 +1,14 @@
+import { ArrowPathIcon, ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowPathIcon,
   CheckCircleIcon,
-  ChevronDownIcon,
-  ExclamationTriangleIcon,
-  SignalIcon,
+  ExclamationTriangleIcon as ExclamationTriangleMicroIcon,
   XCircleIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
+import {
+  ExclamationTriangleIcon as ExclamationTriangleIconMini,
+  SignalIcon as SignalIconMini,
+} from "@heroicons/react/20/solid";
 import { useState } from "react";
 
 import { formatErrorMessage } from "@/app/error-message";
@@ -125,7 +127,7 @@ export function AppServerCard({
           )}
         </button>
       }
-      icon={SignalIcon}
+      icon={SignalIconMini}
       title={t("settings:appServer")}
     >
       <dl className="divide-y divide-base-300 text-sm">
@@ -136,7 +138,7 @@ export function AppServerCard({
         </SettingRow>
         <SettingRow label={t("settings:liveState")}>
           <StateBadge
-            icon={!liveStateConnected || resynchronizing ? ExclamationTriangleIcon : CheckCircleIcon}
+            icon={!liveStateConnected || resynchronizing ? ExclamationTriangleMicroIcon : CheckCircleIcon}
             tone={!liveStateConnected || resynchronizing ? "warning" : "success"}
           >
             {liveStateLabel}
@@ -161,7 +163,7 @@ export function AppServerCard({
         </SettingRow>
         <SettingRow label={t("settings:status")}>
           <StateBadge
-            icon={appServerStatusTone(daemonStatus) === "success" ? CheckCircleIcon : ExclamationTriangleIcon}
+            icon={appServerStatusTone(daemonStatus) === "success" ? CheckCircleIcon : ExclamationTriangleMicroIcon}
             tone={appServerStatusTone(daemonStatus)}
           >
             {t(`settings:daemonStatuses.${daemonStatus}`, {
@@ -285,7 +287,7 @@ export function AppServerCard({
           <div className="modal-box w-full max-w-md px-5 py-6">
             <DialogHeader
               closeLabel={t("settings:closeConfirmation")}
-              icon={ExclamationTriangleIcon}
+              icon={ExclamationTriangleIconMini}
               onClose={() => setConfirmationAction(null)}
               titleId="app-server-action-title"
               title={

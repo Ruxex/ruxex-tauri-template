@@ -6,7 +6,8 @@ import {
   ExclamationCircleIcon,
   FolderOpenIcon,
   PauseIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
+
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

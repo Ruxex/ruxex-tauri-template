@@ -1,7 +1,8 @@
+import { ClipboardDocumentIcon, PencilIcon } from "@heroicons/react/16/solid";
 import { currentUiLocale } from "@/app/i18n";
 import { dateTimeFormatter } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
-import { ClipboardDocumentIcon, PencilIcon } from "@heroicons/react/24/outline";
+
 import { type FormEvent, memo, useState } from "react";
 
 import { areConversationViewItemsEqual, type ConversationViewItem } from "./conversation-model";

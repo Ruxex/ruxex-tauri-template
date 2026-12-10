@@ -1,7 +1,8 @@
+import { ArchiveBoxIcon } from "@heroicons/react/16/solid";
 import { currentUiLocale, i18n } from "@/app/i18n";
 import { dateTimeFormatter, formatRelativeTime } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
-import { ArchiveBoxIcon } from "@heroicons/react/24/outline";
+
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useState } from "react";

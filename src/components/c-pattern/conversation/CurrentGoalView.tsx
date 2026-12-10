@@ -1,7 +1,13 @@
+import {
+  FlagIcon,
+  PencilSquareIcon,
+  TrashIcon,
+  ExclamationTriangleIcon,
+  PauseIcon,
+  PlayIcon,
+} from "@heroicons/react/16/solid";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlagIcon, PauseIcon, PencilSquareIcon, PlayIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { DialogShell } from "@/components/b-control/common/DialogShell";

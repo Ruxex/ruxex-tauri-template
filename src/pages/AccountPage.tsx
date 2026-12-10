@@ -1,6 +1,6 @@
 import { i18n } from "@/app/i18n";
 import { useTranslation } from "react-i18next";
-import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/16/solid";
 import { type ReactNode, useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import { useAccount, useLogin, useLogout } from "@/app-server/hooks";

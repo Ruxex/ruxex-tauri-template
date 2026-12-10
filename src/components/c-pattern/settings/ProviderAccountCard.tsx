@@ -1,4 +1,5 @@
-import { CheckCircleIcon, ExclamationTriangleIcon, RocketLaunchIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/16/solid";
+import { RocketLaunchIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { PercentageBar } from "@/components/a-element/settings/PercentageBar";
 import { StateBadge } from "@/components/a-element/common/StateBadge";

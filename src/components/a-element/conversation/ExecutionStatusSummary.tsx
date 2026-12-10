@@ -1,5 +1,5 @@
+import { XCircleIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { XCircleIcon } from "@heroicons/react/24/outline";
 
 import { ExecutionStatusIcon } from "./ExecutionStatusIcon";
 

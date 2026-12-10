@@ -1,5 +1,6 @@
+import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ChevronDownIcon, CpuChipIcon } from "@heroicons/react/24/outline";
+import { CpuChipIcon } from "@heroicons/react/20/solid";
 
 import type { v2 } from "@/protocol";
 import { SettingRow, SettingsPanel } from "../../a-element/settings/SettingsPanel";

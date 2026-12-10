@@ -1,5 +1,6 @@
+import { ArrowTopRightOnSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArrowTopRightOnSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 

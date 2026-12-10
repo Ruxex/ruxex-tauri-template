@@ -1,5 +1,5 @@
+import { AdjustmentsHorizontalIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 
 import type { v2 } from "@/protocol";
 import { useCloseDropdownOnOutsidePointerDown } from "../common/useCloseDropdown";

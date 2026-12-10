@@ -1,6 +1,6 @@
+import { PhotoIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import { PhotoIcon } from "@heroicons/react/24/outline";
 
 import { loadLocalMarketplaceAsset, loadMarketplaceAsset } from "./marketplace-asset-loader";
 

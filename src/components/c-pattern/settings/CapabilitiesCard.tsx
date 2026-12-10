@@ -1,6 +1,6 @@
 import { i18n } from "@/app/i18n";
 import { useTranslation } from "react-i18next";
-import { SparklesIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon } from "@heroicons/react/20/solid";
 
 import { CapabilityStatus } from "@/components/a-element/common/CapabilityStatus";
 import { SettingsPanel } from "../../a-element/settings/SettingsPanel";

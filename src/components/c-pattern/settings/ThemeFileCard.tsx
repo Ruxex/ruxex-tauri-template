@@ -1,4 +1,5 @@
-import { ArrowDownTrayIcon, CheckIcon, ExclamationTriangleIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, CheckIcon, TrashIcon } from "@heroicons/react/16/solid";
+import { ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 

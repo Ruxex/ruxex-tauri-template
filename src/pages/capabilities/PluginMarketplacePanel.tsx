@@ -1,5 +1,6 @@
+import { ArrowPathIcon, Cog6ToothIcon, PlusIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArrowPathIcon, Cog6ToothIcon, PlusIcon, PuzzlePieceIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { PuzzlePieceIcon } from "@heroicons/react/24/outline";
 import { Link, NavLink } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";

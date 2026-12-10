@@ -8,7 +8,7 @@ import {
   ServerStackIcon,
   UserGroupIcon,
   WrenchScrewdriverIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
 import type { TFunction } from "i18next";
 import type { ComponentType, SVGProps } from "react";
 

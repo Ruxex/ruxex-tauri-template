@@ -1,4 +1,6 @@
-import { CheckIcon, ChevronDownIcon, InformationCircleIcon, PaintBrushIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import { CheckIcon, InformationCircleIcon } from "@heroicons/react/16/solid";
+import { PaintBrushIcon } from "@heroicons/react/20/solid";
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 

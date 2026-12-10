@@ -1,10 +1,11 @@
-import { BugAntIcon } from "@heroicons/react/20/solid";
 import {
   ArrowLeftStartOnRectangleIcon,
   ArrowRightStartOnRectangleIcon,
+  BugAntIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
+
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { i18n } from "@/app/i18n";

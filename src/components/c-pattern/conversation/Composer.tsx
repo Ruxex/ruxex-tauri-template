@@ -1,12 +1,6 @@
+import { StopIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowPathIcon,
-  ArrowUturnRightIcon,
-  PaperAirplaneIcon,
-  QueueListIcon,
-  StopIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ArrowUturnRightIcon, PaperAirplaneIcon, QueueListIcon } from "@heroicons/react/16/solid";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";

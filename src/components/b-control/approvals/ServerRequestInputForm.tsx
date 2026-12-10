@@ -1,4 +1,5 @@
-import { CheckIcon } from "@heroicons/react/24/outline";
+import { CheckIcon } from "@heroicons/react/16/solid";
+
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { v2 } from "@/protocol";

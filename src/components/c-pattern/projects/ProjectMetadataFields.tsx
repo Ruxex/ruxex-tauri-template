@@ -1,6 +1,6 @@
+import { ArrowPathIcon, ChevronDownIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/app/i18n";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
 
 import type { ProjectMetadata } from "../../a-element/projects/project-metadata";

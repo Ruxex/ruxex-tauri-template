@@ -1,4 +1,5 @@
-import { ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/16/solid";
+
 import { BugAntIcon } from "@heroicons/react/24/solid";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";

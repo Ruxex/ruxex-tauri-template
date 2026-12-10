@@ -1,5 +1,6 @@
+import { CheckIcon, ChevronDownIcon, FolderIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { CheckIcon, ChevronDownIcon, FolderIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { useCloseDropdownOnOutsidePointerDown } from "@/components/b-control/common/useCloseDropdown";

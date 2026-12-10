@@ -1,5 +1,6 @@
+import { PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ExclamationTriangleIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBranding } from "@/app/branding-context";
@@ -25,7 +26,10 @@ import { ComposerOptions } from "@/components/b-control/conversation/ComposerOpt
 import { PermissionMenu } from "@/components/b-control/conversation/PermissionMenu";
 import { ComposerSettings } from "@/components/b-control/conversation/ComposerSettings";
 import { ComposerTextInput } from "@/components/c-pattern/conversation/ComposerTextInput";
-import { FileMentionPalette, type FileMentionPaletteHandle } from "@/components/c-pattern/conversation/FileMentionPalette";
+import {
+  FileMentionPalette,
+  type FileMentionPaletteHandle,
+} from "@/components/c-pattern/conversation/FileMentionPalette";
 import { useFileMentionSearch } from "@/components/c-pattern/conversation/useFileMentionSearch";
 import type { ComposerInputContext } from "@/components/b-control/conversation/ComposerMessageInput";
 import { planCollaborationMode } from "@/components/c-pattern/conversation/collaboration-model";

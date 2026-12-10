@@ -1,5 +1,6 @@
+import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+
 import { Link } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";

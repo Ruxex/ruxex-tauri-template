@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ArchiveBoxIcon, ArrowsPointingInIcon, FlagIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon, ArrowsPointingInIcon, FlagIcon } from "@heroicons/react/16/solid";
 import { type KeyboardEvent, forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import type { v2 } from "@/protocol";

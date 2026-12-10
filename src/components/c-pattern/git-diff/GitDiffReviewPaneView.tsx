@@ -1,4 +1,5 @@
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon } from "@heroicons/react/16/solid";
+
 import type { CodeViewItem } from "@pierre/diffs";
 import { CodeView } from "@pierre/diffs/react";
 import type { ComponentProps } from "react";

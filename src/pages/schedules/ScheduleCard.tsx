@@ -1,6 +1,7 @@
+import { PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import { currentUiLocale } from "@/app/i18n";
-import { CalendarDaysIcon, PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import { EmptyState } from "@/components/a-element/common/AsyncState";
 import { ProjectIcon } from "@/components/a-element/projects/ProjectIcon";
 import { projectColorClassName } from "@/components/a-element/projects/project-metadata";

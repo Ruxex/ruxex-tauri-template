@@ -1,20 +1,19 @@
+import {
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon as CheckCircleIconMicro,
+  MagnifyingGlassIcon,
+  PlayIcon,
+  PlusCircleIcon as PlusCircleIconMicro,
+  UserPlusIcon,
+  XCircleIcon as XCircleIconMicro,
+} from "@heroicons/react/16/solid";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { v2 } from "@/protocol";
-import {
-  ArrowTopRightOnSquareIcon,
-  ArrowPathIcon,
-  CheckCircleIcon,
-  ChatBubbleLeftRightIcon,
-  EyeIcon,
-  MagnifyingGlassIcon,
-  PlusCircleIcon,
-  PlayIcon,
-  UserPlusIcon,
-  XCircleIcon,
-} from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon, EyeIcon } from "@heroicons/react/24/outline";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { formatErrorMessage } from "@/app/error-message";
@@ -443,9 +442,9 @@ export function ProjectGitHubPage() {
                         <span className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2">
                           <span className={issue.state === "closed" ? "text-secondary" : "text-success"}>
                             {issue.state === "closed" ? (
-                              <CheckCircleIcon aria-hidden="true" className="size-4" />
+                              <CheckCircleIconMicro aria-hidden="true" className="size-4" />
                             ) : (
-                              <PlusCircleIcon aria-hidden="true" className="size-4" />
+                              <PlusCircleIconMicro aria-hidden="true" className="size-4" />
                             )}
                             <span className="sr-only">
                               {t(issue.state === "closed" ? "state.closed" : "state.open")}
@@ -671,7 +670,8 @@ function getPullRequestStateKey(state: string): "open" | "closed" | "merged" {
 
 function PullRequestStateIcon({ state, t }: { state: string; t: TFunction<"github"> }) {
   const stateKey = getPullRequestStateKey(state);
-  const Icon = stateKey === "merged" ? CheckCircleIcon : stateKey === "closed" ? XCircleIcon : PlusCircleIcon;
+  const Icon =
+    stateKey === "merged" ? CheckCircleIconMicro : stateKey === "closed" ? XCircleIconMicro : PlusCircleIconMicro;
   const tone = stateKey === "merged" ? "text-secondary" : stateKey === "closed" ? "text-error" : "text-success";
   return (
     <span className={tone}>

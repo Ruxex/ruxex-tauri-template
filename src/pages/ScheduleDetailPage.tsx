@@ -5,7 +5,7 @@ import {
   PlayIcon,
   ShieldCheckIcon,
   TrashIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/16/solid";
 import { type FormEvent, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -189,6 +189,7 @@ export function ScheduleDetailPage() {
           </button>
         </div>
       </header>
+      <ScheduleExecutionNotice />
       {schedules.setEnabled.isError && (
         <p className="text-sm text-error" role="alert">
           {t("unableToUpdateScheduleStatus", {

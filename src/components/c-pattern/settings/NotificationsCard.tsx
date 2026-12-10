@@ -1,6 +1,7 @@
+import { PlayIcon, StopIcon } from "@heroicons/react/16/solid";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BellIcon, PlayIcon, StopIcon } from "@heroicons/react/24/outline";
+import { BellIcon } from "@heroicons/react/20/solid";
 
 import handDrumUrl from "../../../../src-tauri/resources/notification-hand-drum.wav?url";
 import { UI_NOTIFICATION_SOUND_OPTIONS, type UiNotificationSound } from "@/app/ui-preferences";

@@ -1,4 +1,6 @@
-import { ClipboardDocumentListIcon, FlagIcon, PaperClipIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/20/solid";
+import { ClipboardDocumentListIcon, FlagIcon, PaperClipIcon } from "@heroicons/react/16/solid";
+
 import type { SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCloseDropdownOnOutsidePointerDown } from "../common/useCloseDropdown";

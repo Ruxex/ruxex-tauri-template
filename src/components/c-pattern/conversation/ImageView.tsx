@@ -1,6 +1,6 @@
+import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import { useImageSource } from "@/app/useImageSource";
 import { LoadingRegion, LoadingState } from "@/components/a-element/common/AsyncState";

@@ -1,5 +1,6 @@
+import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ChatBubbleLeftRightIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 

@@ -1,7 +1,8 @@
+import { PlusIcon } from "@heroicons/react/16/solid";
 import { currentUiLocale } from "@/app/i18n";
 import { formatNumber } from "@/app/locale-format";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { FolderIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 

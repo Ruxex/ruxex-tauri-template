@@ -1,5 +1,5 @@
+import { SwatchIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
-import { SwatchIcon } from "@heroicons/react/24/outline";
 
 import {
   UI_THEME_PRESETS,

@@ -1,5 +1,6 @@
+import { Cog6ToothIcon as Cog6ToothIconMini } from "@heroicons/react/20/solid";
+import { Cog6ToothIcon as Cog6ToothIconMicro, FolderIcon, TrashIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Trans, useTranslation } from "react-i18next";
-import { Cog6ToothIcon, FolderIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -142,7 +143,7 @@ export function ProjectHeader({ projectId, details, showGitHubLink = true }: Pro
             type="button"
             onClick={handleOpenEditDialog}
           >
-            <Cog6ToothIcon aria-hidden="true" className="size-4" />
+            <Cog6ToothIconMicro aria-hidden="true" className="size-4" />
           </button>
           <button
             aria-label={t("deleteProject")}
@@ -173,7 +174,7 @@ export function ProjectHeader({ projectId, details, showGitHubLink = true }: Pro
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Cog6ToothIcon aria-hidden="true" className="size-5" />
+                  <Cog6ToothIconMini aria-hidden="true" className="size-5" />
                 </div>
                 <h2 className="font-semibold" id="edit-project-title">
                   {t("editProject")}

@@ -7,7 +7,7 @@ import {
   HomeIcon,
   PuzzlePieceIcon,
   UserCircleIcon,
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/20/solid";
 
 export type SidebarPanel = "home" | "chats" | "projects" | "plugins" | "automation" | "account" | "settings";
 

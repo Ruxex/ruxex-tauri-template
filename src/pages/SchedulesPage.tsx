@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { type FormEvent, useReducer, useState } from "react";
 
 import { formatErrorMessage } from "@/app/error-message";

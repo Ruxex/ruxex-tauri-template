@@ -1,5 +1,6 @@
+import { ArrowUturnLeftIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { ArchiveBoxIcon, ArrowUturnLeftIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { formatErrorMessage } from "@/app/error-message";
 import {

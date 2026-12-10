@@ -1,6 +1,6 @@
+import { PencilSquareIcon, PhotoIcon, QueueListIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { PencilSquareIcon, PhotoIcon, QueueListIcon, TrashIcon } from "@heroicons/react/24/outline";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { DialogShell } from "@/components/b-control/common/DialogShell";

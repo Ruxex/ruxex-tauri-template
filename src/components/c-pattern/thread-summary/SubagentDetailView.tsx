@@ -1,4 +1,5 @@
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon } from "@heroicons/react/16/solid";
+
 import { useTranslation } from "react-i18next";
 import { ConversationItem } from "@/components/c-pattern/conversation/ConversationItem";
 import type { ConversationViewItem } from "@/components/c-pattern/conversation/conversation-model";

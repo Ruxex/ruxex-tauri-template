@@ -1,4 +1,4 @@
-import { CodeBracketIcon } from "@heroicons/react/24/outline";
+import { CodeBracketIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";
 import { SettingsPanel } from "../../a-element/settings/SettingsPanel";

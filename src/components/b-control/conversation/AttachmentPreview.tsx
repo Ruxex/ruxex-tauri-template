@@ -1,5 +1,6 @@
+import { XMarkIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
-import { DocumentIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { DocumentIcon } from "@heroicons/react/24/outline";
 import type { ChatAttachment } from "./useChatAttachments";
 
 export function AttachmentPreview({
