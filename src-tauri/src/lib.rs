@@ -91,6 +91,16 @@ pub fn run_with_config(config: DesktopConfig) {
 
     let arg0_path_guard = ruxex::arg0::arg0_dispatch();
     let builder = tauri::Builder::default()
+        .plugin(
+            tauri_plugin_tracing::Builder::new()
+                .with_max_level(tauri_plugin_tracing::LevelFilter::INFO)
+                .with_file_logging()
+                .with_rotation(tauri_plugin_tracing::Rotation::Daily)
+                .with_rotation_strategy(tauri_plugin_tracing::RotationStrategy::KeepSome(7))
+                .with_max_file_size(tauri_plugin_tracing::MaxFileSize::mb(10))
+                .with_default_subscriber()
+                .build(),
+        )
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
