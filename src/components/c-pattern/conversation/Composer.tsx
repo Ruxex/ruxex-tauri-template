@@ -22,6 +22,9 @@ import { PermissionMenu } from "../../b-control/conversation/PermissionMenu";
 import { SubmissionModeMenu } from "../../b-control/conversation/SubmissionModeMenu";
 import { ComposerSettings } from "../../b-control/conversation/ComposerSettings";
 import { ComposerTextInput } from "./ComposerTextInput";
+import { FileMentionPalette, type FileMentionPaletteHandle } from "./FileMentionPalette";
+import { useFileMentionSearch } from "./useFileMentionSearch";
+import type { ComposerInputContext } from "../../b-control/conversation/ComposerMessageInput";
 import { planCollaborationMode } from "./collaboration-model";
 import {
   readPreferredActiveSubmissionMode,
@@ -97,8 +100,10 @@ function ComposerView({
   const [attachmentSubmissionError, setAttachmentSubmissionError] = useState<string | null>(null);
   const editorRef = useRef<HTMLElement>(null);
   const slashPaletteRef = useRef<SlashCommandPaletteHandle>(null);
+  const fileMentionPaletteRef = useRef<FileMentionPaletteHandle>(null);
   const removeSlashTokenRef = useRef<(() => void) | null>(null);
   const [slashCommandInput, setSlashCommandInput] = useState<SlashCommandToken | null>(null);
+  const [fileMentionContext, setFileMentionContext] = useState<Extract<ComposerInputContext, { kind: "file" }> | null>(null);
   const { attachments, attachmentError, addFiles, chooseFiles, removeFile, resetAttachments, prepareInputs } =
     useChatAttachments();
   const composerRef = useRef<HTMLFormElement>(null);
@@ -140,6 +145,8 @@ function ComposerView({
     pendingUserInputRequests.length > 0 && (!canAnswerFromComposer || Boolean(inputRequestBlockReason));
   const composerDisabled = isPending || composerInputBlocked || loginRequired || !appServerConnected;
   const showSlashCommands = slashCommandInput !== null && !goalMode;
+  const showFileMentions = fileMentionContext !== null && Boolean(fileMentionContext.token.query) && Boolean(cwd) && !goalMode;
+  const fileSearch = useFileMentionSearch(cwd ?? null, fileMentionContext?.token.query ?? null);
   const submissionMode = activeTurnId ? mode : "send";
 
   function handleSubmissionModeChange(nextMode: SubmissionMode) {
@@ -148,12 +155,15 @@ function ComposerView({
     savePreferredActiveSubmissionMode(nextMode);
   }
 
-  const setSlashContext = useCallback(
-    (input: SlashCommandToken | null, removeToken: (() => void) | null) => {
-      setSlashCommandInput(input);
-      removeSlashTokenRef.current = removeToken;
+  const setInputContext = useCallback(
+    (input: ComposerInputContext | null) => {
+      const slashInput = input?.kind === "slash" ? input : null;
+      const fileInput = input?.kind === "file" ? input : null;
+      setSlashCommandInput(slashInput?.token ?? null);
+      setFileMentionContext(fileInput);
+      removeSlashTokenRef.current = slashInput?.removeToken ?? null;
       if (!editorRef.current) return;
-      if (!input || goalMode) {
+      if ((!slashInput && !fileInput) || goalMode) {
         editorRef.current.removeAttribute("role");
         editorRef.current.removeAttribute("aria-haspopup");
         editorRef.current.removeAttribute("aria-autocomplete");
@@ -166,14 +176,20 @@ function ComposerView({
       editorRef.current.setAttribute("aria-haspopup", "listbox");
       editorRef.current.setAttribute("aria-autocomplete", "list");
       editorRef.current.setAttribute("aria-expanded", "true");
-      editorRef.current.setAttribute("aria-controls", "slash-command-palette");
+      editorRef.current.setAttribute("aria-controls", fileInput ? "file-mention-palette" : "slash-command-palette");
     },
     [goalMode],
   );
 
   const closeSlashPalette = useCallback(() => {
-    setSlashContext(null, null);
-  }, [setSlashContext]);
+    setInputContext(null);
+  }, [setInputContext]);
+
+  const handleFileMentionSelect = useCallback((file: { path: string }) => {
+    fileMentionContext?.insertMention(file.path);
+    setInputContext(null);
+    editorRef.current?.focus();
+  }, [fileMentionContext, setInputContext]);
 
   const handleActiveOptionChange = useCallback((id: string | null) => {
     if (id) editorRef.current?.setAttribute("aria-activedescendant", id);
@@ -229,6 +245,10 @@ function ComposerView({
   }
 
   function handleMessageKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (showFileMentions) {
+      fileMentionPaletteRef.current?.handleKeyDown(event);
+      if (event.defaultPrevented) return;
+    }
     if (showSlashCommands) {
       slashPaletteRef.current?.handleKeyDown(event);
       if (event.defaultPrevented) return;
@@ -274,11 +294,12 @@ function ComposerView({
   }
 
   useEffect(() => {
-    if (!showSlashCommands) return;
+    if (!showSlashCommands && !showFileMentions) return;
     const isPaletteOrEditorTarget = (target: EventTarget | null) =>
       target instanceof Node &&
       (editorRef.current?.contains(target) ||
-        (target instanceof Element && target.closest("[data-slash-command-palette='true']")));
+        (target instanceof Element &&
+          target.closest("[data-slash-command-palette='true'], [data-file-mention-palette='true']")));
     const handlePointerDown = (event: PointerEvent) => {
       if (isPaletteOrEditorTarget(event.target)) return;
       closeSlashPalette();
@@ -293,7 +314,7 @@ function ComposerView({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("focusin", handleFocusIn);
     };
-  }, [closeSlashPalette, showSlashCommands]);
+  }, [closeSlashPalette, showSlashCommands, showFileMentions]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -388,6 +409,19 @@ function ComposerView({
 
   return (
     <div>
+      {showFileMentions && (
+        <FileMentionPalette
+          disabled={composerDisabled}
+          error={fileSearch.error}
+          files={fileSearch.files}
+          id="file-mention-palette"
+          isLoading={fileSearch.isLoading}
+          onActiveOptionChange={handleActiveOptionChange}
+          onDismiss={closeSlashPalette}
+          onSelect={handleFileMentionSelect}
+          ref={fileMentionPaletteRef}
+        />
+      )}
       {showSlashCommands && (
         <SlashCommandPalette
           disabled={composerDisabled}
@@ -415,15 +449,15 @@ function ComposerView({
           onChange={setMessage}
           onEditorReady={(element) => {
             editorRef.current = element;
-            if (showSlashCommands) {
+            if (showSlashCommands || showFileMentions) {
               element.setAttribute("role", "combobox");
               element.setAttribute("aria-haspopup", "listbox");
               element.setAttribute("aria-autocomplete", "list");
               element.setAttribute("aria-expanded", "true");
-              element.setAttribute("aria-controls", "slash-command-palette");
+              element.setAttribute("aria-controls", showFileMentions ? "file-mention-palette" : "slash-command-palette");
             }
           }}
-          onSlashCommandContext={setSlashContext}
+          onInputContext={setInputContext}
           onKeyDown={handleMessageKeyDown}
           onRemoveAttachment={removeFile}
           placeholder={
