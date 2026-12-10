@@ -37,7 +37,7 @@
   "officialAppsAreNotSupportedInRuxex": "{{brandName}} は公式アプリに対応していません",
   "loadingPluginImage": "プラグイン画像を読み込み中",
   "pluginImageUnavailable": "プラグイン画像を利用できません",
-  "marketplaceSourceIsRequired": "マーケットプレイスのソースは必須です",
+  "marketplaceSourceIsRequired": "マーケットプレイスのソースは必須です。",
   "pluginMarketplaces": "プラグインマーケットプレイス",
   "addMarketplace": "マーケットプレイスを追加",
   "source": "ソース",

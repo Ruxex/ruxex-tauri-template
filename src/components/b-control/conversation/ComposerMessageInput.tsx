@@ -35,7 +35,9 @@ function removePastedTextColors(html: string): string {
       element.removeAttribute("style");
     }
   });
-  parsed.body.querySelectorAll("[color]").forEach((element) => element.removeAttribute("color"));
+  parsed.body.querySelectorAll("[color]").forEach((element) => {
+    element.removeAttribute("color");
+  });
   return parsed.body.innerHTML;
 }
 

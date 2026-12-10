@@ -1,5 +1,5 @@
 {
-  "automation": "オートメーション",
+  "automation": "自動化",
   "close": "閉じる",
   "newSchedule": "新しいスケジュール",
   "schedulesAreAvailableInTheTauriDesktopRuntime": "スケジュールは Tauri デスクトップ環境で利用できます",
@@ -52,7 +52,7 @@
   "deleteSchedule": "スケジュールを削除しますか？",
   "cancel": "キャンセル",
   "chooseAValidTimeForTheOnetimeSchedule": "1 回のみのスケジュールに有効な日時を指定してください",
-  "chooseAtLeastOneWeekdayForTheWeeklySchedule": "毎週のスケジュールには曜日を 1 つ以上指定してください",
+  "chooseAtLeastOneWeekdayForTheWeeklySchedule": "毎週のスケジュールには曜日を 1 つ以上指定してください。",
   "editNamed": "スケジュールを編集: {{name}}",
   "runNamed": "今すぐ実行: {{name}}",
   "openNamed": "スケジュールを開く: {{name}}",

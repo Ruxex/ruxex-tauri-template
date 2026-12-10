@@ -291,7 +291,11 @@ describe("settings cards", () => {
     expect(presetPopover?.className).toContain("absolute");
     expect(presetPopover?.className).toContain("top-full");
     expect(presetPopover?.className).toContain("z-[60]");
-    expect(presetGrid.className).toContain("sm:grid-cols-3");
+    expect(
+      [...presetGrid.querySelectorAll<HTMLElement>("[class]")].some((element) =>
+        element.getAttribute("class")?.split(/\s+/).includes("sm:grid-cols-3"),
+      ),
+    ).toBe(true);
     expect(
       within(presetGrid).getByText(
         "Theme palettes are inspired by third-party projects. Ruxex is not affiliated with or endorsed by those projects.",

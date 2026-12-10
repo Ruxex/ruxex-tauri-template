@@ -119,7 +119,7 @@
   "themePresetOptions": "テーマのプリセットの選択肢",
   "themeAttribution": "テーマの配色はサードパーティのプロジェクトを参考にしています。{{brandName}}はこれらのプロジェクトと提携しておらず、推奨も受けていません",
   "send": "送信",
-  "shortcutLoadError": "クイックパネルのショートカットを読み込めませんでした",
+  "shortcutLoadError": "クイックパネルのショートカットを読み込めませんでした。",
   "shortcutSaveError": "クイックパネルのショートカットを更新できませんでした",
   "general": "一般",
   "appearance": "外観",
