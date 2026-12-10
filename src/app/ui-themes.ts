@@ -181,8 +181,8 @@ const RUXEX_LIGHT_COLORS = createThemeColors({
   accent: "#14b8a6",
   neutral: "#334155",
   info: "#0ea5e9",
-  success: "#22c55e",
-  warning: "#f59e0b",
+  success: "#15803d",
+  warning: "#b45309",
   error: "#ef4444",
 });
 
@@ -332,8 +332,8 @@ export const UI_THEME_PRESETS: readonly UiThemePreset[] = [
       accent: "#2aa198",
       neutral: "#657b83",
       info: "#2aa198",
-      success: "#859900",
-      warning: "#b58900",
+      success: "#596b00",
+      warning: "#785d00",
       error: "#dc322f",
     }),
   },
