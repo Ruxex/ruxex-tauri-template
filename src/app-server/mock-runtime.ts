@@ -16,6 +16,7 @@ export function getMockAppServer(): MockAppServer {
     backwardsCursor: null,
   });
   server.respond("thread/tokenUsage/read", { tokenUsage: null });
+  server.respond("fuzzyFileSearch", { files: [] });
   server.respond("account/read", {
     providerId: "mock",
     account: null,

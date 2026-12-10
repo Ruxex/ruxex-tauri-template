@@ -11,6 +11,7 @@ const sendMessageMutation = vi.hoisted(() => vi.fn());
 const setGoalMutation = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 const useProject = vi.hoisted(() => vi.fn());
+const useFileMentionSearch = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", () => ({
   useLocation: () => ({ state: null }),
@@ -86,6 +87,8 @@ vi.mock("@/components/c-pattern/conversation/useComposerSelection", () => ({
   }),
 }));
 
+vi.mock("@/components/c-pattern/conversation/useFileMentionSearch", () => ({ useFileMentionSearch }));
+
 vi.mock("@/components/b-control/conversation/ComposerOptions", () => ({
   ComposerOptions: ({
     goalMode,
@@ -118,6 +121,7 @@ vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
     disabled,
     onChange,
     onEditorReady,
+    onInputContext,
     onKeyDown,
     placeholder,
     value,
@@ -125,6 +129,13 @@ vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
     disabled: boolean;
     onChange: (value: string) => void;
     onEditorReady?: (element: HTMLElement) => void;
+    onInputContext?: (
+      input: {
+        kind: "file";
+        token: { query: string; from: number; to: number };
+        insertMention: (path: string) => void;
+      } | null,
+    ) => void;
     onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
     placeholder: string;
     value: string;
@@ -132,7 +143,25 @@ vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
     <textarea
       aria-label="Message"
       disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => {
+        const value = event.target.value;
+        onChange(value);
+        const match = /(?:^|\s)@([^\s]*)/.exec(value);
+        const from = match ? match.index + match[0].indexOf("@") : 0;
+        const token = match ? match[0].trimStart() : "";
+        onInputContext?.(
+          match
+            ? {
+                kind: "file",
+                token: { query: match[1] ?? "", from, to: from + token.length },
+                insertMention: (path) => {
+                  onChange(`${value.slice(0, from)}@${path} ${value.slice(from + token.length)}`);
+                  onInputContext?.(null);
+                },
+              }
+            : null,
+        );
+      }}
       onKeyDown={onKeyDown}
       placeholder={placeholder}
       ref={(element) => {
@@ -144,10 +173,20 @@ vi.mock("@/components/b-control/conversation/ComposerMessageInput", () => ({
 }));
 
 vi.mock("@/components/b-control/chats/ProjectSelector", () => ({
-  ProjectSelector: ({ projects }: { projects: { name: string }[] }) => (
+  ProjectSelector: ({
+    projects,
+    onChange,
+  }: {
+    projects: { id: string; name: string }[];
+    onChange: (id: string) => void;
+  }) => (
     <ul aria-label="Project selector options">
       {projects.map((project) => (
-        <li key={project.name}>{project.name}</li>
+        <li key={project.name}>
+          <button onClick={() => onChange(project.id)} type="button">
+            {project.name}
+          </button>
+        </li>
       ))}
     </ul>
   ),
@@ -169,6 +208,7 @@ describe("NewChatComposer", () => {
       data: { project: { roots: [] } },
       isLoading: false,
     });
+    useFileMentionSearch.mockReset().mockReturnValue({ files: [], isLoading: false, error: null });
     sendMessageMutation.mockResolvedValue({});
     setGoalMutation.mockResolvedValue({});
   });
@@ -332,6 +372,137 @@ describe("NewChatComposer", () => {
       ),
     );
     expect(createChatWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("searches and inserts a file from the selected project's first root", async () => {
+    useProject.mockReturnValue({
+      data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
+      isLoading: false,
+    });
+    useFileMentionSearch.mockReturnValue({
+      files: [
+        {
+          root: "/workspace/project-alpha",
+          path: "src/main.rs",
+          match_type: "file",
+          file_name: "main.rs",
+          score: 100,
+          indices: null,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@" } });
+
+    expect(screen.getByRole("status").textContent).toContain("File search");
+    expect(screen.getByText("Type a file name to search")).toBeTruthy();
+    expect(message.getAttribute("role")).not.toBe("combobox");
+    expect(message.getAttribute("aria-activedescendant")).toBeNull();
+    expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/project-alpha", "");
+
+    fireEvent.change(message, { target: { value: "@src" } });
+
+    expect(await screen.findByRole("listbox", { name: "Files" })).toBeTruthy();
+    expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/project-alpha", "src");
+    fireEvent.keyDown(message, { key: "Enter" });
+    expect((message as HTMLTextAreaElement).value).toBe("@src/main.rs ");
+  });
+
+  it("switches file search to the newly selected project's root", async () => {
+    useProject.mockImplementation((id: string) => ({
+      data: { project: { roots: [{ path: `/workspace/${id}` }] } },
+      isLoading: false,
+    }));
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/project-1", "src");
+
+    fireEvent.click(screen.getByRole("button", { name: "Late project" }));
+    await waitFor(() => expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/late-project", "src"));
+  });
+
+  it("does not search files until a project is selected", async () => {
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "@src" } });
+
+    expect(screen.getByRole("status").textContent).toContain("Select a project to search its files");
+    expect(useFileMentionSearch).toHaveBeenLastCalledWith(null, "src");
+  });
+
+  it("keeps a dismissed file-search panel closed for the same token", async () => {
+    useProject.mockReturnValue({
+      data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
+      isLoading: false,
+    });
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@" } });
+    expect(screen.getByRole("status").textContent).toContain("File search");
+
+    fireEvent.keyDown(message, { key: "Escape" });
+    expect(screen.queryByRole("status")).toBeNull();
+
+    fireEvent.change(message, { target: { value: "@" } });
+    expect(screen.queryByRole("status")).toBeNull();
+
+    fireEvent.change(message, { target: { value: "plain text" } });
+    fireEvent.change(message, { target: { value: "@" } });
+    expect(screen.getByRole("status").textContent).toContain("File search");
+  });
+
+  it("does not show file-search guidance in goal mode", async () => {
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer />);
+    fireEvent.click(screen.getByRole("button", { name: "Goal mode" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "@" } });
+
+    expect(screen.queryByText("File search")).toBeNull();
+  });
+
+  it("keeps slash suggestions as the only palette for a slash command containing a file token", async () => {
+    useProject.mockReturnValue({ data: { project: { roots: [{ path: "/workspace/project-alpha" }] } }, isLoading: false });
+    useFileMentionSearch.mockReturnValue({
+      files: [{ root: "/workspace/project-alpha", path: "src/main.rs", match_type: "file", file_name: "main.rs", score: 100, indices: null }],
+      isLoading: false,
+      error: null,
+    });
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "/goal @src" } });
+
+    expect(screen.getByRole("listbox", { name: "Slash commands" })).toBeTruthy();
+    expect(screen.queryByRole("listbox", { name: "Files" })).toBeNull();
+  });
+
+  it("keeps sending available when new-chat file search fails", async () => {
+    useProject.mockReturnValue({
+      data: { project: { roots: [{ path: "/workspace/project-alpha" }] } },
+      isLoading: false,
+    });
+    useFileMentionSearch.mockReturnValue({ files: [], isLoading: false, error: new Error("search failed") });
+    const { NewChatComposer } = await import("./NewChatComposer");
+
+    render(<NewChatComposer projectId="project-1" />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    fireEvent.submit(message.closest("form") as HTMLFormElement);
+
+    await waitFor(() => expect(createThreadMutation).toHaveBeenCalled());
   });
 
   it("shows workspace creation failures and does not start a thread", async () => {

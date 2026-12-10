@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COMPOSER_SELECTION_KEY } from "./useComposerSelection";
+import type { FuzzyFileSearchResult } from "@/protocol";
 
 const chooseChatAttachmentPaths = vi.hoisted(() => vi.fn());
 const useComposerFileDrop = vi.hoisted(() => vi.fn(() => false));
@@ -16,6 +17,7 @@ const queueMutation = vi.hoisted(() => vi.fn());
 const interruptMutation = vi.hoisted(() => vi.fn());
 const goalMutation = vi.hoisted(() => vi.fn());
 const settingsMutation = vi.hoisted(() => vi.fn());
+const useFileMentionSearch = vi.hoisted(() => vi.fn());
 const useCollaborationModes = vi.hoisted(() => vi.fn());
 const useSkillsList = vi.hoisted(() => vi.fn());
 const getDesktopUiPolicy = vi.hoisted(() => vi.fn());
@@ -113,6 +115,8 @@ vi.mock("@/platform/skill-policy", () => ({
   getDesktopUiPolicy,
 }));
 
+vi.mock("./useFileMentionSearch", () => ({ useFileMentionSearch }));
+
 vi.mock("@/components/c-pattern/skills/SkillIcon", () => ({
   SkillIcon: ({ skill }: { skill: { name: string; interface?: { iconSmall?: string } | null } }) => (
     <span data-icon-path={skill.interface?.iconSmall ?? ""} data-testid={`skill-icon-${skill.name}`} />
@@ -125,6 +129,7 @@ vi.mock("../../b-control/conversation/ComposerMessageInput", () => ({
     onChange,
     onEditorReady,
     onKeyDown,
+    onInputContext,
     onSlashCommandContext,
     placeholder,
     value,
@@ -132,7 +137,13 @@ vi.mock("../../b-control/conversation/ComposerMessageInput", () => ({
     disabled: boolean;
     onChange: (value: string) => void;
     onEditorReady: (element: HTMLElement) => void;
-    onSlashCommandContext: (
+    onInputContext?: (
+      input:
+        | { kind: "slash"; token: { query: string; from: number; to: number }; removeToken: () => void }
+        | { kind: "file"; token: { query: string; from: number; to: number }; insertMention: (path: string) => void }
+        | null,
+    ) => void;
+    onSlashCommandContext?: (
       input: { query: string; from: number; to: number } | null,
       removeToken: (() => void) | null,
     ) => void;
@@ -147,15 +158,38 @@ vi.mock("../../b-control/conversation/ComposerMessageInput", () => ({
         const nextValue = event.target.value;
         onChange(nextValue);
         const match = /^\/([^\s]*)/.exec(nextValue);
-        onSlashCommandContext(
-          match ? { query: match[1] ?? "", from: 0, to: match[0].length } : null,
-          match
-            ? () => {
-                onChange(nextValue.slice(match[0].length).trimStart());
-                onSlashCommandContext(null, null);
-              }
-            : null,
-        );
+        const fileMention = /^@([^\s]*)/.exec(nextValue);
+        if (onInputContext && match) {
+          onInputContext?.({
+            kind: "slash",
+            token: { query: match[1] ?? "", from: 0, to: match[0].length },
+            removeToken: () => {
+              onChange(nextValue.slice(match[0].length).trimStart());
+              onInputContext?.(null);
+            },
+          });
+        } else if (onInputContext && fileMention) {
+          onInputContext?.({
+            kind: "file",
+            token: { query: fileMention[1] ?? "", from: 0, to: fileMention[0].length },
+            insertMention: (path) => {
+              onChange(`@${path} `);
+              onInputContext?.(null);
+            },
+          });
+        } else if (onInputContext) {
+          onInputContext?.(null);
+        } else {
+          onSlashCommandContext?.(
+            match ? { query: match[1] ?? "", from: 0, to: match[0].length } : null,
+            match
+              ? () => {
+                  onChange(nextValue.slice(match[0].length).trimStart());
+                  onSlashCommandContext?.(null, null);
+                }
+              : null,
+          );
+        }
       }}
       onKeyDown={onKeyDown}
       placeholder={placeholder}
@@ -186,6 +220,7 @@ describe("Composer", () => {
     useSkillsList.mockReset();
     getDesktopUiPolicy.mockReset();
     getDesktopUiPolicy.mockResolvedValue({ hiddenSkills: [] });
+    useFileMentionSearch.mockReset().mockReturnValue({ files: [], isLoading: false, error: null });
     useSkillsList.mockReturnValue({
       data: { data: [] },
       isLoading: false,
@@ -260,6 +295,90 @@ describe("Composer", () => {
     const message = screen.getByLabelText("Message");
     await waitFor(() => expect(message.getAttribute("aria-activedescendant")).toBe(archive.id));
     expect(archive.dataset.active).toBe("true");
+  });
+
+  it("searches the thread workspace and inserts a file mention from the palette", async () => {
+    const file: FuzzyFileSearchResult = {
+      root: "/workspace/project",
+      path: "src/main.rs",
+      match_type: "file",
+      file_name: "main.rs",
+      score: 100,
+      indices: null,
+    };
+    useFileMentionSearch.mockReturnValue({ files: [file], isLoading: false, error: null });
+    const { Composer } = await import("./Composer");
+
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@" } });
+    expect(screen.getByRole("status").textContent).toContain("File search");
+    expect(screen.getByText("Type a file name to search")).toBeTruthy();
+    expect(message.getAttribute("role")).not.toBe("combobox");
+    expect(message.getAttribute("aria-activedescendant")).toBeNull();
+
+    fireEvent.change(message, { target: { value: "@src" } });
+
+    const palette = screen.getByRole("listbox", { name: "Files" });
+    expect(palette.closest("form")).toBeNull();
+    await waitFor(() => expect(useFileMentionSearch).toHaveBeenLastCalledWith("/workspace/project", "src"));
+    expect(screen.getByRole("option", { name: "src/main.rs" })).toBeTruthy();
+
+    fireEvent.keyDown(message, { key: "Enter" });
+    expect((message as HTMLTextAreaElement).value).toBe("@src/main.rs ");
+  });
+
+  it("closes the file palette on Escape or when the cursor leaves the mention", async () => {
+    useFileMentionSearch.mockReturnValue({ files: [], isLoading: false, error: null });
+    const { Composer } = await import("./Composer");
+
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(screen.getByRole("listbox", { name: "Files" })).toBeTruthy();
+    fireEvent.keyDown(message, { key: "Escape" });
+    expect(screen.queryByRole("listbox", { name: "Files" })).toBeNull();
+
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(screen.queryByRole("listbox", { name: "Files" })).toBeNull();
+
+    fireEvent.change(message, { target: { value: "contact@example.com" } });
+    expect(screen.queryByRole("listbox", { name: "Files" })).toBeNull();
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(screen.getByRole("listbox", { name: "Files" })).toBeTruthy();
+  });
+
+  it("does not show file suggestions without a thread workspace", async () => {
+    const { Composer } = await import("./Composer");
+
+    render(<Composer threadId="thread-1" activeTurnId={null} />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "@src" } });
+
+    expect(screen.getByRole("status").textContent).toContain("File search is unavailable in this chat");
+    expect(useFileMentionSearch).toHaveBeenLastCalledWith(null, "src");
+  });
+
+  it("does not show file-search guidance in goal mode", async () => {
+    const { Composer } = await import("./Composer");
+
+    render(<Composer threadId="thread-1" activeTurnId={null} />);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Goal mode" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "@" } });
+
+    expect(screen.queryByText("File search")).toBeNull();
+  });
+
+  it("keeps sending available when file search fails", async () => {
+    useFileMentionSearch.mockReturnValue({ files: [], isLoading: false, error: new Error("search failed") });
+    const { Composer } = await import("./Composer");
+
+    render(<Composer cwd="/workspace/project" threadId="thread-1" activeTurnId={null} />);
+    const message = screen.getByLabelText("Message");
+    fireEvent.change(message, { target: { value: "@src" } });
+    expect(screen.getByRole("alert").textContent).toContain("Unable to search files");
+    fireEvent.submit(message.closest("form") as HTMLFormElement);
+
+    await waitFor(() => expect(sendMutation).toHaveBeenCalled());
   });
 
   it("hides product-disabled Skills from the slash palette", async () => {

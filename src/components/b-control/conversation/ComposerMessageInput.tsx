@@ -6,6 +6,7 @@ import { editorViewCtx } from "@milkdown/kit/core";
 import { replaceAll } from "@milkdown/kit/utils";
 import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
 import { type KeyboardEvent, type KeyboardEventHandler, useEffect, useRef } from "react";
+import { getFileMentionInputAtCursor, type FileMentionToken } from "./file-mention";
 import { getSlashCommandInputAtCursor, type SlashCommandToken } from "./slash-command";
 
 import "@milkdown/crepe/theme/common/style.css";
@@ -15,17 +16,21 @@ type ComposerMessageInputProps = {
   disabled: boolean;
   onChange: (value: string) => void;
   onEditorReady?: (element: HTMLElement) => void;
-  onSlashCommandContext?: (input: SlashCommandToken | null, removeToken: (() => void) | null) => void;
+  onInputContext?: (input: ComposerInputContext | null) => void;
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   placeholder: string;
   value: string;
 };
 
+export type ComposerInputContext =
+  | { kind: "slash"; token: SlashCommandToken; removeToken: () => void }
+  | { kind: "file"; token: FileMentionToken; insertMention: (path: string) => void };
+
 function MilkdownEditor({
   disabled,
   onChange,
   onEditorReady,
-  onSlashCommandContext,
+  onInputContext,
   onKeyDown,
   placeholder,
   value,
@@ -36,12 +41,12 @@ function MilkdownEditor({
   const initialContentRef = useRef({ value, placeholder });
   const onChangeRef = useRef(onChange);
   const onEditorReadyRef = useRef(onEditorReady);
-  const onSlashCommandContextRef = useRef(onSlashCommandContext);
+  const onInputContextRef = useRef(onInputContext);
   const [isLoading, getInstance] = useInstance();
 
   onChangeRef.current = onChange;
   onEditorReadyRef.current = onEditorReady;
-  onSlashCommandContextRef.current = onSlashCommandContext;
+  onInputContextRef.current = onInputContext;
 
   useEditor(
     (root) =>
@@ -95,25 +100,45 @@ function MilkdownEditor({
     const view = instance.action((ctx) => ctx.get(editorViewCtx));
     const updateContext = () => {
       if (!view.dom.contains(document.activeElement)) {
-        onSlashCommandContextRef.current?.(null, null);
+        onInputContextRef.current?.(null);
         return;
       }
       const { selection } = view.state;
       if (!selection.empty || !selection.$from.parent.isTextblock) {
-        onSlashCommandContextRef.current?.(null, null);
+        onInputContextRef.current?.(null);
         return;
       }
-      const match = getSlashCommandInputAtCursor(selection.$from.parent.textContent, selection.$from.parentOffset);
-      if (!match) {
-        onSlashCommandContextRef.current?.(null, null);
+      const text = selection.$from.parent.textContent;
+      const cursor = selection.$from.parentOffset;
+      const slashMatch = getSlashCommandInputAtCursor(text, cursor);
+      if (slashMatch) {
+        const from = selection.$from.start() + slashMatch.from;
+        const to = selection.$from.start() + slashMatch.to;
+        onInputContextRef.current?.({
+          kind: "slash",
+          token: { ...slashMatch, from, to },
+          removeToken: () => {
+            const trailingSpace = view.state.doc.textBetween(to, to + 1) === " " ? 1 : 0;
+            view.dispatch(view.state.tr.delete(from, to + trailingSpace));
+            view.focus();
+          },
+        });
         return;
       }
-      const from = selection.$from.start() + match.from;
-      const to = selection.$from.start() + match.to;
-      onSlashCommandContextRef.current?.({ ...match, from, to }, () => {
-        const trailingSpace = view.state.doc.textBetween(to, to + 1) === " " ? 1 : 0;
-        view.dispatch(view.state.tr.delete(from, to + trailingSpace));
-        view.focus();
+      const fileMatch = getFileMentionInputAtCursor(text, cursor);
+      if (!fileMatch) {
+        onInputContextRef.current?.(null);
+        return;
+      }
+      const from = selection.$from.start() + fileMatch.from;
+      const to = selection.$from.start() + fileMatch.to;
+      onInputContextRef.current?.({
+        kind: "file",
+        token: { ...fileMatch, from, to },
+        insertMention: (path: string) => {
+          view.dispatch(view.state.tr.insertText(`@${path} `, from, to));
+          view.focus();
+        },
       });
     };
     document.addEventListener("selectionchange", updateContext);
@@ -126,7 +151,7 @@ function MilkdownEditor({
       view.dom.removeEventListener("input", updateContext);
       view.dom.removeEventListener("keyup", updateContext);
       view.dom.removeEventListener("mouseup", updateContext);
-      onSlashCommandContextRef.current?.(null, null);
+      onInputContextRef.current?.(null);
     };
   }, [getInstance, isLoading]);
 
