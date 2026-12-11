@@ -1,29 +1,32 @@
-import { useTranslation } from "react-i18next";
 import { Bars3BottomLeftIcon } from "@heroicons/react/20/solid";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   clampUiFontSize,
   clampUiZoom,
+  DEFAULT_EXPLORER_FONT_SIZE,
   DEFAULT_FONT_FAMILY,
   SYSTEM_FONT_FALLBACKS,
-  type UiFontFamily,
-  type UiFontSize,
   UI_FONT_SIZE_MAX,
   UI_FONT_SIZE_MIN,
   UI_ZOOM_MAX,
   UI_ZOOM_MIN,
+  type UiFontFamily,
+  type UiFontSize,
 } from "@/app/ui-preferences";
 import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";
 import { SettingsPanel } from "../../a-element/settings/SettingsPanel";
 
 export function TypographyCard({
   chatFontSize,
+  explorerFontSize,
   chatFontFamily,
   uiFontSize,
   uiFontFamily,
   uiZoom,
   onChatFontSizeChange,
+  onExplorerFontSizeChange,
   onChatFontFamilyChange,
   onReset,
   onUiFontFamilyChange,
@@ -31,11 +34,13 @@ export function TypographyCard({
   onUiZoomChange,
 }: {
   chatFontSize: UiFontSize;
+  explorerFontSize?: UiFontSize;
   chatFontFamily: UiFontFamily;
   uiFontSize: UiFontSize;
   uiFontFamily: UiFontFamily;
   uiZoom: number;
   onChatFontSizeChange: (fontSize: UiFontSize) => void;
+  onExplorerFontSizeChange?: (fontSize: UiFontSize) => void;
   onChatFontFamilyChange: (fontFamily: UiFontFamily) => void;
   onReset: () => void;
   onUiFontFamilyChange: (fontFamily: UiFontFamily) => void;
@@ -43,6 +48,7 @@ export function TypographyCard({
   onUiZoomChange: (zoom: number) => void;
 }) {
   const { t } = useTranslation("settings");
+  const currentExplorerFontSize = explorerFontSize ?? DEFAULT_EXPLORER_FONT_SIZE;
   const [fontFamilies, setFontFamilies] = useState<string[]>([...SYSTEM_FONT_FALLBACKS]);
 
   useEffect(() => {
@@ -136,6 +142,23 @@ export function TypographyCard({
             step="1"
             type="number"
             value={uiFontSize}
+          />
+        </FormFieldRow>
+        <FormFieldRow controlId="settings-explorer-font-size" label={t("settings:explorerFontSize")}>
+          <input
+            aria-label={t("settings:explorerFontSize")}
+            className="input input-bordered input-sm w-full max-w-sm justify-self-end max-sm:max-w-none"
+            id="settings-explorer-font-size"
+            max={UI_FONT_SIZE_MAX}
+            min={UI_FONT_SIZE_MIN}
+            onBlur={() => onExplorerFontSizeChange?.(clampUiFontSize(currentExplorerFontSize))}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              if (Number.isFinite(value)) onExplorerFontSizeChange?.(value);
+            }}
+            step="1"
+            type="number"
+            value={currentExplorerFontSize}
           />
         </FormFieldRow>
         <FormFieldRow controlId="settings-ui-font-family" label={t("settings:uiFont")}>

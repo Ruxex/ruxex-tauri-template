@@ -107,6 +107,7 @@
   "chatFontSize": "Chatlettergrootte",
   "chatFont": "Chatlettertype",
   "uiFontSize": "UI-lettergrootte",
+  "explorerFontSize": "Lettergrootte van Verkenner",
   "uiFont": "UI-lettertype",
   "zoomLevel": "Zoomniveau",
   "interface": "-interface",

@@ -19,7 +19,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 15;
+const UI_PREFERENCES_VERSION = 16;
 
 export type UiLanguage = "system" | UiLocale;
 export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
@@ -27,6 +27,7 @@ export const UI_FONT_SIZE_MIN = 10;
 export const UI_FONT_SIZE_MAX = 32;
 export const DEFAULT_CHAT_FONT_SIZE = 14;
 export const DEFAULT_UI_FONT_SIZE = 14;
+export const DEFAULT_EXPLORER_FONT_SIZE = DEFAULT_UI_FONT_SIZE;
 export const DEFAULT_FONT_FAMILY = "system-ui";
 export const UI_ZOOM_MIN = 75;
 export const UI_ZOOM_MAX = 125;
@@ -75,6 +76,7 @@ export type UiPreferences = {
   theme: UiTheme;
   chatFontSize: UiFontSize;
   uiFontSize: UiFontSize;
+  explorerFontSize: UiFontSize;
   chatFontFamily: UiFontFamily;
   uiFontFamily: UiFontFamily;
   uiZoom: number;
@@ -91,6 +93,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   theme: { accentColor: "blue", preset: "system" },
   chatFontSize: DEFAULT_CHAT_FONT_SIZE,
   uiFontSize: DEFAULT_UI_FONT_SIZE,
+  explorerFontSize: DEFAULT_EXPLORER_FONT_SIZE,
   chatFontFamily: DEFAULT_FONT_FAMILY,
   uiFontFamily: DEFAULT_FONT_FAMILY,
   uiZoom: DEFAULT_UI_ZOOM,
@@ -138,6 +141,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 12 &&
         parsed.version !== 13 &&
         parsed.version !== 14 &&
+        parsed.version !== 15 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -203,6 +207,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       },
       chatFontSize: readFontSize(parsed.chatFontSize, DEFAULT_UI_PREFERENCES.chatFontSize),
       uiFontSize: readFontSize(parsed.uiFontSize, DEFAULT_UI_PREFERENCES.uiFontSize),
+      explorerFontSize: readFontSize(parsed.explorerFontSize, DEFAULT_UI_PREFERENCES.explorerFontSize),
       chatFontFamily: readFontFamily(parsed.chatFontFamily, DEFAULT_UI_PREFERENCES.chatFontFamily),
       uiFontFamily: readFontFamily(parsed.uiFontFamily, DEFAULT_UI_PREFERENCES.uiFontFamily),
       uiZoom: clampUiZoom(typeof parsed.uiZoom === "number" ? parsed.uiZoom : DEFAULT_UI_PREFERENCES.uiZoom),
@@ -357,6 +362,7 @@ function useStoredUiPreferences(): UiPreferencesContextValue {
     document.documentElement.dataset.goblinEffects = preferences.goblinEffects ? "enabled" : "disabled";
     document.documentElement.style.setProperty("--ruxex-ui-font-size", `${preferences.uiFontSize}px`);
     document.documentElement.style.setProperty("--ruxex-chat-font-size", `${preferences.chatFontSize}px`);
+    document.documentElement.style.setProperty("--ruxex-explorer-font-size", `${preferences.explorerFontSize}px`);
     document.documentElement.style.setProperty("--ruxex-ui-font-family", preferences.uiFontFamily);
     document.documentElement.style.setProperty("--ruxex-chat-font-family", preferences.chatFontFamily);
     document.documentElement.style.zoom = `${preferences.uiZoom}%`;

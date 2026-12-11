@@ -107,6 +107,7 @@
   "chatFontSize": "Taille de la police du chat",
   "chatFont": "Police de discussion",
   "uiFontSize": "Taille de la police de l'interface utilisateur",
+  "explorerFontSize": "Taille de police de l’explorateur",
   "uiFont": "Police de l'interface utilisateur",
   "zoomLevel": "Niveau de zoom",
   "interface": "Interface",

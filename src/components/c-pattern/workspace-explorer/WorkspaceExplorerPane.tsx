@@ -302,7 +302,10 @@ export function WorkspaceExplorerPane({ workspace, readDirectory, readFile }: Wo
   );
 
   return (
-    <section aria-label={t("workspaceExplorer")} className="flex h-full min-h-0 flex-col bg-base-100">
+    <section
+      aria-label={t("workspaceExplorer")}
+      className="workspace-explorer flex h-full min-h-0 flex-col bg-base-100"
+    >
       <header className="flex min-h-11 items-center justify-between gap-2 border-b border-base-300 px-3">
         <h2 className="min-w-0 truncate text-sm font-medium" title={workspace}>
           {workspaceName(workspace)}

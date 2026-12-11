@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
   DEFAULT_CHAT_FONT_SIZE,
+  DEFAULT_EXPLORER_FONT_SIZE,
   DEFAULT_FONT_FAMILY,
   DEFAULT_UI_FONT_SIZE,
   DEFAULT_UI_ZOOM,
@@ -66,12 +67,15 @@ export function AppearancePage() {
       <TypographyCard
         chatFontFamily={preferences.chatFontFamily}
         chatFontSize={preferences.chatFontSize}
+        explorerFontSize={preferences.explorerFontSize}
         onChatFontFamilyChange={(chatFontFamily) => update({ chatFontFamily })}
         onChatFontSizeChange={(chatFontSize) => update({ chatFontSize })}
+        onExplorerFontSizeChange={(explorerFontSize) => update({ explorerFontSize })}
         onReset={() =>
           update({
             chatFontFamily: DEFAULT_FONT_FAMILY,
             chatFontSize: DEFAULT_CHAT_FONT_SIZE,
+            explorerFontSize: DEFAULT_EXPLORER_FONT_SIZE,
             uiFontFamily: DEFAULT_FONT_FAMILY,
             uiFontSize: DEFAULT_UI_FONT_SIZE,
             uiZoom: DEFAULT_UI_ZOOM,

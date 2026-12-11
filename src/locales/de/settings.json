@@ -107,6 +107,7 @@
   "chatFontSize": "Chat-Schriftgröße",
   "chatFont": "Chat-Schriftart",
   "uiFontSize": "UI-Schriftgröße",
+  "explorerFontSize": "Schriftgröße des Explorers",
   "uiFont": "UI-Schriftart",
   "zoomLevel": "Zoomstufe",
   "interface": "-Schnittstelle",
