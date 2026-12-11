@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "Plug-inafbeelding niet beschikbaar",
   "marketplaceSourceIsRequired": "Marketplace-bron is vereist.",
   "pluginMarketplaces": "Plugin-marktplaatsen",
+  "marketplaceCompatibilityHelpLabel": "Compatibiliteit van marktplaatsen",
+  "marketplaceCompatibilityDescription": "OpenAI-compatibele marktplaatsen worden ondersteund. Plugins die de OpenAI-backend gebruiken, worden niet ondersteund.",
   "addMarketplace": "Marktplaats toevoegen",
   "source": "Bron",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git of /path/to/marketplace",

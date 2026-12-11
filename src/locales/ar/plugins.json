@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "غير متاحة مطلوب مصدر السوق",
   "marketplaceSourceIsRequired": ".",
   "pluginMarketplaces": "موديلات",
+  "marketplaceCompatibilityHelpLabel": "توافق السوق",
+  "marketplaceCompatibilityDescription": "الأسواق المتوافقة مع OpenAI مدعومة. لكن الإضافات التي تستخدم الواجهة الخلفية لـ OpenAI غير مدعومة.",
   "addMarketplace": "إضافة السوق",
   "source": "المصدر",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git أو /path/to/marketplace",

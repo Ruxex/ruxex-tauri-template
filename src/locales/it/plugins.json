@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "Immagine plug-in non disponibile",
   "marketplaceSourceIsRequired": "La fonte del Marketplace è obbligatoria.",
   "pluginMarketplaces": "Mercati plug-in",
+  "marketplaceCompatibilityHelpLabel": "Compatibilità dei marketplace",
+  "marketplaceCompatibilityDescription": "I marketplace compatibili con OpenAI sono supportati. I plugin che usano il backend OpenAI non sono supportati.",
   "addMarketplace": "Aggiungi mercato",
   "source": "Sorgente",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git o /path/to/marketplace",

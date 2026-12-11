@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "插件映像不可用 需要",
   "marketplaceSourceIsRequired": "市场源。",
   "pluginMarketplaces": "插件市场",
+  "marketplaceCompatibilityHelpLabel": "市场兼容性",
+  "marketplaceCompatibilityDescription": "支持兼容 OpenAI 的市场。但不支持使用 OpenAI 后端的插件。",
   "addMarketplace": "添加市场",
   "source": "来源",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git 或 /path/to/marketplace",

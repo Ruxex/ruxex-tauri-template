@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "外掛映像不可用 需要",
   "marketplaceSourceIsRequired": "市場源。",
   "pluginMarketplaces": "外掛程式市場",
+  "marketplaceCompatibilityHelpLabel": "市集相容性",
+  "marketplaceCompatibilityDescription": "支援相容於 OpenAI 的市集。但不支援使用 OpenAI 後端的外掛程式。",
   "addMarketplace": "新增市場",
   "source": "來源",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git 或 /path/to/marketplace",

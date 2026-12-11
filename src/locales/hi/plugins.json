@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "प्लगइन छवि अनुपलब्ध",
   "marketplaceSourceIsRequired": "मार्केटप्लेस स्रोत आवश्यक है।",
   "pluginMarketplaces": "प्लगइन मार्केटप्लेस",
+  "marketplaceCompatibilityHelpLabel": "मार्केटप्लेस संगतता",
+  "marketplaceCompatibilityDescription": "OpenAI-संगत मार्केटप्लेस समर्थित हैं। OpenAI बैकएंड का उपयोग करने वाले प्लगइन समर्थित नहीं हैं।",
   "addMarketplace": "बाज़ार जोड़ें",
   "source": "स्रोत",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git या /path/to/marketplace",

@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "tidak tersedia Sumber",
   "marketplaceSourceIsRequired": "Marketplace diperlukan.",
   "pluginMarketplaces": "Model",
+  "marketplaceCompatibilityHelpLabel": "Kompatibilitas marketplace",
+  "marketplaceCompatibilityDescription": "Marketplace yang kompatibel dengan OpenAI didukung. Plugin yang menggunakan backend OpenAI tidak didukung.",
   "addMarketplace": "Tambahkan pasar",
   "source": "Sumber",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git atau /path/to/marketplace",

@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "Изображение плагина недоступно",
   "marketplaceSourceIsRequired": "Требуется источник Marketplace.",
   "pluginMarketplaces": "Торговые площадки плагинов Модели",
+  "marketplaceCompatibilityHelpLabel": "Совместимость маркетплейсов",
+  "marketplaceCompatibilityDescription": "Поддерживаются маркетплейсы, совместимые с OpenAI. Плагины, использующие бэкенд OpenAI, не поддерживаются.",
   "addMarketplace": "Добавить торговую площадку",
   "source": "Источник",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git или /path/to/marketplace",

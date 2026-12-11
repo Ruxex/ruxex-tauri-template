@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "Eklenti görüntüsü kullanılamıyor",
   "marketplaceSourceIsRequired": "Pazaryeri kaynağı gereklidir.",
   "pluginMarketplaces": "Eklenti pazarları",
+  "marketplaceCompatibilityHelpLabel": "Pazaryeri uyumluluğu",
+  "marketplaceCompatibilityDescription": "OpenAI uyumlu pazaryerleri desteklenir. OpenAI arka ucunu kullanan eklentiler desteklenmez.",
   "addMarketplace": "Pazar yeri ekle",
   "source": "Kaynak",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git veya /path/to/marketplace",

@@ -39,6 +39,8 @@
   "pluginImageUnavailable": "プラグイン画像を利用できません",
   "marketplaceSourceIsRequired": "マーケットプレイスのソースは必須です。",
   "pluginMarketplaces": "プラグインマーケットプレイス",
+  "marketplaceCompatibilityHelpLabel": "マーケットプレイスの互換性について",
+  "marketplaceCompatibilityDescription": "OpenAI互換のマーケットプレイスに対応しています。ただし、OpenAIのバックエンドを使用するプラグインには対応していません。",
   "addMarketplace": "マーケットプレイスを追加",
   "source": "ソース",
   "httpsgithubcomexamplemarketplacegitOrPathtomarketplace": "https://github.com/example/marketplace.git または /path/to/marketplace",

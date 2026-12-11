@@ -1,12 +1,68 @@
 import { useTranslation } from "react-i18next";
+import { QuestionMarkCircleIcon } from "@heroicons/react/16/solid";
 import { PuzzlePieceIcon } from "@heroicons/react/20/solid";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useId, useMemo, useState } from "react";
 
 import { formatErrorMessage } from "@/app/error-message";
 import { useConfig, usePluginList, useUpgradeMarketplace } from "@/app-server/hooks";
 import { SettingsPanel } from "@/components/c-pattern/settings/SettingsCards";
 import { FormFieldRow } from "@/components/a-element/common/FormFieldRow";
 import { useMarketplaceSettingsActions } from "./useMarketplaceSettingsActions";
+
+function MarketplaceCompatibilityHelp() {
+  const { t } = useTranslation("plugins");
+  const helpId = useId();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
+
+  return (
+    <button
+      aria-controls={helpId}
+      aria-describedby={helpId}
+      aria-expanded={isOpen}
+      aria-label={t("marketplaceCompatibilityHelpLabel")}
+      className="btn btn-ghost btn-xs btn-circle relative size-6 min-h-6 shrink-0 p-0 text-base-content/70 hover:text-primary"
+      onBlur={(event) => {
+        if (!event.currentTarget.matches(":hover")) {
+          setIsOpen(false);
+          setIsDismissed(false);
+        }
+      }}
+      onClick={() => {
+        setIsOpen(true);
+        setIsDismissed(false);
+      }}
+      onFocus={() => {
+        if (!isDismissed) setIsOpen(true);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setIsOpen(false);
+          setIsDismissed(true);
+        }
+      }}
+      onMouseEnter={() => {
+        if (!isDismissed) setIsOpen(true);
+      }}
+      onMouseLeave={() => {
+        setIsOpen(false);
+        setIsDismissed(false);
+      }}
+      type="button"
+    >
+      <QuestionMarkCircleIcon aria-hidden="true" className="size-4" />
+      <span
+        className={`absolute left-full top-1/2 z-50 ml-2 w-64 max-w-[calc(100vw_-_2rem)] -translate-y-1/2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-sm font-normal leading-snug text-base-content shadow-lg ${isOpen ? "visible opacity-100" : "invisible opacity-0"}`}
+        id={helpId}
+        role="tooltip"
+      >
+        {t("marketplaceCompatibilityDescription")}
+      </span>
+    </button>
+  );
+}
 
 export function MarketplaceSettingsPage() {
   const { t } = useTranslation("plugins");
@@ -68,7 +124,12 @@ export function MarketplaceSettingsPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <h2 className="text-3xl font-semibold tracking-tight">{t("pluginMarketplaces")}</h2>
 
-      <SettingsPanel icon={PuzzlePieceIcon} title={t("addMarketplace")}>
+      <SettingsPanel
+        allowOverflow
+        icon={PuzzlePieceIcon}
+        title={t("addMarketplace")}
+        titleAddon={<MarketplaceCompatibilityHelp />}
+      >
         <form onSubmit={handleSubmit}>
           <div className="text-sm">
             <FormFieldRow compact label={t("source")} controlId="marketplace-source">
