@@ -86,8 +86,8 @@ function getNewChatInitialState(state: unknown) {
 
 function renderStartScreenTip(tip: string) {
   let tokenOccurrence = 0;
-  return tip.split(/(\/goal|@)/g).map((part) => {
-    if (part !== "/goal" && part !== "@") return part;
+  return tip.split(/([/@])/g).map((part) => {
+    if (part !== "/" && part !== "@") return part;
 
     const key = `${part}-${tokenOccurrence}`;
     tokenOccurrence += 1;
