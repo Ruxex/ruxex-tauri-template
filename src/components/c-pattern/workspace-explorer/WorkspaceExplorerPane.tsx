@@ -1,4 +1,4 @@
-import { ArrowPathIcon, ChevronRightIcon, FolderIcon } from "@heroicons/react/16/solid";
+import { ArrowPathIcon, ChevronRightIcon, FolderIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Icon } from "@iconify/react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -6,7 +6,9 @@ import { Button, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { Collection } from "react-aria-components/Collection";
 import { useTranslation } from "react-i18next";
 import { requestAppServerMethod } from "@/app-server/api";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/a-element/layout/resizable";
 import type { FsReadDirectoryEntry } from "@/protocol/generated/v2/FsReadDirectoryEntry";
+import { FilePreviewCode } from "./FilePreviewCode";
 import { fileIconForName } from "./fileIconForName";
 import { bytesFromBase64, filePreviewKindForName, MAX_PREVIEW_BYTES } from "./filePreview";
 
@@ -180,7 +182,9 @@ export function WorkspaceExplorerPane({
       <TreeItem
         className={() =>
           `group/tree flex min-h-7 min-w-0 items-center rounded text-left text-xs focus-visible:outline-2 focus-visible:outline-primary ${
-            selectedFile?.path === item.path ? "bg-primary/10 text-base-content" : "text-base-content/80 hover:bg-base-200"
+            selectedFile?.path === item.path
+              ? "bg-primary/10 text-base-content"
+              : "text-base-content/80 hover:bg-base-200"
           }`
         }
         aria-current={selectedFile?.path === item.path ? "true" : undefined}
@@ -264,6 +268,37 @@ export function WorkspaceExplorerPane({
 
   const root = directories[workspace];
   const rootItems = root?.status === "loaded" ? entriesForPath(root.entries, workspace) : [];
+  const rootContent =
+    !root || root.status === "loading" ? (
+      <p className="px-2 py-1 text-xs text-base-content/60">{t("loadingDirectory")}</p>
+    ) : root.status === "error" ? (
+      <div className="grid justify-items-start gap-2 p-2 text-xs" role="alert">
+        <p className="text-error">{t("failedToReadDirectory")}</p>
+        <button className="btn btn-ghost btn-xs" onClick={refresh} type="button">
+          {t("retryDirectoryRead")}
+        </button>
+      </div>
+    ) : root.entries.length === 0 ? (
+      <p className="px-2 py-1 text-xs text-base-content/60">{t("emptyDirectory")}</p>
+    ) : (
+      <Tree
+        aria-label={t("workspaceExplorer")}
+        className="h-full outline-none"
+        expandedKeys={expandedPaths}
+        onExpandedChange={onExpandedChange}
+        selectionMode="none"
+      >
+        <Collection items={rootItems}>{(item) => renderItem(item)}</Collection>
+      </Tree>
+    );
+  const treePane = (
+    <div
+      aria-busy={!root || root.status === "loading"}
+      className="h-full min-h-0 w-full min-w-0 overflow-auto overscroll-contain p-2"
+    >
+      {rootContent}
+    </div>
+  );
 
   return (
     <section aria-label={t("workspaceExplorer")} className="flex h-full min-h-0 flex-col bg-base-100">
@@ -281,76 +316,62 @@ export function WorkspaceExplorerPane({
         </button>
       </header>
       <div className="flex min-h-0 flex-1">
-        <div
-          aria-busy={!root || root.status === "loading"}
-          className={`min-h-0 overflow-auto overscroll-contain p-2 ${
-            selectedFile ? "w-[42%] min-w-40 border-r border-base-300" : "w-full"
-          }`}
-        >
-        {!root || root.status === "loading" ? (
-          <p className="px-2 py-1 text-xs text-base-content/60">{t("loadingDirectory")}</p>
-        ) : root.status === "error" ? (
-          <div className="grid justify-items-start gap-2 p-2 text-xs" role="alert">
-            <p className="text-error">{t("failedToReadDirectory")}</p>
-            <button className="btn btn-ghost btn-xs" onClick={refresh} type="button">
-              {t("retryDirectoryRead")}
-            </button>
-          </div>
-        ) : root.entries.length === 0 ? (
-          <p className="px-2 py-1 text-xs text-base-content/60">{t("emptyDirectory")}</p>
+        {selectedFile ? (
+          <ResizablePanelGroup className="flex min-h-0 flex-1" orientation="horizontal">
+            <ResizablePanel className="min-h-0 min-w-0" defaultSize="42" maxSize="75" minSize={96}>
+              {treePane}
+            </ResizablePanel>
+            <ResizableHandle aria-label={t("resizeExplorerPanes")} withHandle />
+            <ResizablePanel className="min-h-0 min-w-0" defaultSize="58" minSize={96}>
+              <aside aria-label={t("filePreview")} className="flex h-full min-h-0 min-w-0 flex-col">
+                <header className="flex min-h-10 items-center border-b border-base-300 px-3">
+                  <h3 className="min-w-0 flex-1 truncate text-xs font-medium" title={selectedFile.fileName}>
+                    {selectedFile.fileName}
+                  </h3>
+                  <button
+                    aria-label={t("closeFilePreview")}
+                    className="btn btn-ghost btn-sm btn-square shrink-0"
+                    onClick={() => setSelectedFile(null)}
+                    type="button"
+                  >
+                    <XMarkIcon aria-hidden="true" className="size-4" />
+                  </button>
+                </header>
+                <div className="flex min-h-0 flex-1 overflow-auto p-3">
+                  {preview?.path !== selectedFile.path || preview.status === "loading" ? (
+                    <p aria-live="polite" className="m-auto text-xs text-base-content/60">
+                      {t("loadingPreview")}
+                    </p>
+                  ) : preview.status === "text" ? (
+                    <FilePreviewCode contents={preview.contents} fileName={selectedFile.fileName} />
+                  ) : preview.status === "image" ? (
+                    <div className="flex h-full min-h-0 w-full items-center justify-center">
+                      <img
+                        alt={selectedFile.fileName}
+                        className="max-h-full max-w-full object-contain"
+                        src={preview.url}
+                        width={640}
+                        height={360}
+                      />
+                    </div>
+                  ) : preview.status === "too-large" ? (
+                    <p className="m-auto text-xs text-base-content/60">{t("previewFileTooLarge")}</p>
+                  ) : preview.status === "unsupported" ? (
+                    <p className="m-auto text-xs text-base-content/60">{t("unsupportedPreview")}</p>
+                  ) : (
+                    <div className="m-auto grid justify-items-center gap-2 text-center text-xs">
+                      <p className="text-error">{t("filePreviewFailed")}</p>
+                      <Button className="btn btn-ghost btn-xs" onPress={retryPreview}>
+                        {t("retryPreview")}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </aside>
+            </ResizablePanel>
+          </ResizablePanelGroup>
         ) : (
-          <Tree
-            aria-label={t("workspaceExplorer")}
-            className="h-full outline-none"
-            expandedKeys={expandedPaths}
-            onExpandedChange={onExpandedChange}
-            selectionMode="none"
-          >
-            <Collection items={rootItems}>{(item) => renderItem(item)}</Collection>
-          </Tree>
-        )}
-        </div>
-        {selectedFile && (
-          <aside aria-label={t("filePreview")} className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <header className="flex min-h-10 items-center border-b border-base-300 px-3">
-              <h3 className="min-w-0 truncate text-xs font-medium" title={selectedFile.fileName}>
-                {selectedFile.fileName}
-              </h3>
-            </header>
-            <div className="flex min-h-0 flex-1 overflow-auto p-3">
-              {preview?.path !== selectedFile.path || preview.status === "loading" ? (
-                <p aria-live="polite" className="m-auto text-xs text-base-content/60">
-                  {t("loadingPreview")}
-                </p>
-              ) : preview.status === "text" ? (
-                <textarea
-                  aria-label={selectedFile.fileName}
-                  className="h-full min-h-0 w-full resize-none rounded bg-base-200/50 p-3 font-mono text-xs leading-5 text-base-content focus-visible:outline-2 focus-visible:outline-primary"
-                  readOnly
-                  value={preview.contents}
-                />
-              ) : preview.status === "image" ? (
-                <div className="flex h-full min-h-0 w-full items-center justify-center">
-                  <img
-                    alt={selectedFile.fileName}
-                    className="max-h-full max-w-full object-contain"
-                    src={preview.url}
-                    width={640}
-                    height={360}
-                  />
-                </div>
-              ) : preview.status === "too-large" ? (
-                <p className="m-auto text-xs text-base-content/60">{t("previewFileTooLarge")}</p>
-              ) : preview.status === "unsupported" ? (
-                <p className="m-auto text-xs text-base-content/60">{t("unsupportedPreview")}</p>
-              ) : (
-                <div className="m-auto grid justify-items-center gap-2 text-center text-xs">
-                  <p className="text-error">{t("filePreviewFailed")}</p>
-                  <Button className="btn btn-ghost btn-xs" onPress={retryPreview}>{t("retryPreview")}</Button>
-                </div>
-              )}
-            </div>
-          </aside>
+          treePane
         )}
       </div>
     </section>

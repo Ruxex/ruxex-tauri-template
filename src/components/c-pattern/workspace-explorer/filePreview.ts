@@ -2,6 +2,55 @@ export type FilePreviewKind = { kind: "image"; mimeType: string } | { kind: "tex
 
 export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 
+const PREVIEW_LANGUAGE_BY_EXTENSION: Record<string, string> = {
+  c: "c",
+  cc: "cpp",
+  cfg: "ini",
+  conf: "ini",
+  cpp: "cpp",
+  cs: "csharp",
+  css: "css",
+  csv: "csv",
+  cxx: "cpp",
+  env: "dotenv",
+  go: "go",
+  graphql: "graphql",
+  gql: "graphql",
+  h: "c",
+  hpp: "cpp",
+  html: "html",
+  ini: "ini",
+  java: "java",
+  js: "javascript",
+  jsx: "jsx",
+  json: "json",
+  kt: "kotlin",
+  kts: "kotlin",
+  lua: "lua",
+  md: "markdown",
+  markdown: "markdown",
+  mjs: "javascript",
+  mts: "typescript",
+  php: "php",
+  py: "python",
+  rb: "ruby",
+  rs: "rust",
+  sass: "sass",
+  scss: "scss",
+  sh: "shellscript",
+  sql: "sql",
+  svelte: "svelte",
+  swift: "swift",
+  toml: "toml",
+  ts: "typescript",
+  tsx: "tsx",
+  vue: "vue",
+  xml: "xml",
+  yaml: "yaml",
+  yml: "yaml",
+  zsh: "shellscript",
+};
+
 const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   avif: "image/avif",
   bmp: "image/bmp",
@@ -87,6 +136,15 @@ export function filePreviewKindForName(fileName: string): FilePreviewKind | null
   const imageMimeType = IMAGE_MIME_BY_EXTENSION[extension];
   if (imageMimeType) return { kind: "image", mimeType: imageMimeType };
   return TEXT_EXTENSIONS.has(extension) ? { kind: "text" } : null;
+}
+
+export function filePreviewLanguageForName(fileName: string): string | null {
+  const normalizedName = fileName.toLocaleLowerCase("en-US");
+  if (normalizedName === "dockerfile") return "dockerfile";
+  if (normalizedName === "makefile") return "makefile";
+
+  const extension = normalizedName.split(".").at(-1);
+  return extension ? (PREVIEW_LANGUAGE_BY_EXTENSION[extension] ?? null) : null;
 }
 
 export function bytesFromBase64(dataBase64: string): Uint8Array<ArrayBuffer> {
