@@ -373,6 +373,12 @@ export function AppLayout({
   }, [routePanel]);
 
   useEffect(() => {
+    if (rightPaneOpen && rightPaneTabs.length === 0) {
+      setRightPaneOpen(false);
+    }
+  }, [rightPaneOpen, rightPaneTabs.length]);
+
+  useEffect(() => {
     function preventBackspaceNavigation(event: KeyboardEvent) {
       if (event.key === "Backspace" && !isTextEditingTarget(event.target)) {
         event.preventDefault();
