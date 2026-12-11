@@ -33,7 +33,7 @@
   "close": "閉じる",
   "savedButMcpReloadFailed": "保存しましたが、MCP の再読み込みに失敗しました",
   "aHigherpriorityConfigurationLayerOverridesThisValue": "優先度の高い設定レイヤーがこの値を上書きしています",
-  "serverNameIsRequired": "サーバー名は必須です。",
+  "serverNameIsRequired": "サーバー名は必須です",
   "aServerWithThisNameAlreadyExists": "この名前のサーバーはすでに存在します",
   "commandIsRequiredForStdioServers": "stdio サーバーにはコマンドが必要です",
   "urlIsRequiredForHttpServers": "HTTP サーバーには URL が必要です",
