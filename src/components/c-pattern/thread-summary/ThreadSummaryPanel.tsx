@@ -3,8 +3,8 @@ import {
   CheckIcon,
   CodeBracketIcon,
   CommandLineIcon,
+  DocumentMagnifyingGlassIcon,
   ExclamationCircleIcon,
-  FolderIcon,
   FolderOpenIcon,
   PauseIcon,
 } from "@heroicons/react/16/solid";
@@ -159,7 +159,7 @@ export function ThreadSummaryPanel({
                     tooltipAlign="center"
                     onClick={onOpenExplorer}
                   >
-                    <FolderIcon aria-hidden="true" className="size-4" />
+                    <DocumentMagnifyingGlassIcon aria-hidden="true" className="size-4" />
                   </ThreadSummaryActionButton>
                 )}
                 {onOpenWorkspace && (
