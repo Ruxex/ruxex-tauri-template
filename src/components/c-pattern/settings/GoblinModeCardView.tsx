@@ -58,7 +58,7 @@ function GoblinModeHelp() {
     >
       <QuestionMarkCircleIcon aria-hidden="true" className="size-4" />
       <span
-        className={`absolute left-full top-1/2 z-50 ml-2 w-64 max-w-[calc(100vw_-_2rem)] -translate-y-1/2 rounded-box border border-base-300 bg-neutral px-3 py-2 text-sm font-normal leading-snug text-neutral-content shadow-lg ${isOpen ? "visible opacity-100" : "invisible opacity-0"}`}
+        className={`absolute left-full top-1/2 z-50 ml-2 w-64 max-w-[calc(100vw_-_2rem)] -translate-y-1/2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-sm font-normal leading-snug text-base-content shadow-lg ${isOpen ? "visible opacity-100" : "invisible opacity-0"}`}
         id={helpId}
         role="tooltip"
       >

@@ -233,7 +233,7 @@ function AppServerStatusRailLink() {
         createPortal(
           <span
             ref={tooltipRef}
-            className={`fixed z-[100] w-max max-w-[calc(100vw-1rem)] rounded-box border border-base-300 bg-base-100 px-2 py-1 text-xs font-normal text-base-content shadow-xl ${tooltipVisible && tooltipPosition ? "visible opacity-100" : "invisible opacity-0"}`}
+            className={`fixed z-[100] w-max max-w-[calc(100vw-1rem)] rounded-box border border-base-300 bg-base-200 px-2 py-1 text-xs font-normal text-base-content shadow-xl ${tooltipVisible && tooltipPosition ? "visible opacity-100" : "invisible opacity-0"}`}
             id={tooltipId}
             onMouseEnter={() => {
               keepTooltipOpen();

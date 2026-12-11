@@ -246,7 +246,7 @@ export function ConversationMinimap({ items, timelineRef }: ConversationMinimapP
       {hoveredId && hoverPosition
         ? createPortal(
             <span
-              className="fixed z-[100] w-64 -translate-y-1/2 rounded-box border border-base-300 bg-base-100 px-3 py-2 text-left text-xs text-base-content shadow-xl"
+              className="fixed z-[100] w-64 -translate-y-1/2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-left text-xs text-base-content shadow-xl"
               onMouseEnter={() => keepPreviewOpen(hoveredId)}
               onMouseLeave={schedulePreviewClose}
               role="tooltip"

@@ -225,7 +225,7 @@ function ThreadSummaryActionButton({
         {children}
       </button>
       <span
-        className={`invisible absolute bottom-full z-20 w-max max-w-52 rounded-box border border-base-300 bg-base-100 px-2 py-1 text-center text-xs leading-tight text-base-content opacity-0 shadow-lg group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 ${tooltipPosition}`}
+        className={`invisible absolute bottom-full z-20 w-max max-w-52 rounded-box border border-base-300 bg-base-200 px-2 py-1 text-center text-xs leading-tight text-base-content opacity-0 shadow-lg group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 ${tooltipPosition}`}
         role="tooltip"
       >
         {label}

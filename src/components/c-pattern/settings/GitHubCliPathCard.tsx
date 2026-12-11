@@ -1,5 +1,6 @@
 import { ArrowPathIcon, CommandLineIcon } from "@heroicons/react/20/solid";
-import { useEffect, useState } from "react";
+import { QuestionMarkCircleIcon } from "@heroicons/react/16/solid";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatErrorMessage } from "@/app/error-message";
@@ -8,10 +9,13 @@ import { SettingsPanel } from "../../a-element/settings/SettingsPanel";
 
 export function GitHubCliPathCard() {
   const { t } = useTranslation("settings");
+  const helpId = useId();
   const [info, setInfo] = useState<GitHubCliPathInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isReloading, setIsReloading] = useState(false);
   const [requestError, setRequestError] = useState<unknown>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isHelpDismissed, setIsHelpDismissed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,12 +72,56 @@ export function GitHubCliPathCard() {
       }
       icon={CommandLineIcon}
       title={t("settings:githubCliPath")}
+      titleAddon={
+        <button
+          aria-controls={helpId}
+          aria-describedby={helpId}
+          aria-expanded={isHelpOpen}
+          aria-label={t("settings:githubCliPathHelpLabel")}
+          className="btn btn-ghost btn-xs btn-circle relative size-6 min-h-6 shrink-0 p-0 text-base-content/70 hover:text-primary"
+          onBlur={(event) => {
+            if (!event.currentTarget.matches(":hover")) {
+              setIsHelpOpen(false);
+              setIsHelpDismissed(false);
+            }
+          }}
+          onClick={() => {
+            setIsHelpOpen(true);
+            setIsHelpDismissed(false);
+          }}
+          onFocus={() => {
+            if (!isHelpDismissed) setIsHelpOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && isHelpOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              setIsHelpOpen(false);
+              setIsHelpDismissed(true);
+            }
+          }}
+          onMouseEnter={() => {
+            if (!isHelpDismissed) setIsHelpOpen(true);
+          }}
+          onMouseLeave={() => {
+            setIsHelpOpen(false);
+            setIsHelpDismissed(false);
+          }}
+          type="button"
+        >
+          <QuestionMarkCircleIcon aria-hidden="true" className="size-4" />
+          <span
+            className={`absolute left-full top-1/2 z-50 ml-2 w-64 max-w-[calc(100vw_-_2rem)] -translate-y-1/2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-sm font-normal leading-snug text-base-content shadow-lg ${isHelpOpen ? "visible opacity-100" : "invisible opacity-0"}`}
+            id={helpId}
+            role="tooltip"
+          >
+            {t("settings:githubCliPathDescription")}
+          </span>
+        </button>
+      }
       headingLevel={3}
     >
       <div className="px-5 py-4">
-        <label className="mb-2 block text-sm font-medium" htmlFor="settings-github-cli-path">
-          {t("settings:githubCliPathLabel")}
-        </label>
         <textarea
           aria-busy={isLoading || isReloading}
           className="textarea textarea-bordered min-h-24 w-full resize-y font-mono text-xs leading-relaxed"

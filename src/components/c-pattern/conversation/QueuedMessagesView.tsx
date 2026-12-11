@@ -100,7 +100,7 @@ function QueuedMessage({
               {textIsTruncated && (
                 <span
                   aria-hidden="true"
-                  className="invisible absolute bottom-full left-0 z-30 mb-2 max-w-[min(80vw,36rem)] whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-100 px-2 py-1 text-xs leading-relaxed text-base-content opacity-0 shadow-lg group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                  className="invisible absolute bottom-full left-0 z-30 mb-2 max-w-[min(80vw,36rem)] whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 px-2 py-1 text-xs leading-relaxed text-base-content opacity-0 shadow-lg group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
                   role="tooltip"
                 >
                   {text}
