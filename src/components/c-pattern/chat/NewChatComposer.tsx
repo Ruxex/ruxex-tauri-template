@@ -84,6 +84,21 @@ function getNewChatInitialState(state: unknown) {
   };
 }
 
+function renderStartScreenTip(tip: string) {
+  let tokenOccurrence = 0;
+  return tip.split(/(\/goal|@)/g).map((part) => {
+    if (part !== "/goal" && part !== "@") return part;
+
+    const key = `${part}-${tokenOccurrence}`;
+    tokenOccurrence += 1;
+    return (
+      <code className="rounded bg-primary/10 px-1 py-0.5 font-mono text-xs font-semibold text-primary" key={key}>
+        {part}
+      </code>
+    );
+  });
+}
+
 export function NewChatComposer(props: NewChatComposerProps) {
   if (props.actions) return <NewChatComposerContent {...props} actions={props.actions} appServerConnected />;
   return <ConnectedNewChatComposer {...props} />;
@@ -384,7 +399,7 @@ function NewChatComposerContent({
       <div className="flex flex-1 flex-col items-center justify-center px-4 pb-8 text-center">
         {loginRequired ? (
           <div
-            className="alert alert-vertical alert-info alert-outline border-base-300 mx-auto grid-cols-1 w-full max-w-3xl place-items-start gap-4 px-8 py-7 text-start"
+            className="alert alert-vertical alert-outline border-base-300 mx-auto grid-cols-1 w-full max-w-3xl place-items-start gap-4 px-8 py-7 text-start"
             role="status"
           >
             <div className="flex w-full items-center gap-4">
@@ -392,7 +407,7 @@ function NewChatComposerContent({
               <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight sm:text-2xl">{t("loginRequired")}</h1>
             </div>
             <div className="mt-6 flex w-full justify-end">
-              <Link className="btn btn-info btn-sm" to="/settings/account">
+              <Link className="btn btn-primary btn-sm" to="/settings/account">
                 {t("accountSettings")}
               </Link>
             </div>
@@ -409,9 +424,14 @@ function NewChatComposerContent({
             <h1 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
               {t(goblin.enabled ? "goblinModeGreeting" : "letsGetStarted")}
             </h1>
-            <aside aria-label={t("tipsLabel")} className="mt-5 space-y-1 text-sm text-base-content/65">
-              <p>{t("startScreenSlashTip")}</p>
-              <p>{t("startScreenMentionTip")}</p>
+            <aside
+              aria-label={t("tipsLabel")}
+              className="mt-5 w-full max-w-sm rounded-box border border-base-300 px-3 py-2.5 text-left"
+            >
+              <div className="space-y-1 text-sm text-base-content/70">
+                <p>{renderStartScreenTip(t("startScreenSlashTip"))}</p>
+                <p>{renderStartScreenTip(t("startScreenMentionTip"))}</p>
+              </div>
             </aside>
           </>
         )}
