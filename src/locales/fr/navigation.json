@@ -19,7 +19,7 @@
   "goblinModeDisabled": "est désactivé.",
   "goblinModeEnableTitle": "Activer le mode gobelin ?",
   "goblinModeDisableTitle": "Désactiver le mode gobelin ?",
-  "goblinModeDescription": "Ne craignez aucun risque ; poursuivre les résultats avec avidité. Arrêtez de trop réfléchir et bougez : évitez les enregistrements inutiles, recherchez un autre itinéraire en cas de blocage et choisissez un résultat efficace plutôt qu'un plan parfait. Dette technologique ? \"Nous y reviendrons plus tard.\" C'est le mode Gobelin.",
+  "goblinModeDescription": "Ne craignez aucun risque ; poursuivre les résultats avec avidité. Arrêtez de trop réfléchir et bougez : évitez les enregistrements inutiles, recherchez un autre itinéraire en cas de blocage et choisissez un résultat efficace plutôt qu'un plan parfait. C'est le mode Gobelin.",
   "goblinModeHelpLabel": "À propos du mode gobelin",
   "goblinModeWarningTitle": "Les nouvelles discussions auront un accès complet Les restrictions",
   "goblinModeWarning": "Sandbox sur l'environnement local sont supprimées. L'agent peut lire et modifier les fichiers locaux et exécuter des commandes. Activez cette option uniquement pour les tâches auxquelles vous faites confiance.",

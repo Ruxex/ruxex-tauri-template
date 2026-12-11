@@ -19,7 +19,7 @@
   "goblinModeDisabled": "Goblin Mode is disabled.",
   "goblinModeEnableTitle": "Enable Goblin Mode?",
   "goblinModeDisableTitle": "Disable Goblin Mode?",
-  "goblinModeDescription": "Fear no risk; pursue results hungrily. Stop overthinking and get moving: skip needless check-ins, dig for another route when blocked, and pick a working result over a perfect plan. Tech debt? “We’ll deal with it later.” That’s Goblin Mode.",
+  "goblinModeDescription": "Fear no risk; pursue results hungrily. Stop overthinking and get moving: skip needless check-ins, dig for another route when blocked, and pick a working result over a perfect plan. That’s Goblin Mode.",
   "goblinModeHelpLabel": "About Goblin Mode",
   "goblinModeWarningTitle": "New chats will have full access",
   "goblinModeWarning": "Sandbox restrictions on the local environment are removed. The agent can read and change local files and run commands. Enable this only for tasks you trust.",

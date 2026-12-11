@@ -19,7 +19,7 @@
   "goblinModeDisabled": "O modo Goblin está desativado.",
   "goblinModeEnableTitle": "Ativar modo Goblin?",
   "goblinModeDisableTitle": "Desativar modo Goblin?",
-  "goblinModeDescription": "Não tema riscos; perseguir resultados com avidez. Pare de pensar demais e siga em frente: pule check-ins desnecessários, procure outra rota quando estiver bloqueado e escolha um resultado funcional em vez de um plano perfeito. Dívida técnica? “Nós trataremos disso mais tarde.” Esse é o modo Goblin.",
+  "goblinModeDescription": "Não tema riscos; perseguir resultados com avidez. Pare de pensar demais e siga em frente: pule check-ins desnecessários, procure outra rota quando estiver bloqueado e escolha um resultado funcional em vez de um plano perfeito. Esse é o modo Goblin.",
   "goblinModeHelpLabel": "Sobre o modo Goblin",
   "goblinModeWarningTitle": "Novos chats terão acesso total As restrições do sandbox",
   "goblinModeWarning": "no ambiente local foram removidas. O agente pode ler e alterar arquivos locais e executar comandos. Habilite isso apenas para tarefas em que você confia.",

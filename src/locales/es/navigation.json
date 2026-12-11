@@ -19,7 +19,7 @@
   "goblinModeDisabled": "El modo Duende está deshabilitado.",
   "goblinModeEnableTitle": "¿Habilitar el modo Duende?",
   "goblinModeDisableTitle": "¿Desactivar el modo Duende?",
-  "goblinModeDescription": "No temas ningún riesgo; perseguir resultados con avidez. Deje de pensar demasiado y póngase en movimiento: omita controles innecesarios, busque otra ruta cuando esté bloqueada y elija un resultado funcional en lugar de un plan perfecto. ¿Deuda tecnológica? \"Nos ocuparemos de ello más tarde\". Ese es el modo Duende.",
+  "goblinModeDescription": "No temas ningún riesgo; perseguir resultados con avidez. Deje de pensar demasiado y póngase en movimiento: omita controles innecesarios, busque otra ruta cuando esté bloqueada y elija un resultado funcional en lugar de un plan perfecto. Ese es el modo Duende.",
   "goblinModeHelpLabel": "Acerca del modo Duende",
   "goblinModeWarningTitle": "Los nuevos chats tendrán acceso completo",
   "goblinModeWarning": "Se eliminan las restricciones de Sandbox en el entorno local. El agente puede leer y cambiar archivos locales y ejecutar comandos. Habilite esto solo para tareas en las que confíe.",
