@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>テーマプレビュー</title>
+    <title>Theme preview</title>
     <style>
       :root { font-family: system-ui, sans-serif; }
       * { box-sizing: border-box; }
@@ -30,14 +30,14 @@
   </head>
   <body>
     <main>
-      <h1 id="title">テーマプレビュー</h1>
-      <label>テーマJSONを選択<input id="file" type="file" accept="application/json,.json"></label>
-      <p id="status" role="status">JSONを選ぶと配色を表示します。このページはローカルで動作します。</p>
+      <h1 id="title">Theme preview</h1>
+      <label>Select a theme JSON file<input id="file" type="file" accept="application/json,.json"></label>
+      <p id="status" role="status">Choose a JSON file to preview its colors. This page runs locally.</p>
       <section id="preview" hidden>
         <div class="sample">
           <div class="top">Ruxex</div>
-          <div class="chat"><div class="message">サンプルメッセージ</div><div class="message outgoing">Primary</div></div>
-          <div class="top"><button class="send" type="button">送信</button></div>
+          <div class="chat"><div class="message">Sample message</div><div class="message outgoing">Primary</div></div>
+          <div class="top"><button class="send" type="button">Send</button></div>
         </div>
         <div id="palette" class="palette"></div>
       </section>
@@ -69,10 +69,10 @@
             return item;
           }));
           preview.hidden = false;
-          status.textContent = "テーマの配色を表示しています。";
+          status.textContent = "Theme colors are shown below.";
         } catch {
           preview.hidden = true;
-          status.textContent = "テーマJSONが無効です。Ruxexからダウンロードしたファイルを選んでください。";
+          status.textContent = "Invalid theme JSON. Select a file downloaded from Ruxex.";
         }
       });
     </script>
