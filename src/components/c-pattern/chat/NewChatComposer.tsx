@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ExclamationTriangleIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { InformationCircleIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import defaultAppIconUrl from "../../../../src-tauri/icons/icon.png";
@@ -383,12 +383,19 @@ function NewChatComposerContent({
     <div className="flex min-h-full flex-col">
       <div className="flex flex-1 flex-col items-center justify-center px-4 pb-8 text-center">
         {loginRequired ? (
-          <div className="alert alert-warning w-fit max-w-xl items-center gap-4 px-6 py-5 shadow-sm" role="status">
-            <ExclamationTriangleIcon aria-hidden="true" className="size-9 shrink-0" />
-            <div className="min-w-0">
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("loginRequired")}</h1>
-              <Link className="btn btn-warning btn-sm mt-3" to="/settings/account">
-                {t("signIn")}
+          <div
+            className="alert alert-vertical alert-info alert-outline border-base-300 mx-auto grid-cols-1 w-full max-w-3xl place-items-start gap-4 px-8 py-7 text-start"
+            role="status"
+          >
+            <div className="flex w-full items-center gap-4">
+              <InformationCircleIcon aria-hidden="true" className="size-8 shrink-0" />
+              <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight sm:text-2xl">
+                {t("loginRequired")}
+              </h1>
+            </div>
+            <div className="mt-6 flex w-full justify-end">
+              <Link className="btn btn-info btn-sm" to="/settings/account">
+                {t("accountSettings")}
               </Link>
             </div>
           </div>
