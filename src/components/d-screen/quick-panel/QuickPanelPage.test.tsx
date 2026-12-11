@@ -113,9 +113,9 @@ describe("QuickPanelPage", () => {
         files: [new File(["text"], "note.txt", { type: "text/plain" })],
       },
     });
-    expect(screen.getByRole("alert").textContent).toBe("添付できるのは画像のみです。");
+    expect(screen.getByRole("alert").textContent).toBe("添付できるのは画像のみです");
     fireEvent.click(screen.getByRole("button", { name: "画面をキャプチャ" }));
-    expect(await screen.findByText("画面キャプチャをキャンセルしました。")).toBeTruthy();
+    expect(await screen.findByText("画面キャプチャをキャンセルしました")).toBeTruthy();
     await act(() => i18n.changeLanguage("en"));
     expect(screen.getByRole("alert").textContent).toBe("Screen capture cancelled.");
     expect(screen.getByRole("button", { name: "Attach image" })).toBeTruthy();

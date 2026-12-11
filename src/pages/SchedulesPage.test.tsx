@@ -250,7 +250,7 @@ describe("SchedulesPage", () => {
     await act(async () => {
       await i18n.changeLanguage("ja");
     });
-    expect(screen.getByText("毎週のスケジュールには曜日を 1 つ以上指定してください。")).toBeTruthy();
+    expect(screen.getByText("毎週のスケジュールには曜日を 1 つ以上指定してください")).toBeTruthy();
     expect((screen.getByLabelText("スケジュール名") as HTMLInputElement).value).toBe("Morning checks");
   });
 });

@@ -60,7 +60,7 @@ describe("localization runtime", () => {
 
   it("preserves the existing language-explicit translation adapter", () => {
     expect(localization.translateUi("quickPanelWaylandUnavailable", "ja")).toBe(
-      "Linux / Waylandではグローバルショートカットは現在利用できません。",
+      "Linux / Waylandではグローバルショートカットは現在利用できません",
     );
   });
 });

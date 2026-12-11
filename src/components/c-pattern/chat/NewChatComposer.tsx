@@ -389,9 +389,7 @@ function NewChatComposerContent({
           >
             <div className="flex w-full items-center gap-4">
               <InformationCircleIcon aria-hidden="true" className="size-8 shrink-0" />
-              <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight sm:text-2xl">
-                {t("loginRequired")}
-              </h1>
+              <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight sm:text-2xl">{t("loginRequired")}</h1>
             </div>
             <div className="mt-6 flex w-full justify-end">
               <Link className="btn btn-info btn-sm" to="/settings/account">

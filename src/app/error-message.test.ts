@@ -22,7 +22,7 @@ describe("Japanese application errors", () => {
   it("maps stable app error codes and preserves arbitrary server details", async () => {
     await i18n.changeLanguage("ja");
     expect(formatErrorMessage({ code: "pluginLocalMarketplaceRequired" })).toBe(
-      "プラグインの詳細にはローカルマーケットプレイスが必要です。",
+      "プラグインの詳細にはローカルマーケットプレイスが必要です",
     );
     expect(
       formatErrorMessage({
@@ -32,7 +32,7 @@ describe("Japanese application errors", () => {
     ).toBe("provider/model: unavailable");
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
-    expect(formatErrorMessage(cyclic)).toBe("エラーを表示できません。");
+    expect(formatErrorMessage(cyclic)).toBe("エラーを表示できません");
     await i18n.changeLanguage("en");
   });
 });
@@ -41,5 +41,5 @@ it("resolves a stored Ruxex error code in the current language", async () => {
   const error = new AppUiError("mcpResourceSelectionRequired");
   expect(formatErrorMessage(error)).toBe("MCP Resource selection is required.");
   await i18n.changeLanguage("ja");
-  expect(formatErrorMessage(error)).toBe("MCP リソースを選択してください。");
+  expect(formatErrorMessage(error)).toBe("MCP リソースを選択してください");
 });

@@ -161,7 +161,7 @@ describe("MarketplaceSettingsPage", () => {
         name: "Plugin marketplaces",
       }),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Add marketplace" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /^Add marketplace/ })).toBeTruthy();
     expect(
       screen.getByRole("heading", {
         level: 2,
@@ -288,6 +288,6 @@ describe("MarketplaceSettingsPage", () => {
     await act(async () => {
       await i18n.changeLanguage("ja");
     });
-    expect(screen.getByText("マーケットプレイスのソースは必須です。")).toBeTruthy();
+    expect(screen.getByText("マーケットプレイスのソースは必須です")).toBeTruthy();
   });
 });

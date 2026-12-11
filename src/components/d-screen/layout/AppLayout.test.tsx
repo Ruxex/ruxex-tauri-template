@@ -11,6 +11,7 @@ const useThreadReadState = vi.hoisted(() => vi.fn());
 const markThreadRead = vi.hoisted(() => vi.fn());
 const projectSidebarProps = vi.hoisted(() => vi.fn());
 const readTerminalSessionTimeout = vi.hoisted(() => vi.fn().mockResolvedValue("24h"));
+const openWorkspaceFolder = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 vi.mock("@/app/ui-preferences", () => ({ useUiPreferences }));
 vi.mock("@/app/thread-read-state", () => ({ useThreadReadState }));
@@ -21,6 +22,15 @@ vi.mock("@/platform/terminal", () => ({
   setTerminalSessionIdleTimeout: vi.fn(),
   terminalSessionTimeoutMs: vi.fn(() => 86_400_000),
   closeManagedTerminalSession: vi.fn(),
+}));
+vi.mock("@/platform/native", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/platform/native")>()),
+  openWorkspaceFolder,
+}));
+vi.mock("@/components/c-pattern/workspace-explorer/WorkspaceExplorerPane", () => ({
+  WorkspaceExplorerPane: ({ workspace }: { workspace: string }) => (
+    <div data-testid="workspace-explorer-pane">{workspace}</div>
+  ),
 }));
 vi.mock("@/components/c-pattern/sidebar/ProjectSidebar", () => ({
   ProjectSidebar: (props: Record<string, unknown>) => {
@@ -46,8 +56,8 @@ vi.mock("@/components/c-pattern/thread-summary/SubagentConversationPane", () => 
   SubagentConversationPane: ({ threadId }: { threadId: string }) => <div data-testid="subagent-pane">{threadId}</div>,
 }));
 
-import type { AppOutletContext } from "@/app/app-outlet-context";
 import { AppOutletContextBridge } from "@/app/AppOutletContextBridge";
+import type { AppOutletContext } from "@/app/app-outlet-context";
 import { i18n } from "@/app/i18n";
 import { AppLayout } from "./AppLayout";
 
@@ -87,16 +97,22 @@ function ThreadSummaryActions() {
   );
 }
 
-function renderWithDiffActions() {
+function renderWithDiffActions(initialEntry = "/") {
   useUiPreferences.mockReturnValue({
     preferences: { sidebarCollapsed: false },
     update: vi.fn(),
   });
 
   return render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/" element={<AppLayout />}>
+          <Route index element={<DiffActions />} />
+        </Route>
+        <Route path="/chat/:threadId" element={<AppLayout />}>
+          <Route index element={<DiffActions />} />
+        </Route>
+        <Route path="/projects/:projectId" element={<AppLayout />}>
           <Route index element={<DiffActions />} />
         </Route>
       </Routes>
@@ -114,6 +130,8 @@ describe("AppLayout", () => {
     markThreadRead.mockReset();
     projectSidebarProps.mockReset();
     readTerminalSessionTimeout.mockClear();
+    openWorkspaceFolder.mockReset();
+    openWorkspaceFolder.mockResolvedValue(undefined);
   });
 
   it("does not read native terminal settings in a browser runtime", () => {
@@ -524,8 +542,11 @@ describe("AppLayout", () => {
     expect(screen.getByRole("separator", { name: "Resize right pane" })).toBeTruthy();
     expect(screen.getByTestId("right-pane-resize-handle").querySelector("div")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "New tab" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close New tab tab" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Terminal" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Workspace explorer" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Diff" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Open folder" }) as HTMLButtonElement).disabled).toBe(true);
     expect(pane.textContent).not.toBe("");
     expect(group.className).toContain("flex");
     expect(screen.getByRole("button", { name: "Close right pane" })).toBeTruthy();
@@ -597,14 +618,49 @@ describe("AppLayout", () => {
     expect(screen.getByRole("tab", { name: "Git Diff — repo-two" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows a new tab when the last right pane tab closes", () => {
+  it("closes the pane when the last tab closes and creates a picker when reopened", () => {
     renderWithDiffActions();
 
     fireEvent.click(screen.getByRole("button", { name: "Open first diff" }));
     fireEvent.click(screen.getByRole("button", { name: "Close Git Diff — repo-one tab" }));
 
-    expect(screen.getByRole("tab", { name: "New tab" })).toBeTruthy();
+    expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
     expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("true");
+    expect(screen.getByRole("tab", { name: "New tab" })).toBeTruthy();
+  });
+
+  it("opens a workspace explorer tab from a chat picker", () => {
+    useThread.mockReturnValue({ data: { thread: { id: "thread-1", cwd: "/repo" } } });
+    renderWithDiffActions("/chat/thread-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
+    expect((screen.getByRole("button", { name: "Workspace explorer" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Workspace explorer" }));
+
+    expect(screen.getByRole("tab", { name: "Explorer — repo" })).toBeTruthy();
+    expect(screen.getByTestId("workspace-explorer-pane").textContent).toBe("/repo");
+  });
+
+  it("opens the current chat workspace in the file manager", () => {
+    useThread.mockReturnValue({ data: { thread: { id: "thread-1", cwd: "/repo" } } });
+    renderWithDiffActions("/chat/thread-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
+    expect((screen.getByRole("button", { name: "Open folder" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
+
+    expect(openWorkspaceFolder).toHaveBeenCalledWith("/repo");
+  });
+
+  it("disables Explorer and Open folder outside chats even when a workspace exists", () => {
+    useProject.mockReturnValue({ data: { project: { roots: [{ path: "/repo" }] } } });
+    renderWithDiffActions("/projects/project-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open right pane" }));
+
+    expect((screen.getByRole("button", { name: "Workspace explorer" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Open folder" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("opens a terminal from the empty new tab", () => {
@@ -647,6 +703,6 @@ describe("AppLayout", () => {
     expect(screen.getByRole("tab", { name: "Git差分 — repo-one" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "右ペインのタブ" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Git差分 — repo-oneタブを閉じる" }));
-    expect(screen.getByRole("tab", { name: "新しいタブ" })).toBeTruthy();
+    expect(screen.getByTestId("right-pane-panel").getAttribute("data-pane-open")).toBe("false");
   });
 });

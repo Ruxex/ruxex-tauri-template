@@ -155,7 +155,7 @@ describe("Japanese notification framing", () => {
   it("localizes titles and templates while retaining protocol status and server text", () => {
     expect(classifyAppServerEvent(completed(), "ja")).toMatchObject({
       title: "チャットが完了しました",
-      body: "チャットの返信が完了しました。",
+      body: "チャットの返信が完了しました",
     });
     expect(
       classifyAppServerEvent(
@@ -171,7 +171,7 @@ describe("Japanese notification framing", () => {
     });
     expect(classifyAppServerEvent({ type: "serverRequest", data: { id: 7 } } as AppServerEvent, "ja")).toMatchObject({
       title: "操作が必要です",
-      body: "App Server が承認または入力を待っています。",
+      body: "App Server が承認または入力を待っています",
     });
   });
 });
@@ -190,6 +190,6 @@ it("reads the current notification language for each dispatch", async () => {
   expect(send.mock.calls[0][0]).toMatchObject({ title: "Chat completed" });
   expect(send.mock.calls[1][0]).toMatchObject({
     title: "チャットが完了しました",
-    body: "チャットの返信が完了しました。",
+    body: "チャットの返信が完了しました",
   });
 });

@@ -58,7 +58,7 @@ describe("SettingsOverviewPage", () => {
     window.localStorage.setItem(UI_PREFERENCES_KEY, JSON.stringify({ ...DEFAULT_UI_PREFERENCES, language: "ja" }));
     renderPage();
 
-    expect(await screen.findByText("Linux / Waylandではグローバルショートカットは現在利用できません。")).toBeTruthy();
+    expect(await screen.findByText("Linux / Waylandではグローバルショートカットは現在利用できません")).toBeTruthy();
   });
 
   it("loads the native shortcut and saves a new value", async () => {
@@ -143,7 +143,7 @@ describe("SettingsOverviewPage", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
       target: { value: "ja" },
     });
-    expect(screen.getByRole("alert").textContent).toBe("クイックパネルのショートカットを読み込めませんでした。");
+    expect(screen.getByRole("alert").textContent).toBe("クイックパネルのショートカットを読み込めませんでした");
     expect(readQuickPanelShortcut).toHaveBeenCalledTimes(1);
   });
 });

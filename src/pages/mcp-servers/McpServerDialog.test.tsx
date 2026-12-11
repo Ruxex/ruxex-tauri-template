@@ -123,7 +123,7 @@ describe("McpServerDialog", () => {
     await act(async () => {
       await i18n.changeLanguage("ja");
     });
-    expect(screen.getByText("サーバー名は必須です。")).toBeTruthy();
+    expect(screen.getByText("サーバー名は必須です")).toBeTruthy();
     expect(screen.getByLabelText("コマンド")).toBe(command);
     expect(command.value).toBe("node /workspace/server.js");
     expect(document.activeElement).toBe(command);

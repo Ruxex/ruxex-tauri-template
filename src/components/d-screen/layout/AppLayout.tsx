@@ -1,5 +1,5 @@
-import { ArrowsRightLeftIcon, CommandLineIcon } from "@heroicons/react/20/solid";
-import { XMarkIcon } from "@heroicons/react/16/solid";
+import { DocumentMagnifyingGlassIcon, FolderOpenIcon, XMarkIcon } from "@heroicons/react/16/solid";
+import { ArrowsRightLeftIcon, CommandLineIcon, PlusIcon } from "@heroicons/react/20/solid";
 
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,14 +11,15 @@ import { useThreadReadState } from "@/app/thread-read-state";
 import { useUiPreferences } from "@/app/ui-preferences";
 import { useProject, useThread } from "@/app-server/hooks";
 import { isDesktopRuntime } from "@/app-server/runtime";
-import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/a-element/layout/resizable";
+import { handleTabListKeyDown } from "@/components/b-control/common/tab-keyboard";
 import { GitDiffReviewPane, type GitDiffReviewTarget } from "@/components/c-pattern/git-diff/GitDiffReviewPane";
+import { type SidebarPanel, sidebarPanelForPath } from "@/components/c-pattern/sidebar/navigation";
+import { ProjectSidebar } from "@/components/c-pattern/sidebar/ProjectSidebar";
 import { TerminalPane } from "@/components/c-pattern/terminal/TerminalPane";
 import { SubagentConversationPane } from "@/components/c-pattern/thread-summary/SubagentConversationPane";
 import { WorkspaceExplorerPane } from "@/components/c-pattern/workspace-explorer/WorkspaceExplorerPane";
-import { type SidebarPanel, sidebarPanelForPath } from "@/components/c-pattern/sidebar/navigation";
-import { ProjectSidebar } from "@/components/c-pattern/sidebar/ProjectSidebar";
+import { openWorkspaceFolder, readWorkspaceExplorerDirectory, readWorkspaceExplorerFile } from "@/platform/native";
 import {
   closeManagedTerminalSession,
   DEFAULT_TERMINAL_SESSION_TIMEOUT,
@@ -26,7 +27,6 @@ import {
   setTerminalSessionIdleTimeout,
   terminalSessionTimeoutMs,
 } from "@/platform/terminal";
-import { readWorkspaceExplorerDirectory, readWorkspaceExplorerFile } from "@/platform/native";
 import { BrowserNavigationBar } from "../../c-pattern/layout/BrowserNavigationBar";
 
 const MAX_RIGHT_PANE_WIDTH = 1536;
@@ -58,6 +58,11 @@ function isTextEditingTarget(target: EventTarget | null): boolean {
 }
 
 type RightPaneTab =
+  | {
+      id: string;
+      kind: "new-tab";
+      ownerThreadId: string;
+    }
   | {
       id: string;
       kind: "git-diff";
@@ -178,6 +183,29 @@ export function AppLayout({
     const open = size.inPixels > 0;
     setRightPaneOpen((current) => (current === open ? current : open));
   }, []);
+  const openNewRightPaneTab = useCallback(() => {
+    const ownerThreadId = chatScopeId;
+    const id = `new-tab:${crypto.randomUUID()}`;
+    setChatTabsByThread((tabsByThread) => ({
+      ...tabsByThread,
+      [ownerThreadId]: [...(tabsByThread[ownerThreadId] ?? []), { id, kind: "new-tab", ownerThreadId }],
+    }));
+    setActiveChatTabIds((active) => ({ ...active, [ownerThreadId]: id }));
+    setActiveTerminalTabId(null);
+    if (!rightPaneOpen) rightPaneRef.current?.resize("40%");
+    setRightPaneOpen(true);
+  }, [chatScopeId, rightPaneOpen, rightPaneRef]);
+  const toggleRightPane = useCallback(() => {
+    if (rightPaneOpen) {
+      setRightPaneOpen(false);
+      return;
+    }
+    if (rightPaneTabs.length === 0) {
+      openNewRightPaneTab();
+      return;
+    }
+    setRightPaneOpen(true);
+  }, [openNewRightPaneTab, rightPaneOpen, rightPaneTabs.length]);
   const openThreadDiff = useCallback(
     (target: GitDiffReviewTarget) => {
       const id = gitDiffTabId(target);
@@ -276,6 +304,7 @@ export function AppLayout({
     (tabId: string) => {
       const tabIndex = visibleTabsRef.current.findIndex((tab) => tab.id === tabId);
       if (tabIndex === -1) return;
+      if (visibleTabsRef.current.length === 1) setRightPaneOpen(false);
 
       const tab = visibleTabsRef.current[tabIndex];
       if (tab.kind === "terminal") {
@@ -412,6 +441,71 @@ export function AppLayout({
     update({ sidebarCollapsed: false });
   }
 
+  const newTabPanel = (
+    <div className="mx-auto grid w-full max-w-sm gap-3 pt-4">
+      <button
+        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+        onClick={() =>
+          openThreadTerminal({
+            threadId: thread.data?.thread.id ?? threadId ?? "right-pane",
+            cwd: activeWorkspace,
+          })
+        }
+        type="button"
+      >
+        <CommandLineIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{t("navigation:terminal")}</span>
+      </button>
+      <button
+        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+        disabled={!isChatRoute || !activeWorkspace}
+        onClick={() => {
+          if (!isChatRoute || !activeWorkspace) return;
+          openThreadExplorer({
+            threadId: thread.data?.thread.id ?? threadId ?? "right-pane",
+            workspace: activeWorkspace,
+          });
+        }}
+        type="button"
+      >
+        <DocumentMagnifyingGlassIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{t("navigation:workspaceExplorer")}</span>
+      </button>
+      <button
+        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+        disabled={!activeWorkspace}
+        onClick={() => {
+          if (!activeWorkspace) return;
+          openThreadDiff({
+            threadId: thread.data?.thread.id ?? threadId ?? projectId ?? "workspace",
+            workspace: activeWorkspace,
+          });
+        }}
+        type="button"
+      >
+        <ArrowsRightLeftIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{t("navigation:diff")}</span>
+      </button>
+      <button
+        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
+        disabled={!isChatRoute || !activeWorkspace}
+        onClick={() => {
+          if (!isChatRoute || !activeWorkspace) return;
+          void openWorkspaceFolder(activeWorkspace).catch((error) => {
+            console.error("Unable to open workspace in file manager.", error);
+          });
+        }}
+        type="button"
+      >
+        <FolderOpenIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{t("conversation:openFolder")}</span>
+      </button>
+      {!activeWorkspace && (
+        <p className="px-1 text-xs text-base-content/60">{t("navigation:diffRequiresWorkspace")}</p>
+      )}
+    </div>
+  );
+
   return (
     <main className="workbench fixed inset-0 flex h-dvh flex-col overflow-hidden bg-base-200 text-base-content">
       <BrowserNavigationBar
@@ -420,7 +514,7 @@ export function AppLayout({
         onToggleSidebar={
           hidesContextPanel ? undefined : () => update({ sidebarCollapsed: !preferences.sidebarCollapsed })
         }
-        onToggleRightPane={() => setRightPaneOpen((open) => !open)}
+        onToggleRightPane={toggleRightPane}
         projectTitle={project.data?.project.name}
         rightPaneOpen={rightPaneOpen}
         sidebarOpen={!preferences.sidebarCollapsed}
@@ -500,33 +594,24 @@ export function AppLayout({
           >
             {rightPaneOpen && (
               <div className="flex h-full min-h-0 flex-col">
-                <div
-                  aria-label={t("navigation:rightPaneTabs")}
-                  className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-base-300 px-2 pt-2"
-                  onKeyDown={handleTabListKeyDown}
-                  role="tablist"
-                >
-                  {rightPaneTabs.length === 0 ? (
-                    <button
-                      aria-controls="right-pane-new-tab-content"
-                      aria-selected="true"
-                      className="shrink-0 rounded-t-lg border border-b-0 border-base-300 bg-base-100 px-3 py-2 text-xs text-base-content"
-                      id="right-pane-new-tab"
-                      role="tab"
-                      type="button"
-                    >
-                      {t("navigation:newTab")}
-                    </button>
-                  ) : (
-                    rightPaneTabs.map((tab) => {
+                <div className="flex shrink-0 items-end gap-1 border-b border-base-300 px-2 pt-2">
+                  <div
+                    aria-label={t("navigation:rightPaneTabs")}
+                    className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto"
+                    onKeyDown={handleTabListKeyDown}
+                    role="tablist"
+                  >
+                    {rightPaneTabs.map((tab) => {
                       const label =
-                        tab.kind === "git-diff"
-                          ? gitDiffTabLabel(tab.target)
-                          : tab.kind === "terminal"
-                            ? terminalTabLabel(tab.cwd)
-                            : tab.kind === "workspace-explorer"
-                              ? explorerTabLabel(tab.workspace)
-                              : tab.label;
+                        tab.kind === "new-tab"
+                          ? t("navigation:newTab")
+                          : tab.kind === "git-diff"
+                            ? gitDiffTabLabel(tab.target)
+                            : tab.kind === "terminal"
+                              ? terminalTabLabel(tab.cwd)
+                              : tab.kind === "workspace-explorer"
+                                ? explorerTabLabel(tab.workspace)
+                                : tab.label;
                       const selected = tab.id === activeRightPaneTabId;
                       return (
                         <div
@@ -570,72 +655,41 @@ export function AppLayout({
                           </button>
                         </div>
                       );
-                    })
-                  )}
-                </div>
-                {rightPaneTabs.length === 0 ? (
-                  <div
-                    aria-labelledby="right-pane-new-tab"
-                    className="min-h-0 flex-1 overflow-y-auto p-5"
-                    id="right-pane-new-tab-content"
-                    role="tabpanel"
-                  >
-                    <div className="mx-auto grid w-full max-w-sm gap-3 pt-4">
-                      <button
-                        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
-                        onClick={() =>
-                          openThreadTerminal({
-                            threadId: thread.data?.thread.id ?? threadId ?? "right-pane",
-                            cwd: activeWorkspace,
-                          })
-                        }
-                        type="button"
-                      >
-                        <CommandLineIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                        <span>{t("navigation:terminal")}</span>
-                      </button>
-                      <button
-                        className="btn btn-ghost h-auto min-h-16 justify-start gap-3 border border-base-300 px-4 py-3 text-left"
-                        disabled={!activeWorkspace}
-                        onClick={() => {
-                          if (!activeWorkspace) return;
-                          openThreadDiff({
-                            threadId: thread.data?.thread.id ?? threadId ?? projectId ?? "workspace",
-                            workspace: activeWorkspace,
-                          });
-                        }}
-                        type="button"
-                      >
-                        <ArrowsRightLeftIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                        <span>{t("navigation:diff")}</span>
-                      </button>
-                      {!activeWorkspace && (
-                        <p className="px-1 text-xs text-base-content/60">{t("navigation:diffRequiresWorkspace")}</p>
-                      )}
-                    </div>
+                    })}
                   </div>
-                ) : (
-                  rightPaneTabs.map((tab) => {
-                    const selected = tab.id === activeRightPaneTabId;
-                    return (
-                      <div
-                        aria-labelledby={`right-pane-tab-${tab.id}`}
-                        className="min-h-0 flex-1 overflow-hidden"
-                        hidden={!selected}
-                        id={`right-pane-content-${tab.id}`}
-                        key={tab.id}
-                        role="tabpanel"
-                      >
-                        {selected && tab.kind === "git-diff" && renderGitDiffPane(tab.target)}
-                        {selected && tab.kind === "terminal" && renderTerminalPane(tab)}
-                        {selected && tab.kind === "subagent-chat" && renderSubagentPane(tab)}
-                        {selected &&
-                          tab.kind === "workspace-explorer" &&
-                          renderWorkspaceExplorerPane({ workspace: tab.workspace })}
-                      </div>
-                    );
-                  })
-                )}
+                  <button
+                    aria-label={t("navigation:newTab")}
+                    className="mb-1 flex size-6 shrink-0 items-center justify-center rounded text-base-content/60 hover:bg-base-200 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    onClick={openNewRightPaneTab}
+                    title={t("navigation:newTab")}
+                    type="button"
+                  >
+                    <PlusIcon aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+                {rightPaneTabs.map((tab) => {
+                  const selected = tab.id === activeRightPaneTabId;
+                  return (
+                    <div
+                      aria-labelledby={`right-pane-tab-${tab.id}`}
+                      className="min-h-0 flex-1 overflow-hidden"
+                      hidden={!selected}
+                      id={`right-pane-content-${tab.id}`}
+                      key={tab.id}
+                      role="tabpanel"
+                    >
+                      {selected && tab.kind === "new-tab" && (
+                        <div className="h-full overflow-y-auto p-5">{newTabPanel}</div>
+                      )}
+                      {selected && tab.kind === "git-diff" && renderGitDiffPane(tab.target)}
+                      {selected && tab.kind === "terminal" && renderTerminalPane(tab)}
+                      {selected && tab.kind === "subagent-chat" && renderSubagentPane(tab)}
+                      {selected &&
+                        tab.kind === "workspace-explorer" &&
+                        renderWorkspaceExplorerPane({ workspace: tab.workspace })}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </aside>

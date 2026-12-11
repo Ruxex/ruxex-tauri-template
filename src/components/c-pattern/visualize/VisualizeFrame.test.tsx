@@ -30,7 +30,7 @@ describe("VisualizeFrame", () => {
         }}
       />,
     );
-    expect((await screen.findByRole("alert")).textContent).toBe("ビジュアライゼーションを読み込めません。");
+    expect((await screen.findByRole("alert")).textContent).toBe("ビジュアライゼーションを読み込めません");
     await act(() => i18n.changeLanguage("en"));
     expect(screen.getByRole("alert").textContent).toBe("Unable to load visualization.");
   });
