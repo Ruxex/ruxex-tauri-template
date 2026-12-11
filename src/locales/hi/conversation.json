@@ -172,6 +172,7 @@
   "reviewChanges_other": "{{count, number}} फ़ाइलों में {{added, number}} परिवर्धन और {{deleted, number}} विलोपन की समीक्षा करें",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "कुल टोकन: {{count}}",
   "totalAmount": "कुल राशि: {{amount}}",
   "totalAmountAccessible": "कुल राशि {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} शीट · {{rows, number}} पंक्तियाँ · {{columns, number}} कॉलम",

@@ -19,7 +19,7 @@ import {
 export * from "./ui-themes";
 
 export const UI_PREFERENCES_KEY = "ruxex.ui-preferences";
-const UI_PREFERENCES_VERSION = 16;
+const UI_PREFERENCES_VERSION = 17;
 
 export type UiLanguage = "system" | UiLocale;
 export const UI_LANGUAGE_OPTIONS: readonly UiLanguage[] = ["system", ...UI_LOCALES];
@@ -60,12 +60,16 @@ export const UI_NOTIFICATION_SOUND_OPTIONS = [
 ] as const;
 export type UiNotificationSound = (typeof UI_NOTIFICATION_SOUND_OPTIONS)[number]["value"];
 export const DEFAULT_UI_NOTIFICATION_SOUND: UiNotificationSound = "universfield-notification";
+export const UI_NOTIFICATION_VOLUME_MIN = 0;
+export const UI_NOTIFICATION_VOLUME_MAX = 100;
+export const DEFAULT_UI_NOTIFICATION_VOLUME = 100;
 export const UI_NOTIFICATION_SOUNDS: readonly UiNotificationSound[] = UI_NOTIFICATION_SOUND_OPTIONS.map(
   (option) => option.value,
 );
 type UiNotifications = {
   desktop: boolean;
   sound: UiNotificationSound;
+  volume: number;
 };
 export type UiPreferences = {
   version: typeof UI_PREFERENCES_VERSION;
@@ -89,7 +93,11 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   sidebarCollapsed: false,
   editorCommand: "",
   language: "system",
-  notifications: { desktop: true, sound: DEFAULT_UI_NOTIFICATION_SOUND },
+  notifications: {
+    desktop: true,
+    sound: DEFAULT_UI_NOTIFICATION_SOUND,
+    volume: DEFAULT_UI_NOTIFICATION_VOLUME,
+  },
   theme: { accentColor: "blue", preset: "system" },
   chatFontSize: DEFAULT_CHAT_FONT_SIZE,
   uiFontSize: DEFAULT_UI_FONT_SIZE,
@@ -142,6 +150,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
         parsed.version !== 13 &&
         parsed.version !== 14 &&
         parsed.version !== 15 &&
+        parsed.version !== 16 &&
         parsed.version !== UI_PREFERENCES_VERSION)
     ) {
       return DEFAULT_UI_PREFERENCES;
@@ -197,6 +206,7 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
       notifications: {
         desktop: readBoolean(storedNotifications?.desktop, DEFAULT_UI_PREFERENCES.notifications.desktop),
         sound: storedNotificationSound,
+        volume: clampNotificationVolume(storedNotifications?.volume),
       },
       theme: {
         accentColor: readEnum(storedTheme?.accentColor, UI_ACCENT_COLORS, DEFAULT_UI_PREFERENCES.theme.accentColor),
@@ -225,6 +235,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function clampNotificationVolume(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_UI_NOTIFICATION_VOLUME;
+  }
+  return Math.min(UI_NOTIFICATION_VOLUME_MAX, Math.max(UI_NOTIFICATION_VOLUME_MIN, Math.round(value)));
 }
 
 function readEnum<T extends string>(value: unknown, values: readonly T[], fallback: T): T {

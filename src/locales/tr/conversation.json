@@ -172,6 +172,7 @@
   "reviewChanges_other": "{{count, number}} dosyalarındaki {{added, number}} eklemelerini ve {{deleted, number}} silme işlemlerini gözden geçirin",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Toplam token: {{count}}",
   "totalAmount": "Toplam tutar: {{amount}}",
   "totalAmountAccessible": "Toplam tutar {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} sayfası · {{rows, number}} satırları · {{columns, number}} sütunları",

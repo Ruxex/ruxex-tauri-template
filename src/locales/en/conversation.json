@@ -173,6 +173,7 @@
   "reviewChanges_other": "Review {{added, number}} additions and {{deleted, number}} deletions across {{count, number}} files",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Total tokens: {{count}}",
   "totalAmount": "Total amount: {{amount}}",
   "totalAmountAccessible": "Total amount {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} sheet · {{rows, number}} rows · {{columns, number}} columns",

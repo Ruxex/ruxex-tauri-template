@@ -172,6 +172,7 @@
   "reviewChanges_other": "Revise adições {{added, number}} e exclusões {{deleted, number}} em arquivos {{count, number}} Tokens de entrada",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Total de tokens: {{count}}",
   "totalAmount": "Valor total: {{amount}}",
   "totalAmountAccessible": "Valor total {{amount}}",
   "spreadsheetCaption_one": "Folha {{count, number}} · Linhas {{rows, number}} · Colunas {{columns, number}}",

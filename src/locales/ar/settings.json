@@ -36,6 +36,7 @@
   "notifications": "Notifications",
   "desktopNotifications": "إشعارات سطح المكتب",
   "notificationSound": "صوت الإخطار",
+  "notificationVolume": "مستوى الصوت",
   "providerAndAccount": "والحساب",
   "provider": "Provider",
   "auth": "مصادقة",

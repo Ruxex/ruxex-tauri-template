@@ -36,6 +36,7 @@
   "notifications": "Notifiche",
   "desktopNotifications": "Notifiche sul desktop",
   "notificationSound": "Suono di notifica",
+  "notificationVolume": "Volume",
   "providerAndAccount": "Fornitore e account",
   "provider": "Fornitore",
   "auth": "Aut.",

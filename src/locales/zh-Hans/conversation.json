@@ -172,6 +172,7 @@
   "reviewChanges_other": "查看 {{count, number}} 文件中的 {{added, number}} 添加和 {{deleted, number}} 删除",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Token 总数: {{count}}",
   "totalAmount": "总量：{{amount}}",
   "totalAmountAccessible": "总量 {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} 工作表 · {{rows, number}} 行 · {{columns, number}} 列",

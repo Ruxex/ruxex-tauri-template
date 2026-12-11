@@ -36,6 +36,7 @@
   "notifications": "알림",
   "desktopNotifications": "데스크톱 알림",
   "notificationSound": "알림음",
+  "notificationVolume": "음량",
   "providerAndAccount": "공급자 및 계정",
   "provider": "제공자",
   "auth": "인증",

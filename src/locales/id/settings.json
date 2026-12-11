@@ -36,6 +36,7 @@
   "notifications": "Notifications",
   "desktopNotifications": "Notifikasi desktop",
   "notificationSound": "Suara notifikasi",
+  "notificationVolume": "Volume",
   "providerAndAccount": "dan akun",
   "provider": "Provider",
   "auth": "Otentikasi",

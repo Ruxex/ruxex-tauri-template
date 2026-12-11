@@ -50,6 +50,8 @@ export function useAppServerNotifications(openThread: (threadId: string) => void
   notificationsEnabled.current = preferences.notifications.desktop;
   const notificationSound = useRef(preferences.notifications.sound);
   notificationSound.current = preferences.notifications.sound;
+  const notificationVolume = useRef(preferences.notifications.volume);
+  notificationVolume.current = preferences.notifications.volume;
   const notificationLanguage = useRef(preferences.language);
   notificationLanguage.current = preferences.language;
   const dispatcher = useRef(
@@ -62,7 +64,7 @@ export function useAppServerNotifications(openThread: (threadId: string) => void
           { includeTurns: false },
         ])?.thread.name,
       isFocused: () => typeof document !== "undefined" && document.hasFocus(),
-      send: (candidate) => sendDesktopNotification(candidate, notificationSound.current),
+      send: (candidate) => sendDesktopNotification(candidate, notificationSound.current, notificationVolume.current),
     }),
   ).current;
 

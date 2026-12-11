@@ -172,6 +172,7 @@
   "reviewChanges_other": "قم بمراجعة إضافات {{added, number}} وحذف {{deleted, number}} عبر ملفات {{count, number}}",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "إجمالي الرموز: {{count}}",
   "totalAmount": "المبلغ الإجمالي: {{amount}}",
   "totalAmountAccessible": "المبلغ الإجمالي {{amount}} ورقة",
   "spreadsheetCaption_one": "{{count, number}} · صفوف {{rows, number}} · أعمدة {{columns, number}} أوراق",

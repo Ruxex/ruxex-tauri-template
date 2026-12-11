@@ -1,8 +1,14 @@
 import { isPermissionGranted, onAction, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
-import { resolveResource } from "@tauri-apps/api/path";
 
+import handDrumUrl from "../../src-tauri/resources/notification-hand-drum.wav?url";
+import notificationSoundUrl from "../../src-tauri/resources/notification-new-notification-051.wav?url";
 import { currentUiLocale, i18n, resolveUiLanguage } from "@/app/i18n";
-import { DEFAULT_UI_NOTIFICATION_SOUND, type UiLanguage, type UiNotificationSound } from "@/app/ui-preferences";
+import {
+  DEFAULT_UI_NOTIFICATION_SOUND,
+  DEFAULT_UI_NOTIFICATION_VOLUME,
+  type UiLanguage,
+  type UiNotificationSound,
+} from "@/app/ui-preferences";
 import type { AppServerEvent } from "@/app-server/events";
 
 export type NotificationCandidate = {
@@ -134,6 +140,7 @@ export function createNotificationDispatcher({
 export async function sendDesktopNotification(
   candidate: NotificationCandidate,
   sound: UiNotificationSound = DEFAULT_UI_NOTIFICATION_SOUND,
+  volume = DEFAULT_UI_NOTIFICATION_VOLUME,
 ): Promise<void> {
   let granted = await isPermissionGranted();
   if (!granted) {
@@ -151,16 +158,28 @@ export async function sendDesktopNotification(
         threadIdByNotificationId.delete(oldestId);
       }
     }
-    const resource =
-      sound === "signature-hand-drum"
-        ? "resources/notification-hand-drum.wav"
-        : "resources/notification-new-notification-051.wav";
-    const nativeSound = await resolveResource(resource).catch(() => undefined);
     sendNotification({
       id: notificationId,
       title: candidate.title,
       body: candidate.body,
-      ...(nativeSound ? { sound: nativeSound } : {}),
     });
+    playDesktopNotificationSound(sound, volume);
   }
+}
+
+function playDesktopNotificationSound(sound: UiNotificationSound, volume: number): void {
+  const normalizedVolume = Math.min(100, Math.max(0, volume)) / 100;
+  if (normalizedVolume === 0) {
+    return;
+  }
+
+  const audio = new Audio(sound === "signature-hand-drum" ? handDrumUrl : notificationSoundUrl);
+  audio.volume = normalizedVolume;
+  const release = () => {
+    audio.removeEventListener("ended", release);
+    audio.removeEventListener("error", release);
+  };
+  audio.addEventListener("ended", release, { once: true });
+  audio.addEventListener("error", release, { once: true });
+  void audio.play().catch(release);
 }

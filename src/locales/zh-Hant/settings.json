@@ -36,6 +36,7 @@
   "notifications": "通知",
   "desktopNotifications": "桌面通知",
   "notificationSound": "通知聲音",
+  "notificationVolume": "音量",
   "providerAndAccount": "提供者和帳戶",
   "provider": "供應商",
   "auth": "授權",

@@ -1,19 +1,35 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const isPermissionGranted = vi.hoisted(() => vi.fn());
 const requestPermission = vi.hoisted(() => vi.fn());
 const sendNotification = vi.hoisted(() => vi.fn());
-const resolveResource = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/plugin-notification", () => ({
   isPermissionGranted,
   requestPermission,
   sendNotification,
 }));
-vi.mock("@tauri-apps/api/path", () => ({ resolveResource }));
-
 import type { AppServerEvent } from "@/app-server/events";
 import { classifyAppServerEvent, createNotificationDispatcher, sendDesktopNotification } from "./notifications";
+
+let previewAudio: {
+  src: string;
+  volume: number;
+  addEventListener: ReturnType<typeof vi.fn>;
+  removeEventListener: ReturnType<typeof vi.fn>;
+  play: ReturnType<typeof vi.fn>;
+};
+
+class AudioStub {
+  volume = 0;
+  addEventListener = vi.fn();
+  removeEventListener = vi.fn();
+  play = vi.fn().mockResolvedValue(undefined);
+
+  constructor(public src: string) {
+    previewAudio = this;
+  }
+}
 
 const completed = (turnId = "turn-1"): AppServerEvent => ({
   type: "serverNotification",
@@ -31,7 +47,11 @@ describe("notification adapter", () => {
     isPermissionGranted.mockReset();
     requestPermission.mockReset();
     sendNotification.mockReset();
-    resolveResource.mockReset().mockResolvedValue("/resources/notification.wav");
+    vi.stubGlobal("Audio", AudioStub);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("classifies only actionable background events", () => {
@@ -108,7 +128,7 @@ describe("notification adapter", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
-  it("requests permission before sending a native notification", async () => {
+  it("requests permission before sending a silent notification and plays the sound at full volume", async () => {
     isPermissionGranted.mockResolvedValueOnce(false);
     requestPermission.mockResolvedValueOnce("granted");
 
@@ -123,31 +143,16 @@ describe("notification adapter", () => {
       id: expect.any(Number),
       title: "Turn completed",
       body: "done",
-      sound: "/resources/notification.wav",
     });
+    expect(previewAudio.volume).toBe(1);
+    expect(previewAudio.play).toHaveBeenCalledOnce();
   });
 
-  it("resolves the selected hand drum sound for desktop notifications", async () => {
+  it("uses the selected sound at the configured volume", async () => {
     isPermissionGranted.mockResolvedValueOnce(true);
-    await sendDesktopNotification({ id: "turn-1", title: "Done", body: "done" }, "signature-hand-drum");
-    expect(resolveResource).toHaveBeenCalledWith("resources/notification-hand-drum.wav");
-  });
-
-  it("passes the bundled notification sound to the notification plugin", async () => {
-    isPermissionGranted.mockResolvedValueOnce(true);
-
-    await sendDesktopNotification({
-      id: "turn-1",
-      title: "Turn completed",
-      body: "done",
-    });
-
-    expect(sendNotification).toHaveBeenCalledWith({
-      id: expect.any(Number),
-      title: "Turn completed",
-      body: "done",
-      sound: "/resources/notification.wav",
-    });
+    await sendDesktopNotification({ id: "turn-1", title: "Done", body: "done" }, "signature-hand-drum", 35);
+    expect(previewAudio.src).toContain("notification-hand-drum.wav");
+    expect(previewAudio.volume).toBe(0.35);
   });
 });
 

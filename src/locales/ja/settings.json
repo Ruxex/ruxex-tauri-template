@@ -36,6 +36,7 @@
   "notifications": "通知",
   "desktopNotifications": "デスクトップ通知",
   "notificationSound": "通知音",
+  "notificationVolume": "音量",
   "providerAndAccount": "プロバイダーとアカウント",
   "provider": "プロバイダー",
   "auth": "認証",

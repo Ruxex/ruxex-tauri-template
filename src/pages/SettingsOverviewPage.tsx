@@ -124,7 +124,9 @@ export function SettingsOverviewPage() {
       <NotificationsCard
         enabled={preferences.notifications.desktop}
         sound={preferences.notifications.sound}
+        volume={preferences.notifications.volume}
         onSoundChange={(sound) => update({ notifications: { ...preferences.notifications, sound } })}
+        onVolumeChange={(volume) => update({ notifications: { ...preferences.notifications, volume } })}
         onEnabledChange={(desktop) => update({ notifications: { ...preferences.notifications, desktop } })}
       />
     </div>

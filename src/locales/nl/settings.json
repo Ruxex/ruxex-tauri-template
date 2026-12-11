@@ -36,6 +36,7 @@
   "notifications": "Meldingen",
   "desktopNotifications": "Bureaubladmeldingen",
   "notificationSound": "Meldingsgeluid",
+  "notificationVolume": "Volume",
   "providerAndAccount": "Provider en account",
   "provider": "-aanbieder",
   "auth": "Verificatie",

@@ -172,6 +172,7 @@
   "reviewChanges_other": "Просмотр добавлений {{added, number}} и удалений {{deleted, number}} в файлах {{count, number}}",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Всего токенов: {{count}}",
   "totalAmount": "Общая сумма: {{amount}}",
   "totalAmountAccessible": "Общая сумма {{amount}}",
   "spreadsheetCaption_one": "Лист {{count, number}} · Строки {{rows, number}} · Столбцы {{columns, number}}",

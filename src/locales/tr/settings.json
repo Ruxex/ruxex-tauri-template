@@ -36,6 +36,7 @@
   "notifications": "Bildirimleri",
   "desktopNotifications": "Masaüstü bildirimleri",
   "notificationSound": "Bildirim sesi",
+  "notificationVolume": "Ses düzeyi",
   "providerAndAccount": "Sağlayıcı ve hesap",
   "provider": "Sağlayıcı",
   "auth": "Doğrulama",

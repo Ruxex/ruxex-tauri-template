@@ -172,6 +172,7 @@
   "reviewChanges_other": "{{count, number}} 파일 전체에서 {{added, number}} 추가 및 {{deleted, number}} 삭제를 검토합니다.",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "총 토큰 수: {{count}}",
   "totalAmount": "총액: {{amount}}",
   "totalAmountAccessible": "총액 {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} 시트 · {{rows, number}} 행 · {{columns, number}} 열",

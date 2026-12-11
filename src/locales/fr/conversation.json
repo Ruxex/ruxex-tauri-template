@@ -172,6 +172,7 @@
   "reviewChanges_other": "Examiner les ajouts de {{added, number}} et les suppressions de {{deleted, number}} dans les fichiers {{count, number}}",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Total des tokens : {{count}}",
   "totalAmount": "Montant total : {{amount}}",
   "totalAmountAccessible": "Montant total {{amount}}",
   "spreadsheetCaption_one": "Feuille {{count, number}} · Lignes {{rows, number}} · Colonnes {{columns, number}}",

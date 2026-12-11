@@ -172,6 +172,7 @@
   "reviewChanges_other": "Tinjau penambahan {{added, number}} dan penghapusan {{deleted, number}} di seluruh file {{count, number}}",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Total token: {{count}}",
   "totalAmount": "Jumlah total: {{amount}}",
   "totalAmountAccessible": "Jumlah total {{amount}} Lembar",
   "spreadsheetCaption_one": "{{count, number}} · Baris {{rows, number}} · Kolom {{columns, number}} Lembar",

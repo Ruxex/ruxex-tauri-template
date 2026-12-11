@@ -172,6 +172,7 @@
   "reviewChanges_other": "Bekijk {{added, number}}-toevoegingen en {{deleted, number}}-verwijderingen in {{count, number}}-bestanden",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Totaal aantal tokens: {{count}}",
   "totalAmount": "Totaalbedrag: {{amount}}",
   "totalAmountAccessible": "Totaalbedrag {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} blad · {{rows, number}} rijen · {{columns, number}} kolommen",

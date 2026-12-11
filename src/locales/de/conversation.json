@@ -172,6 +172,7 @@
   "reviewChanges_other": "Überprüfen Sie {{added, number}}-Hinzufügungen und {{deleted, number}}-Löschungen in allen {{count, number}}-Dateien",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "Tokens gesamt: {{count}}",
   "totalAmount": "Gesamtbetrag: {{amount}}",
   "totalAmountAccessible": "Gesamtbetrag {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} Blatt · {{rows, number}} Zeilen · {{columns, number}} Spalten",

@@ -173,6 +173,7 @@
   "reviewChanges_other": "{{count, number}} ファイルの追加 {{added, number}} 行と削除 {{deleted, number}} 行を確認",
   "tokenSummary": "I/O: {{input}}/{{output}}",
   "tokenSummaryAccessible": "I/O: {{input}}/{{output}}",
+  "totalTokensTitle": "総トークン数: {{count}}",
   "totalAmount": "合計金額: {{amount}}",
   "totalAmountAccessible": "合計金額 {{amount}}",
   "spreadsheetCaption_one": "{{count, number}} シート · {{rows, number}} 行 · {{columns, number}} 列",

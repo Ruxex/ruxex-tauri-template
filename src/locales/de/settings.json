@@ -36,6 +36,7 @@
   "notifications": "Benachrichtigungen",
   "desktopNotifications": "Desktop-Benachrichtigungen",
   "notificationSound": "Benachrichtigungston",
+  "notificationVolume": "Lautstärke",
   "providerAndAccount": "Anbieter und Konto",
   "provider": "Anbieter",
   "auth": "Authentifizierung",

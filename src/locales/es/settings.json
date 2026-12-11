@@ -36,6 +36,7 @@
   "notifications": "Notificaciones",
   "desktopNotifications": "Notificaciones de escritorio",
   "notificationSound": "Sonido de notificación",
+  "notificationVolume": "Volumen",
   "providerAndAccount": "Proveedor y cuenta",
   "provider": "Proveedor",
   "auth": "Autenticación",

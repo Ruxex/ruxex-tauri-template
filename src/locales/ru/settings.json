@@ -36,6 +36,7 @@
   "notifications": "Уведомления",
   "desktopNotifications": "Уведомления на рабочем столе",
   "notificationSound": "Звук уведомления",
+  "notificationVolume": "Громкость",
   "providerAndAccount": "Поставщик и учетная запись",
   "provider": "Provider",
   "auth": "Аутентификация",

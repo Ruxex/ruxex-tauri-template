@@ -1,12 +1,5 @@
 import { CircleStackIcon, CurrencyDollarIcon } from "@heroicons/react/16/solid";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +23,7 @@ export function TokenUsageSection({ usage }: TokenUsageSectionProps) {
   const formatCompactTokens = (value: number) => formatCompactNumber(value, locale);
   const formatAmount = (value: number) => formatNumber(value, locale, { maximumFractionDigits: 2 });
   const tokenTooltipId = useId();
-  const tokenCountRef = useRef<HTMLSpanElement | null>(null);
+  const tokenCountRef = useRef<HTMLButtonElement | null>(null);
   const tokenTooltipRef = useRef<HTMLSpanElement | null>(null);
   const openTimeoutRef = useRef<number | null>(null);
   const closeTimeoutRef = useRef<number | null>(null);
@@ -97,10 +90,21 @@ export function TokenUsageSection({ usage }: TokenUsageSectionProps) {
     closeTooltipAfterDelay();
   }
 
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLSpanElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (event.key === "Escape") {
       dismissTooltip();
     }
+  }
+
+  function handleClick() {
+    if (tooltipVisible) {
+      dismissTooltip();
+      return;
+    }
+    clearOpenTimeout();
+    clearCloseTimeout();
+    dismissedRef.current = false;
+    setTooltipVisible(true);
   }
 
   function dismissTooltip() {
@@ -146,10 +150,7 @@ export function TokenUsageSection({ usage }: TokenUsageSectionProps) {
       const tooltipWidth = tooltipBounds?.width ?? 160;
       const tooltipHeight = tooltipBounds?.height ?? 28;
       const left = Math.min(
-        Math.max(
-          triggerBounds.left + triggerBounds.width / 2 - tooltipWidth / 2,
-          TOOLTIP_VIEWPORT_PADDING_PX,
-        ),
+        Math.max(triggerBounds.left + triggerBounds.width / 2 - tooltipWidth / 2, TOOLTIP_VIEWPORT_PADDING_PX),
         window.innerWidth - tooltipWidth - TOOLTIP_VIEWPORT_PADDING_PX,
       );
       const top =
@@ -201,19 +202,23 @@ export function TokenUsageSection({ usage }: TokenUsageSectionProps) {
           <span>{t("tokens")}</span>
         </dt>
         <dd className="ml-auto flex min-w-0 items-center gap-1.5 font-medium tabular-nums">
-          <span
+          <button
             ref={tokenCountRef}
             aria-describedby={tokenTooltipId}
-            className="rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+            aria-controls={tokenTooltipId}
+            aria-expanded={tooltipVisible}
+            className="rounded-sm border-0 bg-transparent p-0 text-inherit focus-visible:outline-2 focus-visible:outline-primary"
+            title={t("totalTokensTitle", { count: formatTokens(usage.total.totalTokens) })}
             onBlur={handleBlur}
+            onClick={handleClick}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
             onPointerEnter={handlePointerEnter}
             onPointerLeave={handlePointerLeave}
-            tabIndex={0}
+            type="button"
           >
             <span aria-hidden="true">{formatCompactTokens(usage.total.totalTokens)}</span>
-          </span>
+          </button>
         </dd>
       </dl>
       {typeof document !== "undefined" &&
