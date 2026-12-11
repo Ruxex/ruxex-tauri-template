@@ -472,37 +472,45 @@ function ComposerView({
         className="relative rounded-box border border-base-300 bg-base-100 p-3 shadow-sm"
         onSubmit={(event) => void handleSubmit(event)}
       >
-        <ComposerTextInput
-          attachments={attachments}
-          disabled={composerDisabled}
-          onChange={setMessage}
-          onEditorReady={(element) => {
-            editorRef.current = element;
-            if (showSlashCommands || showFileMentionOptions) {
-              element.setAttribute("role", "combobox");
-              element.setAttribute("aria-haspopup", "listbox");
-              element.setAttribute("aria-autocomplete", "list");
-              element.setAttribute("aria-expanded", "true");
-              element.setAttribute(
-                "aria-controls",
-                showFileMentionOptions ? "file-mention-palette" : "slash-command-palette",
-              );
+        {loginRequired ? (
+          <div className="flex min-h-24 items-center justify-center px-3">
+            <Link className="link link-primary" to="/settings/account">
+              {t("signInToStartChatting")}
+            </Link>
+          </div>
+        ) : (
+          <ComposerTextInput
+            attachments={attachments}
+            disabled={composerDisabled}
+            onChange={setMessage}
+            onEditorReady={(element) => {
+              editorRef.current = element;
+              if (showSlashCommands || showFileMentionOptions) {
+                element.setAttribute("role", "combobox");
+                element.setAttribute("aria-haspopup", "listbox");
+                element.setAttribute("aria-autocomplete", "list");
+                element.setAttribute("aria-expanded", "true");
+                element.setAttribute(
+                  "aria-controls",
+                  showFileMentionOptions ? "file-mention-palette" : "slash-command-palette",
+                );
+              }
+            }}
+            onInputContext={setInputContext}
+            onKeyDown={handleMessageKeyDown}
+            onRemoveAttachment={removeFile}
+            placeholder={
+              pendingUserInputRequests.length > 0
+                ? canAnswerFromComposer
+                  ? t("answerTheQuestionAbove")
+                  : t("answerTheQuestionsInTheRequestCardAbove")
+                : branding
+                  ? t("askNamedAssistant", { name: branding.assistantName })
+                  : t("askAssistant")
             }
-          }}
-          onInputContext={setInputContext}
-          onKeyDown={handleMessageKeyDown}
-          onRemoveAttachment={removeFile}
-          placeholder={
-            pendingUserInputRequests.length > 0
-              ? canAnswerFromComposer
-                ? t("answerTheQuestionAbove")
-                : t("answerTheQuestionsInTheRequestCardAbove")
-              : branding
-                ? t("askNamedAssistant", { name: branding.assistantName })
-                : t("askAssistant")
-          }
-          value={message}
-        />
+            value={message}
+          />
+        )}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <ComposerOptions
@@ -607,13 +615,6 @@ function ComposerView({
         {pendingUserInputRequests.length > 0 && (
           <p className="mt-2 text-sm text-base-content/70" role="status">
             {inputRequestBlockReason ?? t("sendingHereWillAnswerThePendingQuestion")}
-          </p>
-        )}
-        {loginRequired && (
-          <p className="mt-2 text-sm">
-            <Link className="link link-primary" to="/settings/account">
-              {t("signInToStartChatting")}
-            </Link>
           </p>
         )}
         {isFileDragOver && (
