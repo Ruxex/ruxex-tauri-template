@@ -33,13 +33,13 @@ const usage: v2.ThreadTokenUsage = {
 };
 
 describe("TokenUsageSection", () => {
-  it("shows compact token counts with the exact value on hover", () => {
+  it("shows compact token counts with an I/O tooltip", () => {
     render(<TokenUsageSection usage={usage} />);
 
     expect(screen.getByRole("heading", { name: "Token Usage" })).toBeTruthy();
-    const summary = screen.getByTitle("Input tokens: 100,000; Output tokens: 23,456; Total tokens: 123,456");
-    expect(summary.querySelector('[aria-hidden="true"]')?.textContent).toBe("123.5k");
-    expect(screen.getByText("Input 100,000, Output 23,456, Total 123,456")).toBeTruthy();
+    const summary = screen.getByRole("tooltip");
+    expect(summary.textContent).toBe("I/O: 100,000/23,456");
+    expect(screen.getByText("123.5k")).toBeTruthy();
     expect(screen.getByTitle("Total amount: 1,234.57").querySelector('[aria-hidden="true"]')?.textContent).toBe(
       "1,234.57",
     );
@@ -58,9 +58,8 @@ describe("TokenUsageSection", () => {
     await i18n.changeLanguage("ja");
     render(<TokenUsageSection usage={usage} />);
     expect(screen.getByRole("heading", { name: "トークン使用量" })).toBeTruthy();
-    const summary = screen.getByTitle("入力トークン: 100,000; 出力トークン: 23,456; 合計トークン: 123,456");
-    expect(summary.querySelector('[aria-hidden="true"]')?.textContent).toBe("12.3万");
-    expect(screen.getByText("入力 100,000、出力 23,456、合計 123,456")).toBeTruthy();
+    expect(screen.getByRole("tooltip").textContent).toBe("I/O: 100,000/23,456");
+    expect(screen.getByText("12.3万")).toBeTruthy();
     expect(screen.getByTitle("合計金額: 1,234.57")).toBeTruthy();
   });
 });
