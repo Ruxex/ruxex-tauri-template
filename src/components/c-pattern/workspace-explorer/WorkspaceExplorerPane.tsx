@@ -5,12 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { Collection } from "react-aria-components/Collection";
 import { useTranslation } from "react-i18next";
-import { requestAppServerMethod } from "@/app-server/api";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/a-element/layout/resizable";
 import type { FsReadDirectoryEntry } from "@/protocol/generated/v2/FsReadDirectoryEntry";
 import { FilePreviewCode } from "./FilePreviewCode";
 import { fileIconForName } from "./fileIconForName";
-import { bytesFromBase64, filePreviewKindForName, MAX_PREVIEW_BYTES } from "./filePreview";
+import { bytesFromBase64, decodeTextPreview, filePreviewKindForName, MAX_PREVIEW_BYTES } from "./filePreview";
 
 type DirectoryState = {
   entries: FsReadDirectoryEntry[];
@@ -19,8 +18,8 @@ type DirectoryState = {
 
 type WorkspaceExplorerPaneProps = {
   workspace: string;
-  readDirectory?: (path: string) => Promise<FsReadDirectoryEntry[]>;
-  readFile?: (path: string) => Promise<string>;
+  readDirectory?: (workspace: string, path: string) => Promise<FsReadDirectoryEntry[]>;
+  readFile?: (workspace: string, path: string) => Promise<{ dataBase64: string; tooLarge: boolean }>;
 };
 
 type ExplorerItem = FsReadDirectoryEntry & { path: string };
@@ -54,11 +53,7 @@ function statusItemId(path: string, status: string): string {
   return `workspace-explorer:${status}:${encodeURIComponent(path)}`;
 }
 
-export function WorkspaceExplorerPane({
-  workspace,
-  readDirectory = readWorkspaceDirectory,
-  readFile = readWorkspaceFile,
-}: WorkspaceExplorerPaneProps) {
+export function WorkspaceExplorerPane({ workspace, readDirectory, readFile }: WorkspaceExplorerPaneProps) {
   const { t } = useTranslation("navigation");
   const [directories, setDirectories] = useState<Record<string, DirectoryState>>({});
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());
@@ -85,7 +80,8 @@ export function WorkspaceExplorerPane({
       const generation = generationRef.current;
       updateDirectory(path, { entries: directoriesRef.current[path]?.entries ?? [], status: "loading" });
       try {
-        const entries = await readDirectory(path);
+        if (!readDirectory) throw new Error("Workspace explorer directory reader is unavailable.");
+        const entries = await readDirectory(workspace, path);
         if (generation !== generationRef.current) return;
         updateDirectory(path, { entries: sortEntries(entries), status: "loaded" });
       } catch {
@@ -95,7 +91,7 @@ export function WorkspaceExplorerPane({
         if (generation === generationRef.current) inFlightRef.current.delete(path);
       }
     },
-    [readDirectory, updateDirectory],
+    [readDirectory, updateDirectory, workspace],
   );
 
   useEffect(() => {
@@ -120,19 +116,20 @@ export function WorkspaceExplorerPane({
     const previewPath = selectedFile.path;
     const previewFileName = selectedFile.fileName;
     const previewKind = filePreviewKindForName(previewFileName);
-    if (!previewKind) {
-      setPreview({ path: previewPath, status: "unsupported" });
-      return;
-    }
 
     let current = true;
     let imageUrl: string | null = null;
     setPreview({ path: previewPath, status: "loading" });
 
-    void readFile(previewPath)
-      .then((dataBase64) => {
+    if (!readFile) {
+      setPreview({ path: previewPath, status: "error" });
+      return;
+    }
+
+    void readFile(workspace, previewPath)
+      .then(({ dataBase64, tooLarge }) => {
         if (!current) return;
-        if (dataBase64.length > Math.ceil(MAX_PREVIEW_BYTES / 3) * 4) {
+        if (tooLarge || dataBase64.length > Math.ceil(MAX_PREVIEW_BYTES / 3) * 4) {
           setPreview({ path: previewPath, status: "too-large" });
           return;
         }
@@ -144,7 +141,11 @@ export function WorkspaceExplorerPane({
           return;
         }
 
-        const contents = new TextDecoder("utf-8").decode(bytes);
+        const contents = decodeTextPreview(bytes);
+        if (contents === null) {
+          setPreview({ path: previewPath, status: "unsupported" });
+          return;
+        }
         setPreview({ path: previewPath, status: "text", contents });
       })
       .catch(() => {
@@ -155,7 +156,7 @@ export function WorkspaceExplorerPane({
       current = false;
       if (imageUrl) URL.revokeObjectURL(imageUrl);
     };
-  }, [readFile, selectedFile]);
+  }, [readFile, selectedFile, workspace]);
 
   const retryPreview = useCallback(() => {
     setSelectedFile((current) => (current ? { ...current } : current));
@@ -376,14 +377,4 @@ export function WorkspaceExplorerPane({
       </div>
     </section>
   );
-}
-
-async function readWorkspaceDirectory(path: string): Promise<FsReadDirectoryEntry[]> {
-  const result = await requestAppServerMethod("fs/readDirectory", { path });
-  return result.response.entries;
-}
-
-async function readWorkspaceFile(path: string): Promise<string> {
-  const result = await requestAppServerMethod("fs/readFile", { path });
-  return result.response.dataBase64;
 }

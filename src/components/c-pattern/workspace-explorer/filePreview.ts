@@ -62,80 +62,11 @@ const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   webp: "image/webp",
 };
 
-const TEXT_EXTENSIONS = new Set([
-  "c",
-  "cc",
-  "cfg",
-  "conf",
-  "cpp",
-  "cs",
-  "css",
-  "csv",
-  "cxx",
-  "env",
-  "go",
-  "graphql",
-  "gql",
-  "h",
-  "hpp",
-  "html",
-  "ini",
-  "java",
-  "js",
-  "json",
-  "jsx",
-  "kt",
-  "kts",
-  "lock",
-  "log",
-  "lua",
-  "md",
-  "markdown",
-  "mjs",
-  "mts",
-  "php",
-  "py",
-  "rb",
-  "rs",
-  "sass",
-  "scss",
-  "sh",
-  "sql",
-  "svelte",
-  "swift",
-  "toml",
-  "ts",
-  "tsx",
-  "txt",
-  "vue",
-  "xml",
-  "yaml",
-  "yml",
-  "zsh",
-]);
-
-const TEXT_FILE_NAMES = new Set([
-  ".dockerignore",
-  ".editorconfig",
-  ".env",
-  ".gitignore",
-  ".npmrc",
-  ".prettierignore",
-  ".prettierrc",
-  "dockerfile",
-  "makefile",
-]);
-
-export function filePreviewKindForName(fileName: string): FilePreviewKind | null {
+export function filePreviewKindForName(fileName: string): FilePreviewKind {
   const normalizedName = fileName.toLocaleLowerCase("en-US");
-  if (TEXT_FILE_NAMES.has(normalizedName)) return { kind: "text" };
-
   const extension = normalizedName.split(".").at(-1);
-  if (!extension) return null;
-
-  const imageMimeType = IMAGE_MIME_BY_EXTENSION[extension];
-  if (imageMimeType) return { kind: "image", mimeType: imageMimeType };
-  return TEXT_EXTENSIONS.has(extension) ? { kind: "text" } : null;
+  const imageMimeType = extension ? IMAGE_MIME_BY_EXTENSION[extension] : undefined;
+  return imageMimeType ? { kind: "image", mimeType: imageMimeType } : { kind: "text" };
 }
 
 export function filePreviewLanguageForName(fileName: string): string | null {
@@ -154,4 +85,30 @@ export function bytesFromBase64(dataBase64: string): Uint8Array<ArrayBuffer> {
     bytes[index] = binary.charCodeAt(index);
   }
   return bytes;
+}
+
+export function decodeTextPreview(bytes: Uint8Array): string | null {
+  const isUtf16Le = bytes[0] === 0xff && bytes[1] === 0xfe;
+  const isUtf16Be = bytes[0] === 0xfe && bytes[1] === 0xff;
+  const encoding = isUtf16Le ? "utf-16le" : isUtf16Be ? "utf-16be" : "utf-8";
+  const textBytes = isUtf16Le || isUtf16Be ? bytes.subarray(2) : bytes;
+
+  try {
+    const text = new TextDecoder(encoding, { fatal: true }).decode(textBytes);
+    let controlCharacters = 0;
+    for (const character of text) {
+      const codePoint = character.codePointAt(0) ?? 0;
+      if (
+        codePoint === 0 ||
+        (codePoint < 0x20 && codePoint !== 0x09 && codePoint !== 0x0a && codePoint !== 0x0c && codePoint !== 0x0d) ||
+        codePoint === 0x7f
+      ) {
+        controlCharacters += 1;
+      }
+    }
+    if (text.length > 0 && controlCharacters / text.length > 0.01) return null;
+    return text;
+  } catch {
+    return null;
+  }
 }

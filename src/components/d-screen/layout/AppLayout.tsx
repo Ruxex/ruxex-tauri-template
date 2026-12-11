@@ -26,6 +26,7 @@ import {
   setTerminalSessionIdleTimeout,
   terminalSessionTimeoutMs,
 } from "@/platform/terminal";
+import { readWorkspaceExplorerDirectory, readWorkspaceExplorerFile } from "@/platform/native";
 import { BrowserNavigationBar } from "../../c-pattern/layout/BrowserNavigationBar";
 
 const MAX_RIGHT_PANE_WIDTH = 1536;
@@ -116,7 +117,13 @@ export function AppLayout({
   renderGitDiffPane = (target) => <GitDiffReviewPane isOpen target={target} />,
   renderTerminalPane = (tab) => <TerminalPane tabId={tab.id} cwd={tab.cwd} />,
   renderSubagentPane = (tab) => <SubagentConversationPane threadId={tab.threadId} />,
-  renderWorkspaceExplorerPane = (tab) => <WorkspaceExplorerPane workspace={tab.workspace} />,
+  renderWorkspaceExplorerPane = (tab) => (
+    <WorkspaceExplorerPane
+      workspace={tab.workspace}
+      readDirectory={readWorkspaceExplorerDirectory}
+      readFile={readWorkspaceExplorerFile}
+    />
+  ),
 }: AppLayoutProps = {}) {
   const { t } = useTranslation("navigation");
   const location = useLocation();
@@ -223,10 +230,7 @@ export function AppLayout({
           ? tabsByThread
           : {
               ...tabsByThread,
-              [ownerThreadId]: [
-                ...tabs,
-                { id, kind: "workspace-explorer", ownerThreadId, workspace },
-              ],
+              [ownerThreadId]: [...tabs, { id, kind: "workspace-explorer", ownerThreadId, workspace }],
             };
       });
       setActiveChatTabIds((active) => ({ ...active, [ownerThreadId]: id }));
@@ -522,7 +526,7 @@ export function AppLayout({
                             ? terminalTabLabel(tab.cwd)
                             : tab.kind === "workspace-explorer"
                               ? explorerTabLabel(tab.workspace)
-                            : tab.label;
+                              : tab.label;
                       const selected = tab.id === activeRightPaneTabId;
                       return (
                         <div

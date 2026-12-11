@@ -51,6 +51,8 @@ mod system_prompt;
 mod terminal;
 #[cfg(feature = "runtime")]
 mod visualization;
+#[cfg(feature = "runtime")]
+mod workspace_explorer;
 mod worktree;
 mod worktree_commands;
 
@@ -176,6 +178,8 @@ pub fn run_with_config(config: DesktopConfig) {
             artifact_preview::save_artifact,
             desktop::read_image_file,
             visualization::read_visualization_file,
+            workspace_explorer::workspace_explorer_read_directory,
+            workspace_explorer::workspace_explorer_read_file,
             marketplace_assets::read_local_marketplace_asset,
             marketplace_assets::read_marketplace_asset,
             desktop::open_browser_window,

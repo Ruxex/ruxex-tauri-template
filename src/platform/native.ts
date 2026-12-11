@@ -1,4 +1,10 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import type { FsReadDirectoryEntry } from "@/protocol/generated/v2/FsReadDirectoryEntry";
+
+export type WorkspaceExplorerFile = {
+  dataBase64: string;
+  tooLarge: boolean;
+};
 
 export type QuickPanelShortcutSettings = {
   shortcut: string;
@@ -81,6 +87,14 @@ export function saveArtifact(path: string, destination: string): Promise<string>
 
 export function readImageFile(path: string): Promise<string> {
   return invoke<string>("read_image_file", { path });
+}
+
+export function readWorkspaceExplorerDirectory(workspace: string, path: string): Promise<FsReadDirectoryEntry[]> {
+  return invoke<FsReadDirectoryEntry[]>("workspace_explorer_read_directory", { workspace, path });
+}
+
+export function readWorkspaceExplorerFile(workspace: string, path: string): Promise<WorkspaceExplorerFile> {
+  return invoke<WorkspaceExplorerFile>("workspace_explorer_read_file", { workspace, path });
 }
 
 export function readVisualizationFile(path: string): Promise<string> {
