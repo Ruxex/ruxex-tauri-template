@@ -474,7 +474,7 @@ function ComposerView({
       >
         {loginRequired ? (
           <div className="flex min-h-24 items-center justify-center px-3">
-            <Link className="link link-primary" to="/settings/account">
+            <Link className="btn btn-primary" to="/settings/account">
               {t("signInToStartChatting")}
             </Link>
           </div>
